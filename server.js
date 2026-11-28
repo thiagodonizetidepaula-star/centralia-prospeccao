@@ -247,4 +247,5 @@ http.createServer(async (req, res) => {
 }).listen(PORT, '0.0.0.0', () => {
   initDb().then(() => console.log('Banco pronto:', pool ? 'Postgres' : 'temporário')).catch(e => console.error('Banco:', e.message));
   console.log('Portal Prospect PRO na porta ' + PORT, DOMAIN ? '· prévias em *.' + DOMAIN : '');
+  console.log('Status · Google Places:', GKEY ? 'configurado' : 'AUSENTE', '· Senha:', PASS ? 'ativa' : 'AUSENTE', '· Banco:', pool ? 'Postgres' : 'temporario (falta DATABASE_URL)');
 });
