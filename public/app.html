@@ -1315,11 +1315,12 @@ async function publish(leads, onStep = t => toast(t)){
 }
 const MODELS = ['Clássico','Impacto','Acolhedor'];
 const STOCKQ = { food:'restaurant food plate', barber:'barbershop haircut', beauty:'beauty salon hair', health:'dental clinic', fitness:'gym workout', auto:'car mechanic workshop', legal:'law office', pet:'pet grooming dog', realestate:'modern house interior', lodging:'hotel room', edu:'classroom students', build:'home renovation', retail:'retail store shopping', default:'small business team' };
-async function ensureStock(l){
+async function ensureStock(l, force){
   const total = (l.extraPhotos||[]).length + (l.details?.photos||[]).length;
-  if (total >= 4 || (l.stockPhotos && l.stockPhotos.length) || !HEALTH.stock) return;
-  const r = await api('/api/stock?q=' + encodeURIComponent(STOCKQ[l.group || TPL.groupOf(l)] || STOCKQ.default)).catch(() => ({}));
+  if (!force && (total >= 4 || (l.stockPhotos && l.stockPhotos.length))) return 0;
+  const r = await api('/api/stock?q=' + encodeURIComponent(STOCKQ[l.group || TPL.groupOf(l)] || STOCKQ.default));
   const ph = (r.photos || []).sort(() => Math.random() - .5).slice(0, 6); if (ph.length) l.stockPhotos = ph;
+  return ph.length;
 }
 function shrink(file, max = 1600){
   return new Promise((res, rej) => {
@@ -1531,9 +1532,10 @@ function renderSheet(){
       <div class="f"><label for="eAddr">Endereço</label><input id="eAddr" value="${esc(l.address||'')}"></div>
       <button class="btn p">Salvar alterações</button></form>` : '<p class="hint" style="margin:8px 0 0">Corrija nome, WhatsApp, segmento, cidade, site ou endereço. As prévias publicadas são atualizadas ao republicar.</p>'}
   </div>
-  ${(() => { const ex = l.extraPhotos || [], g = (l.details?.photos || []).length, st = (l.stockPhotos || []).length; return `<div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Fotos do site</h2><label class="btn sm p" style="margin:0;color:#fff">Adicionar fotos<input type="file" id="phFile" accept="image/*" multiple hidden></label><button class="btn sm" data-act="ph-link">Colar link</button></div>
+  ${(() => { const ex = l.extraPhotos || [], g = (l.details?.photos || []).length, st = (l.stockPhotos || []).length; return `<div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Fotos do site</h2><label class="btn sm p" style="margin:0;color:#fff">Adicionar fotos<input type="file" id="phFile" accept="image/*" multiple hidden></label><button class="btn sm" data-act="ph-link">Colar link</button><button class="btn sm" data-act="ph-stock">${st ? 'Trocar fotos de banco' : 'Buscar fotos de banco'}</button></div>
     ${ex.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:12px">${ex.map((u,i) => `<div style="position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--c2)"><img src="${esc(/^\//.test(u) ? u : '/api/img?u=' + encodeURIComponent(u))}" alt="" style="width:100%;height:100%;object-fit:cover"><button data-act="ph-del" data-i="${i}" aria-label="Remover foto" style="position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer">×</button></div>`).join('')}</div>` : ''}
-    <p class="hint">${ex.length} suas · ${g} do Google${st ? ` · ${st} de banco gratuito (usadas só se faltar foto)` : ''}. Dica: prints do Instagram da empresa ficam ótimos. As suas fotos aparecem primeiro.</p></div>`; })()}
+    ${st ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:12px;opacity:.9">${l.stockPhotos.map((u,i) => `<div style="position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--c2);outline:2px dashed var(--c3,#c9cfdb);outline-offset:-2px"><img src="${esc(/^\//.test(u) ? u : '/api/img?u=' + encodeURIComponent(u))}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"><button data-act="ph-sdel" data-i="${i}" aria-label="Remover foto de banco" style="position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer">×</button></div>`).join('')}</div>` : ''}
+    <p class="hint">${ex.length} suas · ${g} do Google${st ? ` · ${st} de banco gratuito (contorno tracejado; entram só se faltar foto)` : ''}. Dica: prints do Instagram da empresa ficam ótimos. As suas fotos aparecem primeiro.</p></div>`; })()}
   ${(() => { const b = l.brand || {}, so = b.socials || {}; return `<div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Marca e redes</h2><button class="btn sm s" data-act="brand">${b.at ? 'Ler de novo' : 'Ler site e redes'}</button></div>
     <div class="row" style="margin-top:12px;gap:14px">${b.logo ? `<img src="/api/img?u=${encodeURIComponent(b.logo)}" alt="Logo" style="height:48px;max-width:140px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--ln);padding:4px" onerror="this.replaceWith(document.createTextNode('Logo não carregou'))">` : '<span class="hint" style="margin:0">Sem logo encontrado</span>'}
       <label style="display:flex;align-items:center;gap:8px;margin:0">Cor <input type="color" id="bColor" value="${esc(b.color || TPL.GROUPS[l.group||'default'].color)}" style="width:44px;height:36px;padding:2px"></label></div>
@@ -1665,6 +1667,8 @@ document.addEventListener('click', async e => {
     case 'close': closeSheet(); break;
     case 'edit': editing = !editing; renderSheet(); break;
     case 'ph-del': l.extraPhotos.splice(+t.closest('[data-i]').dataset.i, 1); save(); renderSheet(); break;
+    case 'ph-stock': { toast('Buscando fotos do segmento…'); try { const n = await ensureStock(l, true); save(); renderSheet(); toast(n ? `${n} fotos de banco prontas. Republique para aplicar.` : 'Não achei fotos de banco agora. Tente de novo em instantes.', !n); } catch(e) { toast('Falha ao buscar fotos: ' + e.message, true); } break; }
+    case 'ph-sdel': { l.stockPhotos.splice(+t.closest('[data-i]').dataset.i, 1); save(); renderSheet(); break; }
     case 'ph-link': { const u = prompt('Cole o link da imagem (https://…)'); if (u && /^https?:\/\//.test(u.trim())) { (l.extraPhotos = l.extraPhotos || []).push(u.trim()); save(); renderSheet(); toast('Foto adicionada. Republique para aplicar.'); } break; }
     case 'brand': await busy(async () => { await enrichBrand(l, true); save(); renderSheet(); toast(l.brand.logo || l.brand.services ? 'Marca atualizada. Republique para aplicar.' : 'Pouca informação pública encontrada.'); }, 'Lendo…'); break;
     case 'decline': l.status = 'perdido'; l.lostReason = 'Recusou pelo WhatsApp'; l.declinedAt = new Date().toISOString(); save(); render(); toast('Lead marcado como recusado e arquivado.'); break;

@@ -222,7 +222,7 @@ function privateIp(ip) {
 // ---- Fotos de banco gratuitas: Pixabay (chave opcional) > Pexels (chave opcional) > Openverse (sem chave)
 // As imagens escolhidas são baixadas e guardadas no banco (/m/...), sem depender do site de origem.
 const PIXABAY = process.env.PIXABAY_API_KEY || '';
-const stockSources = () => [PIXABAY && 'Pixabay', PEXELS && 'Pexels', 'Openverse'].filter(Boolean);
+const stockSources = () => [PIXABAY && 'Pixabay', PEXELS && 'Pexels', 'Openverse', 'Wikimedia'].filter(Boolean);
 async function stockCandidates(q) {
   const T = AbortSignal.timeout(12000);
   if (PIXABAY) try {
@@ -233,11 +233,22 @@ async function stockCandidates(q) {
     const j = await (await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(q)}&per_page=30&orientation=landscape`, { headers: { Authorization: PEXELS }, signal: T })).json();
     const l = (j.photos || []).map(ph => ph.src?.large2x || ph.src?.large).filter(Boolean); if (l.length >= 4) return l;
   } catch (e) { console.error('stock pexels', e.message); }
+  let list = [];
   try {
-    const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=40&aspect_ratio=wide&size=large&license_type=commercial&mature=false`, { headers: { 'User-Agent': 'PortalProspectPRO/1.0 (+https://portalcentralia.com.br)', Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
-    const j = await r.json();
-    return (j.results || []).filter(x => (x.width || 0) >= 1000 && (x.width || 0) > (x.height || 0) && /\.(jpe?g)(\?|$)/i.test(x.url || '')).map(x => x.url);
-  } catch (e) { console.error('stock openverse', e.message); return []; }
+    const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=40&aspect_ratio=wide&license_type=commercial&mature=false`, { headers: { 'User-Agent': 'PortalProspectPRO/1.0 (+https://portalcentralia.com.br)', Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+    const j = await r.json().catch(() => ({}));
+    list = (j.results || []).filter(x => (!x.width || (x.width >= 900 && x.width > (x.height || 0))) && /\.jpe?g(\?|$)/i.test(x.url || '')).map(x => x.url);
+    console.log('stock openverse', r.status, q, (j.results || []).length, '->', list.length);
+  } catch (e) { console.error('stock openverse', e.message); }
+  if (list.length >= 4) return list;
+  try {
+    const r = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=40&gsrsearch=${encodeURIComponent(q + ' filetype:bitmap')}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1600`, { headers: { 'User-Agent': 'PortalProspectPRO/1.0 (+https://portalcentralia.com.br)' }, signal: AbortSignal.timeout(15000) });
+    const j = await r.json().catch(() => ({}));
+    const w = Object.values(j.query?.pages || {}).map(p => p.imageinfo?.[0]).filter(i => i && i.mime === 'image/jpeg' && i.width >= 1000 && i.width > i.height).map(i => i.thumburl || i.url);
+    console.log('stock wikimedia', r.status, q, '->', w.length);
+    list = list.concat(w);
+  } catch (e) { console.error('stock wikimedia', e.message); }
+  return list;
 }
 async function stockPhotos(q) {
   const key = 'stock:' + q.toLowerCase();
@@ -254,6 +265,7 @@ async function stockPhotos(q) {
     } catch (e) { return null; }
   }));
   const out = got.filter(Boolean).slice(0, 10);
+  console.log('stock salvas', q, out.length, 'de', Math.min(14, cand.length));
   if (out.length) await store.kvSet(key, { photos: out, at: Date.now() }).catch(() => {});
   return out;
 }
