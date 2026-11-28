@@ -17,8 +17,24 @@ const UA = 'PortalProspectPRO/2.0 (+https://portalcentralia.com.br)';
 const T = ms => AbortSignal.timeout(ms);
 
 /* ---------- ImageSearchService ---------- */
+// Fila por fornecedor: respeita a cota gratuita (uma chamada por vez, com intervalo)
+const gates = {};
+function gated(host, gapMs, fn) {
+  const prev = gates[host] || Promise.resolve();
+  const run = prev.then(fn, fn);
+  gates[host] = run.then(() => new Promise(r => setTimeout(r, gapMs)), () => new Promise(r => setTimeout(r, gapMs)));
+  return run;
+}
+const GAP = { 'api.openverse.org': 4000, 'pixabay.com': 700, 'api.pexels.com': 400, 'commons.wikimedia.org': 500 };
+const cooldown = {};
 async function getJson(url, headers = {}, ms = 12000) {
+  const host = new URL(url).host;
+  if ((cooldown[host] || 0) > Date.now()) throw Object.assign(new Error('cota esgotada, aguardando'), { status: 429 });
+  return gated(host, GAP[host] || 500, () => getJson0(url, headers, ms, host));
+}
+async function getJson0(url, headers, ms, host) {
   const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json', ...headers }, signal: T(ms) });
+  if (r.status === 429) cooldown[host] = Date.now() + 10 * 60000;
   if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status });
   return r.json();
 }
@@ -117,16 +133,18 @@ const libKey = (seg, pool) => `imglib:v${VER}:${seg}:${pool}`;
 async function ensurePool(deps, seg, pool, queries, slot, need) {
   const key = libKey(seg.id, pool);
   const have = (await deps.store.kvGet(key).catch(() => null)) || { items: [], tried: [], at: 0 };
-  if (have.items.length >= need || (have.done && Date.now() - have.at < 7 * 864e5)) return have.items;
+  const provSig = activeProviders().join(',');
+  if (have.items.length >= need || (have.done && have.prov === provSig && Date.now() - have.at < 7 * 864e5)) return have.items;
   if (inflight.has(key)) return inflight.get(key);
   const job = (async () => {
+    let failed = false;
     const items = have.items.slice(), seen = new Set(items.map(i => i.orig)), tried = new Set(have.tried || []);
     outer: for (const prov of activeProviders()) for (const q of queries) {
       if (items.length >= need) break outer;
-      const tk = prov + ':' + q; if (tried.has(tk)) continue; tried.add(tk);
+      const tk = prov + ':' + q; if (tried.has(tk)) continue;
       let cands = [];
-      try { cands = rank(await PROVIDERS[prov].search(q, SLOT[slot].wide), q, seg, slot); deps.log('imagens', prov, seg.id, pool, JSON.stringify(q), cands.length); }
-      catch (e) { deps.log('imagens falha', prov, q, e.message); if (e.status === 429 || e.status === 401 || e.status === 403) continue outer; continue; }
+      try { cands = rank(await PROVIDERS[prov].search(q, SLOT[slot].wide), q, seg, slot); tried.add(tk); deps.log('imagens', prov, seg.id, pool, JSON.stringify(q), cands.length); }
+      catch (e) { failed = true; deps.log('imagens falha', prov, q, e.message); if (e.status === 429 || e.status === 401 || e.status === 403) continue outer; continue; }
       for (let i = 0; i < cands.length && items.length < need; i += 4) {
         const batch = cands.slice(i, i + 4).filter(c => !seen.has(c.url));
         const got = await Promise.all(batch.map(async c => { seen.add(c.url); try { return { c, r: await processImage(deps, c, slot) }; } catch (e) { return null; } }));
@@ -137,7 +155,7 @@ async function ensurePool(deps, seg, pool, queries, slot, need) {
         }
       }
     }
-    const out = { items, tried: [...tried], at: Date.now(), done: true };
+    const out = { items, tried: [...tried], at: Date.now(), done: !failed, prov: provSig };
     await deps.store.kvSet(key, out).catch(() => {});
     return items;
   })().finally(() => inflight.delete(key));
@@ -199,6 +217,7 @@ async function buildManifest(deps, lead, { budgetMs = 45000 } = {}) {
     if (res === 'timeout') { partial = true; lib[name] = ((await deps.store.kvGet(libKey(seg.id, name)).catch(() => null)) || {}).items || []; }
     else lib[name] = res;
   }));
+  for (const name of Object.keys(pools)) { const k = await deps.store.kvGet(libKey(seg.id, name)).catch(() => null); if (!k || !k.done) partial = true; }
   // 3) distribuição sem repetir dentro do site e, sempre que possível, entre os 3 modelos
   const rnd = seeded((lead.slug || lead.name || '') + ':' + (lead.imgSeed || 0));
   const queues = Object.fromEntries(Object.entries(lib).map(([k, v]) => [k, shuffle(v, rnd)]));
@@ -240,6 +259,6 @@ async function buildManifest(deps, lead, { budgetMs = 45000 } = {}) {
   }
   return { v: VER, seg: seg.id, segName: seg.name, segAuto: !cls.manual, real: realOk.length, at: Date.now(), partial, ms: Date.now() - t0, m: models, credits };
 }
-const manifestStale = imgs => !imgs || imgs.v !== VER || (imgs.partial && Date.now() - (imgs.at || 0) > 20000);
+const manifestStale = imgs => !imgs || imgs.v !== VER || (imgs.partial && Date.now() - (imgs.at || 0) > 10 * 60000);
 
 module.exports = { buildManifest, manifestStale, art, artUrl, activeProviders, VER, hasSharp: () => !!sharp, _rank: rank, PROVIDERS };
