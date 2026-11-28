@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d0f12">
+<title>Central IA · Prospecção</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta de trabalho, direta e rápida
+   IDEA: um funil de vendas de bolso
+   PICTURE: lista de oportunidades com nota de "temperatura"
+   COLOUR/TYPE: grafite + verde-limão de destaque, Manrope
+   LAYOUT: abas no rodapé no celular, coluna central no desktop */
+:root{--bg:#0d0f12;--c1:#15181d;--c2:#1c2027;--ln:#2a2f38;--ink:#eef0f3;--mut:#9aa1ac;--a:#c8f560;--ai:#0d0f12;--hot:#ff6b4a;--warm:#f5b43c;--cold:#6aa3ff;--ok:#3ddc84;--bad:#ff5d5d;--r:16px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom));overflow-x:clip}
+a{color:var(--a)}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 18px 12px;background:rgba(13,15,18,.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--ln)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.01em}
+.brand i{width:30px;height:30px;border-radius:9px;background:var(--a);display:grid;place-items:center;color:var(--ai);font-style:normal;font-weight:800}
+.brand small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
+.dots{display:flex;gap:6px;font-size:12px;color:var(--mut);align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--bad)}.dot.on{background:var(--ok)}
+main{max-width:980px;margin:0 auto;padding:18px 16px 30px}
+.view{display:none}.view.on{display:block;animation:fade .25s cubic-bezier(.23,1,.32,1)}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+h1{font-size:26px;line-height:1.1;margin:4px 0 6px;letter-spacing:-.02em}
+h2{font-size:18px;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--c1);border:1px solid var(--ln);border-radius:var(--r);padding:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:13px;color:var(--mut);margin:0 0 6px;font-weight:600}
+.f{margin-bottom:14px}
+input,select,textarea{width:100%;background:var(--c2);border:1px solid var(--ln);border-radius:12px;padding:12px 13px;font-size:16px;outline:none;transition:border-color .15s}
+textarea{min-height:110px;resize:vertical;line-height:1.45}
+input:focus,select:focus,textarea:focus{border-color:var(--a)}
+.chk{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);margin:6px 0 14px}.chk input{width:22px;height:22px;accent-color:var(--a)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--ln);background:var(--c2);font-weight:700;cursor:pointer;text-decoration:none;color:var(--ink);transition:transform .15s cubic-bezier(.23,1,.32,1),background .15s;white-space:nowrap}
+.btn:active{transform:scale(.97)}.btn:disabled{opacity:.45;pointer-events:none}
+.btn.p{background:var(--a);border-color:var(--a);color:var(--ai)}
+.btn.wa{background:#1fa855;border-color:#1fa855;color:#fff}
+.btn.d{color:var(--bad)}
+.btn.sm{min-height:38px;padding:0 13px;font-size:14px;border-radius:10px}
+.btn.full{width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.list{display:grid;gap:10px;margin-top:14px}
+.it{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;background:var(--c1);border:1px solid var(--ln);border-radius:var(--r);padding:14px;cursor:pointer;transition:border-color .15s}
+.it:hover{border-color:#3a414c}
+.it input[type=checkbox]{width:22px;height:22px;margin-top:2px;accent-color:var(--a)}
+.nm{font-weight:700;font-size:16px;line-height:1.25}
+.meta{color:var(--mut);font-size:13px;margin-top:3px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tg{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--c2);border:1px solid var(--ln);color:var(--mut);white-space:nowrap}
+.tg.hot{color:var(--hot);border-color:#ff6b4a55}.tg.warm{color:var(--warm);border-color:#f5b43c55}.tg.cold{color:var(--cold);border-color:#6aa3ff55}.tg.ok{color:var(--ok);border-color:#3ddc8455}.tg.bad{color:var(--bad);border-color:#ff5d5d55}.tg.a{color:var(--a);border-color:#c8f56055}
+.score{min-width:50px;text-align:center;border-radius:12px;padding:6px 4px;font-weight:800;font-size:18px;line-height:1}
+.score small{display:block;font-size:10px;font-weight:700;margin-top:3px;opacity:.85}
+.score.hot{background:#ff6b4a22;color:var(--hot)}.score.warm{background:#f5b43c22;color:var(--warm)}.score.cold{background:#6aa3ff1f;color:var(--cold)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips button{flex:none;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--ln);background:var(--c1);font-weight:600;font-size:13px;cursor:pointer;color:var(--mut)}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.prog{height:4px;background:var(--c2);border-radius:4px;overflow:hidden;margin:12px 0 4px;display:none}.prog.on{display:block}.prog i{display:block;height:100%;width:0;background:var(--a);transition:width .3s}
+.status{font-size:13px;color:var(--mut);min-height:20px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi{background:var(--c1);border:1px solid var(--ln);border-radius:var(--r);padding:14px}
+.kpi b{display:block;font-size:28px;line-height:1.1;letter-spacing:-.02em}.kpi span{font-size:12px;color:var(--mut);font-weight:600}
+.fun{display:grid;gap:8px;margin-top:4px}
+.fun div{display:grid;grid-template-columns:110px 1fr 40px;gap:10px;align-items:center;font-size:13px;color:var(--mut)}
+.fun i{display:block;height:12px;border-radius:6px;background:var(--a);min-width:3px;transition:width .4s cubic-bezier(.23,1,.32,1)}
+.fun b{color:var(--ink);text-align:right}
+.empty{text-align:center;color:var(--mut);padding:34px 16px;border:1px dashed var(--ln);border-radius:var(--r)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.batch{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:35;max-width:956px;margin:auto;display:none;align-items:center;gap:10px;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;box-shadow:0 16px 40px -12px #000}
+.batch.on{display:flex}.batch .btn{background:var(--bg);color:var(--ink);border:0}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(13,15,18,.96);backdrop-filter:blur(14px);border-top:1px solid var(--ln);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--mut);font-size:11.5px;font-weight:700;padding:8px 0;cursor:pointer;border-radius:12px}
+.tabs button svg{width:22px;height:22px}
+.tabs button.on{color:var(--a)}
+.tabs .n{position:absolute;margin:-4px 0 0 22px;background:var(--hot);color:#fff;font-size:10px;border-radius:9px;padding:0 5px;line-height:16px}
+.sheet{position:fixed;inset:0;z-index:60;display:none;background:rgba(0,0,0,.55)}
+.sheet.on{display:block}
+.sheet .pn{position:absolute;inset:auto 0 0 0;max-height:94vh;overflow:auto;background:var(--bg);border-top-left-radius:22px;border-top-right-radius:22px;border-top:1px solid var(--ln);padding:0 16px calc(24px + env(safe-area-inset-bottom));animation:up .3s cubic-bezier(.23,1,.32,1)}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+@media(min-width:760px){.sheet .pn{inset:0 0 0 auto;width:560px;max-height:none;border-radius:0;border-left:1px solid var(--ln);animation-name:side}@keyframes side{from{transform:translateX(40px);opacity:.4}}}
+.sh{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:10px;padding:16px 0 12px;z-index:2}
+.sh h2{margin:0;font-size:19px;flex:1}
+.x{width:40px;height:40px;border-radius:12px;border:1px solid var(--ln);background:var(--c1);cursor:pointer;font-size:20px;line-height:1}
+.blk{margin-top:14px}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:6px 12px;font-size:14px}
+.kv span{color:var(--mut)}.kv a,.kv b{overflow-wrap:anywhere;font-weight:600}
+.aud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.aud div{background:var(--c2);border-radius:12px;padding:10px;text-align:center}
+.aud b{display:block;font-size:22px}.aud span{font-size:11px;color:var(--mut);font-weight:700}
+.linkbox{display:flex;gap:8px;align-items:center;background:var(--c2);border:1px solid var(--ln);border-radius:12px;padding:8px 8px 8px 12px;font-size:14px}
+.linkbox a{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv{position:fixed;inset:0;z-index:80;background:#000;display:none;flex-direction:column}
+.pv.on{display:flex}
+.pv .bar{display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:var(--bg);border-bottom:1px solid var(--ln)}
+.pv iframe{flex:1;width:100%;border:0;background:#fff}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-120%);z-index:99;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-weight:700;font-size:14px;max-width:min(92vw,520px);transition:transform .3s cubic-bezier(.23,1,.32,1);box-shadow:0 12px 30px -10px #000}
+.toast.on{transform:translateX(-50%) translateY(0)}.toast.err{background:var(--bad);color:#fff}
+details.guide{background:var(--c1);border:1px solid var(--ln);border-radius:var(--r);padding:4px 16px;margin-bottom:14px}
+details.guide summary{cursor:pointer;font-weight:800;padding:14px 0}
+details.guide ol{padding-left:20px;margin:0 0 14px}details.guide li{margin-bottom:10px;color:#cfd3d9}
+code{background:var(--c2);padding:2px 6px;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
+.hint{font-size:12.5px;color:var(--mut);margin-top:6px}
+hr{border:0;border-top:1px solid var(--ln);margin:18px 0}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}.aud{grid-template-columns:repeat(2,1fr)}.fun div{grid-template-columns:92px 1fr 34px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i>C</i><div>Central IA<small>Prospecção de sites</small></div></div>
+  <div class="dots"><span class="dot" id="dG"></span>Google <span class="dot" id="dN"></span>Netlify</div>
+</header>
+
+<main>
+  <!-- BUSCAR -->
+  <section class="view on" id="v-buscar">
+    <h1>Encontrar empresas</h1>
+    <p class="sub">Busque no Google empresas sem site, só com rede social ou com site fraco.</p>
+    <form class="card" id="fSearch">
+      <div class="grid2">
+        <div class="f"><label for="sSeg">Segmento</label><input id="sSeg" list="segs" placeholder="Ex.: dentista, barbearia, oficina" required></div>
+        <div class="f"><label for="sCity">Cidade</label><input id="sCity" placeholder="Ex.: Campinas, SP" required></div>
+      </div>
+      <datalist id="segs"></datalist>
+      <div class="f"><label for="sBairros">Bairros (opcional, um por linha · cada um faz uma busca de até 20 empresas)</label><textarea id="sBairros" style="min-height:70px" placeholder="Centro&#10;Cambuí&#10;Taquaral"></textarea></div>
+      <div class="grid2">
+        <div class="f"><label for="sFilter">Mostrar</label><select id="sFilter"><option value="opp">Oportunidades (sem site, rede social ou site fraco)</option><option value="none">Só quem não tem site</option><option value="all">Todas</option></select></div>
+        <div class="f"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="sMobile" checked> Só com celular (WhatsApp)</label></div>
+      </div>
+      <button class="btn p full" id="bSearch">Buscar no Google</button>
+      <div class="prog" id="pSearch"><i></i></div><div class="status" id="stSearch"></div>
+    </form>
+    <div id="results"></div>
+  </section>
+
+  <!-- LEADS -->
+  <section class="view" id="v-leads">
+    <div class="row"><h1 class="sp">Meus leads</h1><button class="btn sm" data-act="add-manual">+ Manual</button></div>
+    <p class="sub">Toque em um lead para auditar, gerar os 3 modelos, publicar e enviar no WhatsApp.</p>
+    <div class="row" style="margin-bottom:10px"><input id="lq" placeholder="Buscar por nome ou cidade" style="flex:1"><select id="lsort" style="width:auto"><option value="score">Mais quentes</option><option value="new">Mais recentes</option><option value="name">Nome</option></select></div>
+    <div class="chips" id="lchips"></div>
+    <div class="list" id="leadList"></div>
+  </section>
+
+  <!-- PAINEL -->
+  <section class="view" id="v-painel">
+    <h1>Painel de vendas</h1>
+    <p class="sub" id="pSub"></p>
+    <div class="kpis" id="kpis"></div>
+    <div class="card blk"><h2>Funil</h2><div class="fun" id="funnel"></div></div>
+    <div class="card blk"><h2>Fazer follow-up hoje</h2><div id="fups"></div></div>
+  </section>
+
+  <!-- AJUSTES -->
+  <section class="view" id="v-ajustes">
+    <h1>Ajustes</h1>
+    <p class="sub">Suas chaves ficam salvas só neste aparelho.</p>
+    <details class="guide" id="guide"><summary>Guia de instalação (faça uma vez)</summary>
+      <ol>
+        <li><b>Google Cloud:</b> em <a href="https://console.cloud.google.com" target="_blank" rel="noopener">console.cloud.google.com</a> crie um projeto e ative o faturamento (o Google dá uma cota grátis mensal). Em <i>APIs e serviços › Biblioteca</i> ative: <b>Maps JavaScript API</b>, <b>Places API (New)</b> e <b>PageSpeed Insights API</b>.</li>
+        <li>Em <i>Credenciais › Criar credencial › Chave de API</i>. Restrinja a chave a <b>Sites (referenciadores HTTP)</b>: <code>previa.portalcentralia.com.br/*</code> e às 3 APIs acima. Crie um alerta de orçamento em <i>Faturamento › Orçamentos</i>.</li>
+        <li><b>Netlify:</b> em <i>User settings › Applications › Personal access tokens</i> gere um token. O "Site" é o nome <code>xxxx.netlify.app</code> deste painel.</li>
+        <li><b>Domínio:</b> no Netlify, em <i>Domain management</i> deste site, adicione <code>previa.portalcentralia.com.br</code>. No Cloudflare › DNS crie <code>CNAME</code> <b>previa</b> → <code>seu-site.netlify.app</code> com a nuvem <b>cinza (DNS only)</b>. O HTTPS sai em alguns minutos.</li>
+        <li>Abra o painel por <code>https://previa.portalcentralia.com.br/painel/</code> e preencha abaixo. Toque em <b>Testar</b>.</li>
+      </ol>
+    </details>
+    <form class="card" id="fSet">
+      <h2>Conexões</h2>
+      <div class="f"><label for="gKey">Chave do Google (API key)</label><input id="gKey" autocomplete="off" placeholder="AIza..."></div>
+      <div class="f"><label for="nfToken">Token do Netlify</label><input id="nfToken" type="password" autocomplete="off" placeholder="nfp_..."></div>
+      <div class="grid2">
+        <div class="f"><label for="nfSite">Site do Netlify</label><input id="nfSite" placeholder="previa-centralia.netlify.app"></div>
+        <div class="f"><label for="baseUrl">Endereço das prévias</label><input id="baseUrl" placeholder="https://previa.portalcentralia.com.br"></div>
+      </div>
+      <div class="row"><button type="button" class="btn sm" data-act="test-g">Testar Google</button><button type="button" class="btn sm" data-act="test-n">Testar Netlify</button></div>
+      <hr>
+      <h2>Seus dados (aparecem na mensagem e na página do cliente)</h2>
+      <div class="grid2">
+        <div class="f"><label for="myName">Seu nome</label><input id="myName" placeholder="Seu nome"></div>
+        <div class="f"><label for="myCompany">Sua empresa</label><input id="myCompany" placeholder="Central IA"></div>
+        <div class="f"><label for="myWa">Seu WhatsApp (com DDD)</label><input id="myWa" inputmode="tel" placeholder="(11) 99999-9999"></div>
+        <div class="f"><label for="price">Preço do site (R$)</label><input id="price" inputmode="decimal" placeholder="997"></div>
+      </div>
+      <hr>
+      <h2>Mensagens</h2>
+      <div class="f"><label for="msg1">Primeira mensagem</label><textarea id="msg1" style="min-height:190px"></textarea></div>
+      <div class="f"><label for="msg2">Follow-up</label><textarea id="msg2"></textarea></div>
+      <div class="grid2"><div class="f"><label for="followDays">Follow-up após (dias)</label><input id="followDays" type="number" min="1" max="30"></div></div>
+      <p class="hint">Variáveis: {empresa} {cidade} {link} {diagnostico} {elogio} {nota} {avaliacoes} {meu_nome} {minha_empresa} {preco}</p>
+      <button class="btn p full" style="margin-top:8px">Salvar ajustes</button>
+    </form>
+    <div class="card blk">
+      <h2>Backup</h2>
+      <p class="sub" style="margin-bottom:12px">Os leads ficam neste navegador. Exporte de vez em quando ou para levar para outro aparelho.</p>
+      <div class="row"><button class="btn sm" data-act="export">Exportar backup</button><label class="btn sm" style="margin:0;color:var(--ink)">Importar<input type="file" id="impFile" accept="application/json" hidden></label><span class="sp"></span><button class="btn sm d" data-act="wipe">Apagar tudo</button></div>
+    </div>
+  </section>
+</main>
+
+<div class="batch" id="batch"><b id="bCount"></b><span class="sp"></span><button class="btn sm" data-act="batch-clear">Limpar</button><button class="btn sm" data-act="batch-pub">Gerar e publicar</button></div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="buscar" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Buscar</button>
+  <button data-tab="leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Leads<span class="n" id="nLeads" hidden></span></button>
+  <button data-tab="painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Painel</button>
+  <button data-tab="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
+</nav>
+
+<div class="sheet" id="sheet"><div class="pn" id="sheetPn"></div></div>
+<div class="pv" id="pv"><div class="bar"><div class="chips" id="pvTabs" style="flex:1"></div><button class="x" data-act="pv-close" aria-label="Fechar">×</button></div><iframe id="pvFrame" title="Prévia"></iframe></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ===== Central IA — modelos de site gerados a partir dos dados do Google ===== */
+const TPL = (() => {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  const GROUPS = {
+    food: { color:'#c2410c', words:['restaurant','cafe','bakery','bar','meal_takeaway','meal_delivery','pizza','ice_cream','confectionery','coffee','sandwich','steak','sushi','hamburger','food','restaurante','pizzaria','lanchonete','padaria','cafeteria','hamburgueria','churrascaria','açaí','acai','sorveteria','doceria','confeitaria','marmitaria'],
+      hero:'Sabor que faz voltar', sub:'Comida feita com cuidado em {city}. Peça pelo WhatsApp ou venha nos visitar.', cta:'Fazer meu pedido',
+      services:[['Cardápio completo','Pratos preparados na hora, com ingredientes selecionados.'],['Delivery e retirada','Peça pelo WhatsApp e receba onde estiver ou retire no local.'],['Para todos os momentos','Do almoço do dia a dia ao encontro com amigos e família.'],['Encomendas','Fale com a gente sobre pedidos especiais e eventos.']],
+      about:'A {name} nasceu para servir comida boa, com atendimento atencioso, para quem mora e trabalha em {city}.' },
+    barber: { color:'#1f2937', words:['barber_shop','barbearia','barber'],
+      hero:'Corte na régua, do jeito certo', sub:'Barbearia em {city} com atendimento caprichado e hora marcada.', cta:'Agendar meu horário',
+      services:[['Corte masculino','Do clássico ao moderno, com acabamento impecável.'],['Barba','Modelagem, toalha quente e finalização.'],['Sobrancelha e acabamento','Os detalhes que fazem diferença no visual.'],['Hora marcada','Agende pelo WhatsApp e seja atendido sem espera.']],
+      about:'Na {name} você encontra um ambiente descontraído e profissionais que cuidam de cada detalhe do seu visual.' },
+    beauty: { color:'#be185d', words:['hair_salon','beauty_salon','nail_salon','spa','hair_care','beauty','salão','salao','beleza','estética','estetica','manicure','cabeleireir','sobrancelha','depila','maquiagem'],
+      hero:'Sua melhor versão começa aqui', sub:'Beleza e bem-estar em {city}, com atendimento personalizado e hora marcada.', cta:'Agendar horário',
+      services:[['Cabelo','Cortes, escovas, coloração e tratamentos.'],['Unhas','Manicure, pedicure e alongamentos.'],['Estética','Cuidados para a pele e para a autoestima.'],['Hora marcada','Agende pelo WhatsApp no melhor horário para você.']],
+      about:'A {name} é um espaço pensado para você se cuidar, com profissionais atenciosos e um ambiente acolhedor.' },
+    health: { color:'#0e7490', words:['dentist','doctor','hospital','physiotherapist','medical_lab','health','dental_clinic','medical_clinic','psychologist','chiropractor','dentista','odonto','clínica','clinica','médic','medic','fisioterap','psicólog','psicolog','laboratório','nutricion','fonoaudi','oftalmo','pediatr','dermato'],
+      hero:'Cuidado de verdade com a sua saúde', sub:'Atendimento humanizado em {city}. Agende sua consulta pelo WhatsApp.', cta:'Agendar consulta',
+      services:[['Consultas e avaliações','Atendimento cuidadoso, com tempo para ouvir você.'],['Tratamentos','Planos de cuidado pensados para cada paciente.'],['Estrutura confortável','Um ambiente preparado para receber você bem.'],['Agendamento fácil','Marque pelo WhatsApp, sem complicação.']],
+      about:'Na {name}, cada paciente é atendido com atenção, clareza e respeito, do primeiro contato ao acompanhamento.' },
+    fitness: { color:'#ea580c', words:['gym','fitness_center','yoga_studio','sports_club','sports_complex','academia','crossfit','pilates','yoga','funcional','luta','jiu','muay','natação','natacao','dança','danca'],
+      hero:'Seu treino, seu ritmo, seu resultado', sub:'Treine em {city} com orientação e um ambiente que motiva.', cta:'Agendar aula experimental',
+      services:[['Treino orientado','Profissionais acompanhando a sua evolução.'],['Aulas','Modalidades para todos os níveis e objetivos.'],['Horários amplos','Encaixe o treino na sua rotina.'],['Planos','Fale com a gente e encontre o plano ideal.']],
+      about:'A {name} é para quem quer cuidar do corpo e da mente com constância, em um ambiente que acolhe iniciantes e veteranos.' },
+    auto: { color:'#1d4ed8', words:['car_repair','car_wash','car_dealer','auto_parts_store','tire','oficina','mecânica','mecanica','auto','lava','pneu','funilaria','pintura automotiva','borracharia','autopeças','autopecas','motos','retífica','retifica'],
+      hero:'Seu carro em boas mãos', sub:'Serviço honesto e bem feito em {city}. Peça seu orçamento pelo WhatsApp.', cta:'Pedir orçamento',
+      services:[['Manutenção','Revisões e reparos para o seu veículo rodar tranquilo.'],['Diagnóstico','Identificamos o problema antes de qualquer troca.'],['Peças de qualidade','Trabalho feito com material confiável.'],['Orçamento sem compromisso','Mande uma mensagem e receba uma avaliação.']],
+      about:'Na {name}, transparência vem primeiro: explicamos o que o carro precisa e só fazemos o que for necessário.' },
+    legal: { color:'#1e3a8a', words:['lawyer','accounting','insurance_agency','finance','consultant','advoga','advocacia','contab','contador','seguro','despachante','consultoria','jurídic','juridic'],
+      hero:'Orientação séria para decisões importantes', sub:'Atendimento próximo e especializado em {city}.', cta:'Falar com um especialista',
+      services:[['Consultoria','Análise clara do seu caso e dos caminhos possíveis.'],['Atendimento personalizado','Cada cliente com acompanhamento dedicado.'],['Acompanhamento completo','Você informado em todas as etapas.'],['Primeiro contato fácil','Comece pelo WhatsApp, sem burocracia.']],
+      about:'A {name} une conhecimento técnico e atendimento humano para resolver com segurança o que é importante para você.' },
+    pet: { color:'#0f766e', words:['pet_store','veterinary_care','pet_care','pet','veterin','banho e tosa','agropet'],
+      hero:'Carinho e cuidado para quem você ama', sub:'Tudo para o seu pet em {city}.', cta:'Falar pelo WhatsApp',
+      services:[['Banho e tosa','Cuidado e higiene com carinho e paciência.'],['Produtos','Rações, petiscos e acessórios.'],['Bem-estar','Atenção à saúde e ao conforto do seu animal.'],['Atendimento rápido','Tire dúvidas e agende pelo WhatsApp.']],
+      about:'Na {name}, o seu pet é tratado como da família, com cuidado em cada atendimento.' },
+    realestate: { color:'#0f766e', words:['real_estate_agency','imobili','corretor','imóveis','imoveis'],
+      hero:'O imóvel certo para a sua próxima fase', sub:'Compra, venda e locação em {city}.', cta:'Falar com um corretor',
+      services:[['Compra e venda','Apoio do início ao fim da negociação.'],['Locação','Imóveis para morar ou trabalhar.'],['Avaliação','Saiba quanto vale o seu imóvel.'],['Atendimento personalizado','Atendimento de acordo com o que você procura.']],
+      about:'A {name} conhece {city} e ajuda você a fazer um bom negócio com segurança.' },
+    lodging: { color:'#166534', words:['lodging','hotel','inn','campground','bed_and_breakfast','guest_house','pousada','hostel','chalé','chale','camping'],
+      hero:'Descanso e conforto em {city}', sub:'Hospede-se com tranquilidade e reserve direto pelo WhatsApp.', cta:'Consultar disponibilidade',
+      services:[['Acomodações','Quartos pensados para o seu descanso.'],['Localização','Perto do que você quer conhecer em {city}.'],['Atendimento acolhedor','Receber bem é o que fazemos de melhor.'],['Reserva direta','Fale com a gente e garanta sua data.']],
+      about:'A {name} é o lugar para desacelerar e aproveitar {city} com conforto.' },
+    edu: { color:'#2563eb', words:['school','primary_school','secondary_school','university','preschool','driving_school','escola','colégio','colegio','curso','idiomas','inglês','ingles','autoescola','creche','reforço','reforco'],
+      hero:'Aprender com quem se importa', sub:'Educação de qualidade em {city}.', cta:'Quero informações',
+      services:[['Turmas e horários','Opções que cabem na sua rotina.'],['Professores dedicados','Acompanhamento próximo de cada aluno.'],['Ambiente seguro','Estrutura pensada para o aprendizado.'],['Matrículas','Fale com a gente e tire suas dúvidas.']],
+      about:'Na {name}, cada aluno é acompanhado de perto para aprender com confiança.' },
+    build: { color:'#b45309', words:['electrician','plumber','general_contractor','roofing_contractor','painter','locksmith','moving_company','hardware_store','home_improvement_store','eletric','encanad','constru','reforma','pintor','marcen','serralher','vidra','gesso','chaveiro','mudança','mudanca','material de construção'],
+      hero:'Serviço bem feito, do orçamento à entrega', sub:'Atendemos {city} e região com qualidade e pontualidade.', cta:'Pedir orçamento',
+      services:[['Orçamento rápido','Envie fotos pelo WhatsApp e receba uma avaliação.'],['Mão de obra qualificada','Trabalho feito por quem entende.'],['Materiais de qualidade','Acabamento que dura.'],['Compromisso com prazo','Combinado é cumprido.']],
+      about:'A {name} trabalha com seriedade para entregar o serviço certo, no prazo combinado.' },
+    retail: { color:'#7c3aed', words:['store','clothing_store','shoe_store','furniture_store','electronics_store','home_goods_store','jewelry_store','florist','book_store','supermarket','grocery_store','convenience_store','pharmacy','drugstore','loja','mercado','farmácia','farmacia','moda','boutique','ótica','otica','papelaria','floricultura','presentes','móveis','moveis'],
+      hero:'O que você procura, perto de você', sub:'Variedade e atendimento próximo em {city}.', cta:'Ver produtos no WhatsApp',
+      services:[['Variedade','Produtos selecionados para você.'],['Atendimento próximo','Ajuda de verdade na hora de escolher.'],['Pedidos pelo WhatsApp','Consulte, reserve e combine a retirada.'],['Novidades e promoções','Fale com a gente e fique por dentro.']],
+      about:'A {name} faz parte do dia a dia de {city}, com produtos de qualidade e um atendimento que faz diferença.' },
+    default: { color:'#0f766e', words:[],
+      hero:'Qualidade e confiança em {city}', sub:'Atendimento próximo e profissional. Fale com a gente pelo WhatsApp.', cta:'Falar pelo WhatsApp',
+      services:[['Atendimento personalizado','Entendemos o que você precisa antes de tudo.'],['Experiência','Trabalho feito com cuidado e conhecimento.'],['Orçamento sem compromisso','Tire suas dúvidas e receba uma proposta.'],['Contato fácil','Responda pelo WhatsApp quando for melhor para você.']],
+      about:'A {name} atende {city} com seriedade, atenção aos detalhes e compromisso com cada cliente.' }
+  };
+
+  function groupOf(lead){
+    const hay = [...(lead.types||[]), lead.category||'', lead.name||''].join(' ').toLowerCase();
+    for (const [k,g] of Object.entries(GROUPS)) if (k!=='default' && g.words.some(w => hay.includes(w))) return k;
+    return 'default';
+  }
+
+  const fill = (s, d) => String(s).replace(/\{(\w+)\}/g, (_, k) => d[k] ?? '');
+
+  // Ícones simples (linhas)
+  const IC = [
+    '<path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6L3.3 9.2l6.1-.6z"/>',
+    '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    '<path d="M4 12.5l5 5L20 6.5"/>',
+    '<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/>'
+  ];
+  const icon = (i, cls='') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[i%4]}</svg>`;
+  const chatSvg = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/><path d="M9 10.5c.5 2 2 3.5 4 4l1.3-1.2 2 .8"/></svg>';
+  const stars = r => { const n = Math.round(r||0); return '★★★★★'.slice(0,n) + '<span style="opacity:.25">' + '★★★★★'.slice(0,5-n) + '</span>'; };
+  const fmtRating = r => (r||0).toFixed(1).replace('.', ',');
+
+  function data(lead){
+    const g = GROUPS[lead.group || groupOf(lead)] || GROUPS.default;
+    const city = lead.city || 'sua região';
+    const d0 = { name: lead.name, city };
+    const det = lead.details || {};
+    const reviews = (det.reviews||[]).filter(r => (r.rating||0) >= 4 && (r.text||'').trim().length > 25).slice(0,3)
+      .map(r => ({...r, text: r.text.length > 280 ? r.text.slice(0,277).trim()+'…' : r.text}));
+    const photos = (det.photos||[]).slice(0,9);
+    const waText = encodeURIComponent(`Olá! Vim pelo site da ${lead.name} e gostaria de mais informações.`);
+    const wa = lead.wa ? `https://wa.me/${lead.wa}?text=${waText}` : (lead.phone ? `tel:${(lead.phone||'').replace(/\D/g,'')}` : '#contato');
+    return {
+      g, city, name: lead.name, category: lead.category || '', phone: lead.phone || '', address: lead.address || '',
+      hero: fill(g.hero, d0), sub: fill(g.sub, d0), cta: g.cta, about: det.summary || fill(g.about, d0),
+      services: g.services.map(([t,x]) => [fill(t,d0), fill(x,d0)]),
+      rating: lead.rating, count: lead.reviewsCount || 0, reviews, photos, hours: det.hours || [],
+      wa, waLabel: lead.wa ? 'WhatsApp' : 'Ligar',
+      map: `https://maps.google.com/maps?q=${encodeURIComponent(lead.name + ', ' + (lead.address||city))}&z=16&output=embed`,
+      mapsUrl: lead.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lead.name+' '+(lead.address||''))}`,
+      year: new Date().getFullYear()
+    };
+  }
+
+  function head(d, title, fonts, css){
+    const desc = `${d.name} em ${d.city}. ${d.sub}`;
+    return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>${esc(d.name)} · ${esc(title)}</title><meta name="description" content="${esc(desc)}">
+<meta property="og:title" content="${esc(d.name)}"><meta property="og:description" content="${esc(desc)}">${d.photos[0]?`<meta property="og:image" content="${esc(d.photos[0])}">`:''}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?${fonts}&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js')<\/script>
+<style>*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}body{margin:0;overflow-x:clip}img{display:block;max-width:100%}a{color:inherit}
+.rib{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;background:#111;color:#fff;font:500 13px/1.3 system-ui,sans-serif;padding:9px 14px;text-align:center}.rib a{color:#d9f99d;font-weight:700;text-decoration:none}
+.fab{position:fixed;right:18px;bottom:18px;z-index:50;display:flex;align-items:center;gap:8px;background:#16a34a;color:#fff;text-decoration:none;font:700 15px system-ui,sans-serif;padding:13px 18px 13px 14px;border-radius:999px;box-shadow:0 10px 30px -8px rgba(0,0,0,.45);transition:transform .2s cubic-bezier(.23,1,.32,1)}.fab:active{transform:scale(.96)}
+.js [data-r]{opacity:0;transform:translateY(22px);transition:opacity .8s cubic-bezier(.23,1,.32,1),transform .8s cubic-bezier(.23,1,.32,1)}.js [data-r].in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.js [data-r]{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+${css}</style></head>`;
+  }
+  const ribbon = (d, n) => `<div class="rib"><span>Prévia exclusiva para <b>${esc(d.name)}</b> · Modelo ${n} de 3</span><a href="../">Ver os 3 modelos →</a></div>`;
+  const tail = d => `<a class="fab" href="${esc(d.wa)}" target="_blank" rel="noopener">${chatSvg}<span>${esc(d.waLabel)}</span></a>
+<script>(function(){var els=document.querySelectorAll('[data-r]');if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return}var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});els.forEach(function(e){io.observe(e)})})()<\/script></body></html>`;
+  const hoursList = d => d.hours.length ? `<ul class="hrs">${d.hours.map(h => { const i = h.indexOf(':'); return `<li><span>${esc(h.slice(0,i))}</span><b>${esc(h.slice(i+1).trim())}</b></li>`; }).join('')}</ul>` : `<p>Consulte nossos horários pelo WhatsApp.</p>`;
+  const ratingBadge = (d, cls='rate') => d.rating && d.count ? `<a class="${cls}" href="${esc(d.mapsUrl)}" target="_blank" rel="noopener"><span class="st">${stars(d.rating)}</span> <b>${fmtRating(d.rating)}</b> · ${d.count} avaliações no Google</a>` : '';
+  const reviewCards = (d, cls='rv') => d.reviews.map(r => `<figure class="${cls}" data-r><div class="st">${stars(r.rating)}</div><blockquote>“${esc(r.text)}”</blockquote><figcaption><b>${esc(r.author||'Cliente')}</b>${r.time?` · ${esc(r.time)}`:''}</figcaption></figure>`).join('');
+  const img = (src, alt, cls='', eager=false) => src ? `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" ${eager?'fetchpriority="high"':'loading="lazy"'} referrerpolicy="strict-origin-when-cross-origin">` : '';
+
+  /* ---------- Modelo 1 · Clássico ---------- */
+  function t1(lead){
+    const d = data(lead), a = d.g.color, p = d.photos;
+    const css = `:root{--a:${a};--ink:#17181c;--mut:#5d6069;--soft:color-mix(in srgb,var(--a) 9%,#fff);--line:#ececef}
+body{font:17px/1.65 'DM Sans',system-ui,sans-serif;color:var(--ink);background:#fff}
+h1,h2,h3{font-family:'DM Serif Display',Georgia,serif;font-weight:400;line-height:1.08;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(40px,6vw,68px)}h2{font-size:clamp(32px,4vw,46px)}
+.w{max-width:1160px;margin:auto;padding:0 22px}
+nav{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav .w{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
+.logo{font:400 24px 'DM Serif Display',serif;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.links{display:flex;gap:26px;font-size:15px}.links a{text-decoration:none;color:var(--mut)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 24px;border-radius:999px;background:var(--a);color:#fff;font-weight:700;text-decoration:none;transition:transform .18s cubic-bezier(.23,1,.32,1),box-shadow .2s}.btn:hover{box-shadow:0 10px 24px -10px var(--a)}.btn:active{transform:scale(.97)}
+.btn.g{background:transparent;color:var(--ink);border:1.5px solid var(--line)}.btn.sm{min-height:42px;padding:0 18px;font-size:14px}
+.hero{padding:64px 0 88px;background:linear-gradient(180deg,var(--soft),#fff)}
+.hero .w{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.pill{display:inline-block;padding:6px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:14px;color:var(--mut);margin-bottom:20px}
+.lead{font-size:19px;color:var(--mut);max-width:34em;margin:0 0 28px}
+.acts{display:flex;gap:12px;flex-wrap:wrap}
+.rate{display:inline-flex;gap:6px;align-items:center;margin-top:26px;font-size:15px;color:var(--mut);text-decoration:none}.st{color:#f59e0b;letter-spacing:1px}
+.ph{position:relative}.ph::before{content:"";position:absolute;inset:28px -18px -18px 28px;background:var(--a);border-radius:30px;opacity:.9}
+.ph img,.ph .ph0{position:relative;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:30px;box-shadow:0 30px 60px -30px rgba(0,0,0,.4)}
+.ph0{background:radial-gradient(circle at 30% 20%,#fff6,transparent 50%),linear-gradient(135deg,var(--a),#111)}
+section{padding:92px 0}.kick{color:var(--a);font-weight:700;font-size:15px;margin-bottom:10px}
+.sv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px;margin-top:36px}
+.sv>div{padding:28px;border:1px solid var(--line);border-radius:22px;background:#fff;transition:transform .25s cubic-bezier(.23,1,.32,1),box-shadow .25s}.sv>div:hover{transform:translateY(-4px);box-shadow:0 20px 40px -24px rgba(0,0,0,.25)}
+.sv svg{width:44px;height:44px;padding:10px;border-radius:14px;background:var(--soft);color:var(--a);margin-bottom:18px}
+.sv h3{font:700 19px 'DM Sans',sans-serif;margin-bottom:6px}.sv p{margin:0;color:var(--mut);font-size:16px}
+.ab{background:var(--soft)}.ab .w.g2{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.ab img{width:100%;aspect-ratio:5/4;object-fit:cover;border-radius:24px}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:32px}.gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px}
+.rvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:32px}
+.rv{margin:0;padding:28px;border-radius:22px;border:1px solid var(--line)}.rv blockquote{margin:12px 0 18px;font-size:17px}.rv figcaption{font-size:14px;color:var(--mut)}
+.inf .w{display:grid;grid-template-columns:.9fr 1.1fr;gap:40px;align-items:start}
+.hrs{list-style:none;padding:0;margin:18px 0 0}.hrs li{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:16px}.hrs span{text-transform:capitalize;color:var(--mut)}
+.ct{margin-top:26px;display:grid;gap:8px;color:var(--mut)}
+iframe{width:100%;height:420px;border:0;border-radius:24px;background:#eee}
+.cta{background:var(--a);color:#fff;text-align:center;border-radius:32px;padding:64px 24px;margin:0 22px}.cta h2{color:#fff}.cta p{opacity:.85;margin:0 0 26px}.cta .btn{background:#fff;color:var(--a)}
+footer{padding:48px 0 100px;color:var(--mut);font-size:14px}footer .w{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media(max-width:860px){.hero .w,.ab .w.g2,.inf .w{grid-template-columns:1fr;gap:36px}.links{display:none}.hero{padding-top:36px}section{padding:68px 0}.gal{grid-template-columns:repeat(2,1fr)}.ph::before{inset:18px -10px -10px 18px}}`;
+    return head(d, 'Modelo Clássico', 'family=DM+Serif+Display&family=DM+Sans:wght@400;500;700', css) + `<body>${ribbon(d,1)}
+<nav><div class="w"><a class="logo" href="#">${esc(d.name)}</a><div class="links"><a href="#servicos">Serviços</a><a href="#sobre">Sobre</a>${d.reviews.length?'<a href="#avaliacoes">Avaliações</a>':''}<a href="#contato">Contato</a></div><a class="btn sm" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.waLabel)}</a></div></nav>
+<header class="hero"><div class="w"><div data-r><span class="pill">${esc(d.category || 'Atendimento')} · ${esc(d.city)}</span><h1>${esc(d.hero)}</h1><p class="lead">${esc(d.sub)}</p><div class="acts"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a><a class="btn g" href="#contato">Como chegar</a></div>${ratingBadge(d)}</div>
+<div class="ph" data-r>${p[0]?img(p[0], d.name, '', true):'<div class="ph0"></div>'}</div></div></header>
+<section id="servicos"><div class="w"><div class="kick">O que oferecemos</div><h2>Feito para você</h2><div class="sv">${d.services.map(([t,x],i)=>`<div data-r>${icon(i)}<h3>${esc(t)}</h3><p>${esc(x)}</p></div>`).join('')}</div></div></section>
+<section class="ab" id="sobre"><div class="w g2"><div data-r><div class="kick">Sobre nós</div><h2>Conheça a ${esc(d.name)}</h2><p class="lead">${esc(d.about)}</p><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">Fale com a gente</a></div><div data-r>${p[1]?img(p[1], d.name):(p[0]?img(p[0], d.name):'')}</div></div>
+${p.length>3?`<div class="w"><div class="gal">${p.slice(2,8).map(s=>`<div data-r>${img(s, d.name)}</div>`).join('')}</div></div>`:''}</section>
+${d.reviews.length?`<section id="avaliacoes"><div class="w"><div class="kick">Avaliações reais do Google</div><h2>Quem conhece, recomenda</h2>${ratingBadge(d)}<div class="rvs">${reviewCards(d)}</div></div></section>`:''}
+<section class="inf" id="contato"><div class="w"><div data-r><div class="kick">Visite-nos</div><h2>Horários e localização</h2>${hoursList(d)}<div class="ct">${d.address?`<span>${esc(d.address)}</span>`:''}${d.phone?`<span>${esc(d.phone)}</span>`:''}</div></div><div data-r><iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></section>
+<div class="cta" data-r><h2>Vamos conversar?</h2><p>Atendimento rápido pelo WhatsApp.</p><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a></div>
+<footer><div class="w"><span>© ${d.year} ${esc(d.name)}</span><span>${esc(d.city)}</span></div></footer>` + tail(d);
+  }
+
+  /* ---------- Modelo 2 · Impacto (escuro) ---------- */
+  function t2(lead){
+    const d = data(lead), a = d.g.color, p = d.photos;
+    const heroBg = p[0] ? `linear-gradient(0deg,#0b0b0d 4%,rgba(11,11,13,.55) 45%,rgba(11,11,13,.25)),url('${String(p[0]).replace(/'/g,'%27')}') center/cover` : `radial-gradient(circle at 75% 20%,color-mix(in srgb,var(--a) 70%,transparent),transparent 55%),#0b0b0d`;
+    const css = `:root{--a:${a};--hi:color-mix(in srgb,var(--a) 55%,#fff);--bg:#0b0b0d;--c:#151518;--ink:#f3f3f1;--mut:#a3a3a8;--line:#26262b}
+body{font:17px/1.6 'Inter',system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+h1,h2,h3{font-family:'Archivo',system-ui,sans-serif;font-weight:800;line-height:1;letter-spacing:-.02em;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(46px,8.5vw,104px);text-transform:uppercase}h2{font-size:clamp(34px,5vw,60px);text-transform:uppercase}
+.w{max-width:1200px;margin:auto;padding:0 22px}
+nav{position:absolute;top:0;left:0;right:0;z-index:40}nav .w{display:flex;justify-content:space-between;align-items:center;height:76px;gap:16px}
+.logo{font:800 20px 'Archivo',sans-serif;text-transform:uppercase;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 28px;border-radius:12px;background:var(--a);color:#fff;font-weight:700;text-decoration:none;transition:transform .18s cubic-bezier(.23,1,.32,1),filter .2s}.btn:hover{filter:brightness(1.12)}.btn:active{transform:scale(.97)}
+.btn.o{background:transparent;border:1.5px solid #ffffff55}.btn.sm{min-height:44px;padding:0 18px;font-size:14px}
+.hero{position:relative;min-height:min(92vh,880px);display:flex;align-items:flex-end;background:${heroBg};padding:120px 0 72px}
+.tag{display:inline-flex;gap:10px;align-items:center;font-size:14px;color:var(--hi);font-weight:600;margin-bottom:18px}.tag::before{content:"";width:28px;height:2px;background:var(--a)}
+.lead{font-size:clamp(18px,2vw,21px);color:#d8d8dc;max-width:36em;margin:0 0 30px}
+.acts{display:flex;gap:12px;flex-wrap:wrap}
+.rate{display:inline-flex;gap:6px;align-items:center;margin-top:28px;font-size:15px;color:#d8d8dc;text-decoration:none}.st{color:#fbbf24;letter-spacing:1px}
+.bar{border-block:1px solid var(--line);overflow:hidden;white-space:nowrap;padding:18px 0;font:800 22px 'Archivo',sans-serif;text-transform:uppercase;color:var(--mut)}
+.bar div{display:inline-block;animation:mq 28s linear infinite}.bar b{color:var(--a);margin:0 22px}@keyframes mq{to{transform:translateX(-50%)}}
+section{padding:100px 0}.kick{font-size:14px;color:var(--hi);font-weight:700;margin-bottom:12px}
+.sv{margin-top:40px;border-top:1px solid var(--line)}.sv>div{display:grid;grid-template-columns:56px 1fr 1.2fr;gap:24px;align-items:center;padding:30px 0;border-bottom:1px solid var(--line);transition:padding .3s cubic-bezier(.23,1,.32,1)}.sv>div:hover{padding-left:10px}
+.sv svg{width:30px;height:30px;color:var(--a)}.sv h3{font-size:clamp(22px,2.6vw,30px);margin:0;text-transform:uppercase}.sv p{margin:0;color:var(--mut)}
+.gal{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 22px 18px;margin-top:36px;scrollbar-width:thin}
+.gal img{flex:none;width:min(78vw,420px);aspect-ratio:4/5;object-fit:cover;border-radius:18px;scroll-snap-align:start}
+.ab{background:var(--c)}.ab .w{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}.ab p{color:#cfcfd4;font-size:19px}
+.big{font:800 clamp(64px,10vw,120px)/1 'Archivo',sans-serif;color:var(--a)}
+.rvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:36px}
+.rv{margin:0;padding:30px;background:var(--c);border:1px solid var(--line);border-radius:20px}.rv blockquote{margin:14px 0 20px;font-size:18px;color:#e7e7ea}.rv figcaption{color:var(--mut);font-size:14px}
+.inf .w{display:grid;grid-template-columns:.9fr 1.1fr;gap:44px}
+.hrs{list-style:none;padding:0;margin:20px 0 0}.hrs li{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}.hrs span{color:var(--mut);text-transform:capitalize}
+.ct{margin-top:24px;display:grid;gap:6px;color:var(--mut)}
+iframe{width:100%;height:440px;border:0;border-radius:20px;filter:grayscale(1) invert(.92) contrast(.9)}
+.cta{padding:110px 0;text-align:center;background:radial-gradient(circle at 50% 120%,color-mix(in srgb,var(--a) 55%,transparent),transparent 60%)}
+footer{border-top:1px solid var(--line);padding:40px 0 100px;color:var(--mut);font-size:14px}footer .w{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+@media(max-width:860px){.ab .w,.inf .w{grid-template-columns:1fr}.sv>div{grid-template-columns:40px 1fr}.sv p{grid-column:2}section{padding:72px 0}.hero{padding-bottom:56px}}
+@media(prefers-reduced-motion:reduce){.bar div{animation:none}}`;
+    const mq = Array(2).fill(Array(4).fill(`${esc(d.name)}<b>✦</b>${esc(d.category||d.city)}<b>✦</b>`).join('')).join('');
+    return head(d, 'Modelo Impacto', 'family=Archivo:wght@800&family=Inter:wght@400;500;600;700', css) + `<body>${ribbon(d,2)}
+<header class="hero"><nav><div class="w"><a class="logo" href="#">${esc(d.name)}</a><a class="btn sm" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.waLabel)}</a></div></nav>
+<div class="w" data-r><div class="tag">${esc(d.category || 'Bem-vindo')} em ${esc(d.city)}</div><h1>${esc(d.hero)}</h1><p class="lead">${esc(d.sub)}</p><div class="acts"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a><a class="btn o" href="#servicos">Conheça</a></div>${ratingBadge(d)}</div></header>
+<div class="bar" aria-hidden="true"><div>${mq}</div></div>
+<section id="servicos"><div class="w"><div class="kick">O que fazemos</div><h2>Por que a ${esc(d.name)}</h2><div class="sv">${d.services.map(([t,x],i)=>`<div data-r>${icon(i)}<h3>${esc(t)}</h3><p>${esc(x)}</p></div>`).join('')}</div></div>
+${p.length>1?`<div class="gal">${p.slice(1,9).map(s=>img(s, d.name)).join('')}</div>`:''}</section>
+<section class="ab"><div class="w"><div data-r>${d.rating&&d.count?`<div class="big">${fmtRating(d.rating)}<span style="font-size:.35em;color:var(--mut)"> /5</span></div><p>Nota média em ${d.count} avaliações no Google.</p>`:`<h2>Sobre</h2>`}</div><div data-r><div class="kick">Sobre nós</div><p>${esc(d.about)}</p><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">Fale com a gente</a></div></div></section>
+${d.reviews.length?`<section><div class="w"><div class="kick">Avaliações reais do Google</div><h2>Palavra de cliente</h2><div class="rvs">${reviewCards(d)}</div></div></section>`:''}
+<section class="inf" id="contato"><div class="w"><div data-r><div class="kick">Onde estamos</div><h2>Venha nos ver</h2>${hoursList(d)}<div class="ct">${d.address?`<span>${esc(d.address)}</span>`:''}${d.phone?`<span>${esc(d.phone)}</span>`:''}</div></div><div data-r><iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></section>
+<div class="cta"><div class="w" data-r><h2>Bora começar?</h2><p class="lead" style="margin-inline:auto">Chame no WhatsApp e fale direto com a nossa equipe.</p><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a></div></div>
+<footer><div class="w"><span>© ${d.year} ${esc(d.name)}</span><span>${esc(d.address||d.city)}</span></div></footer>` + tail(d);
+  }
+
+  /* ---------- Modelo 3 · Acolhedor ---------- */
+  function t3(lead){
+    const d = data(lead), a = d.g.color, p = d.photos;
+    const faq = [
+      ['Como faço para ' + (d.cta.toLowerCase().includes('agend') ? 'agendar' : 'falar com vocês') + '?', `É só chamar no WhatsApp${d.phone?` (${d.phone})`:''}. Respondemos o mais rápido possível.`],
+      ['Onde vocês ficam?', d.address || `Atendemos em ${d.city}.`],
+      ['Qual o horário de atendimento?', d.hours.length ? d.hours.join(' · ') : 'Consulte nossos horários pelo WhatsApp.']
+    ];
+    const css = `:root{--a:${a};--bg:color-mix(in srgb,var(--a) 6%,#fffdf9);--soft:color-mix(in srgb,var(--a) 14%,#fff);--ink:#1c1917;--mut:#57534e;--line:color-mix(in srgb,var(--a) 14%,#e7e5e4)}
+body{font:17px/1.65 'Outfit',system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+h1,h2,h3{font-weight:700;line-height:1.08;letter-spacing:-.015em;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(40px,6.5vw,72px)}h2{font-size:clamp(30px,4vw,46px)}
+.w{max-width:1140px;margin:auto;padding:0 22px}
+nav .w{display:flex;justify-content:space-between;align-items:center;height:74px;gap:16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;text-decoration:none;white-space:nowrap;overflow:hidden}.logo i{flex:none;width:34px;height:34px;border-radius:11px;background:var(--a);display:grid;place-items:center;color:#fff;font-style:normal}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 26px;border-radius:16px;background:var(--a);color:#fff;font-weight:600;text-decoration:none;box-shadow:0 8px 20px -10px var(--a);transition:transform .18s cubic-bezier(.23,1,.32,1)}.btn:active{transform:scale(.97)}.btn.l{background:#fff;color:var(--ink);box-shadow:none;border:1.5px solid var(--line)}.btn.sm{min-height:42px;padding:0 16px;font-size:14px}
+.hero{text-align:center;padding:48px 0 30px}.chip{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);padding:7px 15px;border-radius:999px;font-size:14px;color:var(--mut);margin-bottom:22px}
+.lead{font-size:clamp(18px,2vw,20px);color:var(--mut);max-width:32em;margin:0 auto 28px}
+.acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.rate{display:inline-flex;gap:6px;align-items:center;margin-top:20px;font-size:15px;color:var(--mut);text-decoration:none}.st{color:#f59e0b;letter-spacing:1px}
+.mo{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:16px;align-items:end;margin-top:48px}
+.mo img,.mo .f{width:100%;object-fit:cover;border-radius:26px;box-shadow:0 24px 50px -28px rgba(0,0,0,.45)}
+.mo>:nth-child(1){aspect-ratio:3/4;transform:rotate(-3deg)}.mo>:nth-child(2){aspect-ratio:4/5}.mo>:nth-child(3){aspect-ratio:3/4;transform:rotate(3deg)}
+.mo .f{background:linear-gradient(135deg,var(--soft),var(--a))}
+section{padding:88px 0}.kick{display:inline-block;background:var(--soft);color:var(--a);font-weight:600;font-size:14px;padding:5px 12px;border-radius:999px;margin-bottom:14px}
+.ctr{text-align:center}.ctr .lead{margin-bottom:0}
+.sv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:40px}
+.sv>div{background:#fff;border-radius:24px;padding:28px;border:1px solid var(--line)}
+.sv svg{width:52px;height:52px;padding:13px;border-radius:18px;background:var(--a);color:#fff;margin-bottom:18px}.sv h3{font-size:20px;margin-bottom:6px}.sv p{margin:0;color:var(--mut)}
+.ab{background:#fff;border-radius:40px;margin:0 12px}.ab .w{display:grid;grid-template-columns:1fr 1fr;gap:52px;align-items:center}.ab img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:30px}
+.rvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:36px;text-align:left}
+.rv{margin:0;background:#fff;border-radius:24px;padding:26px;border:1px solid var(--line)}.rv blockquote{margin:10px 0 16px}.rv figcaption{font-size:14px;color:var(--mut)}
+.faq{max-width:760px;margin:36px auto 0;display:grid;gap:12px}
+details{background:#fff;border:1px solid var(--line);border-radius:18px;padding:4px 22px}summary{cursor:pointer;font-weight:600;padding:16px 0;list-style:none;display:flex;justify-content:space-between;gap:12px}summary::after{content:"+";color:var(--a);font-size:22px;line-height:1}details[open] summary::after{content:"–"}details p{margin:0 0 18px;color:var(--mut)}
+.inf .w{display:grid;grid-template-columns:.9fr 1.1fr;gap:36px;align-items:start}
+.card{background:#fff;border-radius:28px;padding:30px;border:1px solid var(--line)}
+.hrs{list-style:none;padding:0;margin:16px 0 0}.hrs li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}.hrs span{color:var(--mut);text-transform:capitalize}
+.ct{margin-top:20px;display:grid;gap:6px;color:var(--mut)}
+iframe{width:100%;height:100%;min-height:400px;border:0;border-radius:28px}
+.cta{margin:0 12px;border-radius:40px;background:var(--a);color:#fff;text-align:center;padding:76px 22px}.cta p{opacity:.9;margin:0 0 26px}.cta .btn{background:#fff;color:var(--a)}
+footer{padding:40px 0 100px;text-align:center;color:var(--mut);font-size:14px}
+@media(max-width:860px){.ab .w,.inf .w{grid-template-columns:1fr}.mo{grid-template-columns:1fr 1fr}.mo>:nth-child(3){display:none}section{padding:64px 0}.ab,.cta{border-radius:28px}}`;
+    const mo = [p[1], p[0], p[2]].map((s,i) => s ? img(s, d.name, '', i===1) : '<div class="f"></div>').join('');
+    return head(d, 'Modelo Acolhedor', 'family=Outfit:wght@400;500;600;700', css) + `<body>${ribbon(d,3)}
+<nav><div class="w"><a class="logo" href="#"><i>${esc((d.name||'?').trim()[0].toUpperCase())}</i><span>${esc(d.name)}</span></a><a class="btn sm" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.waLabel)}</a></div></nav>
+<header class="hero"><div class="w"><div data-r><span class="chip">${esc(d.category || 'Bem-vindo')} · ${esc(d.city)}</span><h1>${esc(d.hero)}</h1><p class="lead">${esc(d.sub)}</p><div class="acts"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a><a class="btn l" href="#contato">Ver endereço</a></div>${ratingBadge(d)}</div>
+<div class="mo" data-r>${mo}</div></div></header>
+<section id="servicos"><div class="w ctr"><span class="kick">Nossos serviços</span><h2>Como podemos ajudar</h2><div class="sv">${d.services.map(([t,x],i)=>`<div data-r style="text-align:left">${icon(i)}<h3>${esc(t)}</h3><p>${esc(x)}</p></div>`).join('')}</div></div></section>
+<section class="ab"><div class="w"><div data-r>${p[3]?img(p[3], d.name):(p[0]?img(p[0], d.name):'<div class="f" style="aspect-ratio:1;border-radius:30px;background:var(--soft)"></div>')}</div><div data-r><span class="kick">Quem somos</span><h2>Prazer, ${esc(d.name)}</h2><p class="lead" style="margin-left:0">${esc(d.about)}</p><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">Fale com a gente</a></div></div></section>
+${d.reviews.length?`<section><div class="w ctr"><span class="kick">Avaliações do Google</span><h2>O carinho de quem já veio</h2>${ratingBadge(d)}<div class="rvs">${reviewCards(d)}</div></div></section>`:''}
+<section style="padding-top:${d.reviews.length?0:88}px"><div class="w ctr"><span class="kick">Dúvidas</span><h2>Perguntas frequentes</h2><div class="faq">${faq.map(([q,r])=>`<details data-r><summary>${esc(q)}</summary><p>${esc(r)}</p></details>`).join('')}</div></div></section>
+<section class="inf" id="contato" style="padding-top:0"><div class="w"><div class="card" data-r><span class="kick">Visite-nos</span><h2>Estamos te esperando</h2>${hoursList(d)}<div class="ct">${d.address?`<span>${esc(d.address)}</span>`:''}${d.phone?`<span>${esc(d.phone)}</span>`:''}</div></div><div data-r style="height:100%"><iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></section>
+<div class="cta" data-r><h2>Vamos conversar?</h2><p>Mande uma mensagem e fale com a gente agora.</p><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a></div>
+<footer>© ${d.year} ${esc(d.name)} · ${esc(d.city)}</footer>` + tail(d);
+  }
+
+  /* ---------- Página de escolha (link enviado ao cliente) ---------- */
+  function chooser(lead, s){
+    const d = data(lead);
+    const sellerWa = (s.myWa||'').replace(/\D/g,'');
+    const pick = n => sellerWa ? `https://wa.me/${sellerWa}?text=${encodeURIComponent(`Olá${s.myName?' '+s.myName:''}! Vi os modelos para a ${lead.name} e gostei do modelo ${n}. Como seguimos?`)}` : '#';
+    const names = [['Clássico','Claro e elegante, transmite confiança.'],['Impacto','Escuro e marcante, com fotos em destaque.'],['Acolhedor','Leve e próximo, com perguntas frequentes.']];
+    return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>${esc(lead.name)} · 3 propostas de site</title><meta property="og:title" content="3 propostas de site para ${esc(lead.name)}"><meta property="og:description" content="Modelos criados com as informações do seu negócio no Google.">${d.photos[0]?`<meta property="og:image" content="${esc(d.photos[0])}">`:''}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box;min-width:0}body{margin:0;font:16px/1.6 Manrope,system-ui,sans-serif;background:#0e1013;color:#eef0f2}
+.w{max-width:1180px;margin:auto;padding:0 20px}header{padding:48px 0 22px}.by{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#a4a9b1;margin-bottom:20px}.by i{width:10px;height:10px;border-radius:50%;background:#c8f560}
+h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:0 0 12px;letter-spacing:-.02em;text-wrap:balance}h1 span{color:#c8f560}p{color:#b8bdc5;max-width:40em;margin:0}
+.g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:30px 0 40px}
+.c{background:#171a1f;border:1px solid #262a31;border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
+.th{position:relative;aspect-ratio:9/13;overflow:hidden;background:#fff}.th iframe{position:absolute;top:0;left:0;width:1280px;height:1849px;border:0;transform-origin:0 0;pointer-events:none}
+.b{padding:20px;display:grid;gap:12px}.b h2{margin:0;font-size:20px}.b p{font-size:15px}
+.a{display:flex;gap:10px;flex-wrap:wrap}.btn{flex:1;display:inline-flex;justify-content:center;align-items:center;min-height:48px;padding:0 16px;border-radius:12px;font-weight:700;text-decoration:none;color:#0e1013;background:#c8f560;white-space:nowrap;transition:transform .18s cubic-bezier(.23,1,.32,1)}.btn:active{transform:scale(.97)}.btn.o{background:transparent;color:#eef0f2;border:1.5px solid #333842}
+.note{font-size:14px;color:#8a909a;padding-bottom:60px}
+@media(max-width:900px){.g{grid-template-columns:1fr;max-width:520px}}</style></head><body>
+<header class="w"><div class="by"><i></i>${esc(s.myCompany||'Proposta de site')}${s.myName?` · ${esc(s.myName)}`:''}</div><h1>Olá, <span>${esc(lead.name)}</span>! Preparamos 3 propostas de site para vocês.</h1><p>Usamos as informações públicas do seu negócio no Google. Abra cada modelo em tela cheia e, se gostar de algum, toque em “Quero este”.</p></header>
+<main class="w"><div class="g">${names.map(([n,x],i)=>`<article class="c"><div class="th"><iframe src="${i+1}/" loading="lazy" tabindex="-1" title="Modelo ${i+1}"></iframe></div><div class="b"><h2>Modelo ${i+1} · ${n}</h2><p>${x}</p><div class="a"><a class="btn o" href="${i+1}/">Ver em tela cheia</a><a class="btn" href="${esc(pick(i+1))}" target="_blank" rel="noopener">Quero este</a></div></div></article>`).join('')}</div>
+<p class="note">Fotos, textos e cores são uma prévia e podem ser ajustados com você antes de o site ir ao ar.${s.myWa?` Contato: ${esc(s.myWa)}.`:''}</p></main>
+<script>(function(){function f(){document.querySelectorAll('.th').forEach(function(t){var i=t.querySelector('iframe');i.style.transform='scale('+(t.clientWidth/1280)+')'})}f();addEventListener('resize',f)})()<\/script></body></html>`;
+  }
+
+  return { t1, t2, t3, chooser, groupOf, GROUPS, esc };
+})();
+if (typeof module !== 'undefined') module.exports = TPL;
+
+</script>
+<script>
+{
+/* ================= Estado ================= */
+const KEY = 'centralia.v1';
+const MSG1 = `Olá! Tudo bem? Aqui é {meu_nome}, da {minha_empresa}.
+
+Encontrei a *{empresa}* no Google{elogio} e percebi que {diagnostico}.
+
+Por isso preparei, sem compromisso, 3 modelos de site com as informações de vocês:
+👉 {link}
+
+Se gostar de algum, coloco no ar rapidinho. Posso te explicar como funciona?`;
+const MSG2 = `Oi! Passando para saber se você conseguiu ver os modelos que preparei para a *{empresa}*: {link}
+
+Se quiser, ajusto cores, fotos e textos do jeito de vocês. Qual deles você mais gostou?`;
+const DEF = { gKey:'', nfToken:'', nfSite:'', siteId:'', baseUrl:'https://previa.portalcentralia.com.br', myName:'', myCompany:'Central IA', myWa:'', price:'', msg1:MSG1, msg2:MSG2, followDays:3 };
+const STATUS = [['novo','Novo'],['previa','Prévia pronta'],['enviado','Enviado'],['respondeu','Respondeu'],['negociando','Negociando'],['fechado','Fechado'],['perdido','Perdido']];
+const STL = Object.fromEntries(STATUS);
+const SEGS = ['dentista','barbearia','salão de beleza','clínica de estética','restaurante','pizzaria','hamburgueria','padaria','academia','oficina mecânica','lava-jato','auto center','pet shop','clínica veterinária','advogado','contabilidade','imobiliária','pousada','escola de idiomas','autoescola','eletricista','encanador','marcenaria','vidraçaria','loja de roupas','ótica','floricultura','psicólogo','fisioterapia','nutricionista'];
+
+let S = { leads:[], settings:{...DEF} };
+try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); S.leads = o.leads||[]; S.settings = {...DEF, ...(o.settings||{})}; } } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast('Não foi possível salvar no aparelho (armazenamento cheio?). Exporte um backup.', true); } };
+let results = [], selRes = new Set(), selLeads = new Set(), lFilter = 'todos', openId = null, mapsReady = null;
+
+/* ================= Utilidades ================= */
+const $ = s => document.querySelector(s);
+const esc = TPL.esc;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function toast(msg, err){ const t = $('#toast'); t.textContent = msg; t.className = 'toast on' + (err?' err':''); clearTimeout(toast._t); toast._t = setTimeout(() => t.className = 'toast', err ? 6000 : 2800); }
+const slugify = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+const fmtDate = ts => ts ? new Date(ts).toLocaleDateString('pt-BR') : '';
+const today0 = () => { const d = new Date(); d.setHours(0,0,0,0); return d.getTime(); };
+const money = v => (Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+async function copy(text){ try { await navigator.clipboard.writeText(text); toast('Copiado!'); } catch(e) { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy'); toast('Copiado!');}catch(_){toast('Não consegui copiar', true);} ta.remove(); } }
+function download(name, blob){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+
+function parsePhone(nat, intl){
+  let d = String(intl||'').replace(/\D/g,'');
+  if (!d) { d = String(nat||'').replace(/\D/g,'').replace(/^0+/,''); if (d.length===10 || d.length===11) d = '55'+d; }
+  if (!d) return { wa:'', mobile:false };
+  if (d.startsWith('55')) { const l = d.slice(2); return { wa:d, mobile: l.length===11 && l[2]==='9' }; }
+  return { wa:d, mobile:true };
+}
+function cityOf(addr, fallback){
+  const parts = String(addr||'').split(',').map(s => s.trim());
+  for (let i = parts.length-1; i >= 0; i--) { const m = parts[i].match(/^(.+?)\s*-\s*([A-Z]{2})$/); if (m) return m[1].replace(/^.*-\s*/,''); }
+  return (fallback||'').split(',')[0].trim();
+}
+const SOCIAL = /(instagram\.com|instagr\.am|facebook\.com|fb\.com|fb\.me|linktr\.ee|wa\.me|whatsapp\.com|tiktok\.com|ifood\.com|linkedin\.com|youtube\.com|beacons\.ai|bio\.link|taplink|linkbio|biolink|anota\.ai|goomer|cardapio|menudino|aiqfome|rappi|booksy|trinks|agendor|doctoralia)/i;
+const BUILDER = /(wixsite\.com|blogspot\.|sites\.google\.com|webnode|godaddysites|weebly|jimdo|carrd\.co|ueniweb|site123|wordpress\.com|negocio\.site|business\.site|my\.canva\.site|netlify\.app|vercel\.app)/i;
+function siteKind(url){
+  if (!url) return 'none';
+  if (SOCIAL.test(url)) return 'social';
+  if (/(business\.site|negocio\.site)/i.test(url)) return 'offline';
+  if (BUILDER.test(url)) return 'builder';
+  return 'own';
+}
+const KIND = { none:['Sem site','hot'], social:['Só rede social','hot'], offline:['Site fora do ar','hot'], builder:['Site gratuito','warm'], own:['Tem site','cold'] };
+function socialName(url){ const m = String(url).match(/(instagram|facebook|linktr|tiktok|ifood|whatsapp|wa\.me|linkedin|youtube)/i); if(!m) return 'uma rede social'; const k = m[1].toLowerCase(); return ({instagram:'Instagram',facebook:'Facebook',linktr:'Linktree',tiktok:'TikTok',ifood:'iFood',whatsapp:'WhatsApp','wa.me':'WhatsApp',linkedin:'LinkedIn',youtube:'YouTube'})[k] || 'uma rede social'; }
+
+function score(l){
+  let s;
+  const a = l.audit;
+  switch (l.siteKind) {
+    case 'none': s = 100; break;
+    case 'offline': s = 95; break;
+    case 'social': s = 85; break;
+    case 'builder': s = 70; break;
+    default:
+      if (!a) s = 40;
+      else if (a.error) s = 90;
+      else if ((a.perf??100) < 50 || (a.seo??100) < 70 || !a.https) s = 65;
+      else if ((a.perf??100) < 70 || (a.acc??100) < 80) s = 50;
+      else s = 15;
+  }
+  if ((l.reviewsCount||0) >= 100) s += 10; else if ((l.reviewsCount||0) >= 30) s += 5;
+  if ((l.rating||0) >= 4.5) s += 5;
+  if (!l.mobile) s -= 15;
+  return Math.max(0, Math.min(100, s));
+}
+const temp = s => s >= 80 ? ['hot','Quente'] : s >= 55 ? ['warm','Morno'] : ['cold','Frio'];
+function refresh(l){ if (l.audit && l.audit.error && l.siteKind==='own') l.siteKind = 'offline'; l.score = score(l); return l; }
+
+function diagnosis(l){
+  const a = l.audit;
+  switch (l.siteKind) {
+    case 'none': return 'vocês ainda não têm um site próprio aparecendo no Google';
+    case 'social': return `o link do Google de vocês leva só para o ${socialName(l.website)}`;
+    case 'offline': return 'o site que aparece no Google de vocês não está abrindo';
+    case 'builder': return 'o site atual é de uma plataforma gratuita, com recursos e aparência limitados';
+    default:
+      if (a && !a.error) {
+        if (a.perf < 50) return `o site atual demora para abrir no celular (nota ${a.perf} de 100 no teste de velocidade do Google)`;
+        if (a.seo < 80) return 'o site atual tem pontos que atrapalham vocês a aparecerem no Google';
+        if (!a.https) return 'o site atual aparece como "não seguro" no navegador';
+      }
+      return 'dá para deixar o site de vocês mais moderno e com mais pedidos pelo WhatsApp';
+  }
+}
+function previewUrl(l){ return `${(S.settings.baseUrl||'').replace(/\/$/,'')}/${l.slug}/`; }
+function buildMsg(l, which){
+  const s = S.settings;
+  const tpl = which === 2 ? (s.msg2||MSG2) : (s.msg1||MSG1);
+  const nota = l.rating ? l.rating.toFixed(1).replace('.',',') : '';
+  const elogio = (l.rating >= 4.3 && l.reviewsCount >= 10) ? ` (nota ${nota} com ${l.reviewsCount} avaliações, parabéns!)` : '';
+  const v = { empresa:l.name, cidade:l.city||'', link: l.slug ? previewUrl(l) : '[publique a prévia primeiro]', diagnostico: diagnosis(l), elogio, nota, avaliacoes: l.reviewsCount||'', meu_nome: s.myName||'', minha_empresa: s.myCompany||'', preco: s.price ? money(s.price) : '' };
+  return tpl.replace(/\{(\w+)\}/g, (m,k) => k in v ? v[k] : m).replace(/Aqui é , da /,'Aqui é da ').replace(/ ,/g,',');
+}
+const waLink = (l, text) => `https://wa.me/${l.wa}?text=${encodeURIComponent(text)}`;
+
+/* ================= Google ================= */
+function loadMaps(){
+  const key = S.settings.gKey;
+  if (!key) return Promise.reject(new Error('Coloque a chave do Google em Ajustes.'));
+  if (window.google?.maps?.importLibrary) return Promise.resolve();
+  if (mapsReady) return mapsReady;
+  mapsReady = new Promise((res, rej) => {
+    window.__gmok = () => res();
+    window.gm_authFailure = () => { $('#dG').classList.remove('on'); toast('O Google recusou a chave. Confira as APIs ativadas e a restrição de site.', true); };
+    const s = document.createElement('script');
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&loading=async&libraries=places&language=pt-BR&region=BR&callback=__gmok`;
+    s.onerror = () => { mapsReady = null; rej(new Error('Não carregou o Google Maps. Verifique a internet.')); };
+    document.head.appendChild(s);
+  });
+  return mapsReady;
+}
+const SEARCH_FIELDS = ['id','displayName','formattedAddress','location','nationalPhoneNumber','internationalPhoneNumber','websiteURI','rating','userRatingCount','primaryTypeDisplayName','types','businessStatus','googleMapsURI'];
+async function textSearch(q){
+  await loadMaps();
+  const { Place } = await google.maps.importLibrary('places');
+  const { places } = await Place.searchText({ textQuery:q, fields:SEARCH_FIELDS, language:'pt-BR', region:'br', maxResultCount:20 });
+  return places || [];
+}
+function placeToLead(p, cityHint){
+  const ph = parsePhone(p.nationalPhoneNumber, p.internationalPhoneNumber);
+  const l = { id:p.id, name:p.displayName||'Sem nome', address:p.formattedAddress||'', city: cityOf(p.formattedAddress, cityHint),
+    phone: p.nationalPhoneNumber||'', wa: ph.wa, mobile: ph.mobile, website: p.websiteURI||'', siteKind: siteKind(p.websiteURI),
+    rating: p.rating||0, reviewsCount: p.userRatingCount||0, category: p.primaryTypeDisplayName||'', types: p.types||[],
+    mapsUrl: p.googleMapsURI||'', closed: p.businessStatus && p.businessStatus !== 'OPERATIONAL',
+    status:'novo', notes:'', created: Date.now() };
+  l.group = TPL.groupOf(l);
+  return refresh(l);
+}
+async function ensureDetails(l, force){
+  if (l.details && !force) return l;
+  if (String(l.id).startsWith('m-')) { l.details = l.details || { photos:[], reviews:[], hours:[] }; return l; }
+  await loadMaps();
+  const { Place } = await google.maps.importLibrary('places');
+  const p = new Place({ id:l.id, requestedLanguage:'pt-BR' });
+  await p.fetchFields({ fields:['photos','reviews','regularOpeningHours','editorialSummary'] });
+  l.details = {
+    photos: (p.photos||[]).slice(0,10).map(ph => { try { return ph.getURI({ maxWidth:1600 }); } catch(e) { return ''; } }).filter(Boolean),
+    reviews: (p.reviews||[]).map(r => ({ author: r.authorAttribution?.displayName||'', rating: r.rating||0, text: (typeof r.text === 'string' ? r.text : r.text?.text) || '', time: r.relativePublishTimeDescription||'' })),
+    hours: p.regularOpeningHours?.weekdayDescriptions || [],
+    summary: (typeof p.editorialSummary === 'string' ? p.editorialSummary : p.editorialSummary?.text) || ''
+  };
+  l.detailsAt = Date.now();
+  return l;
+}
+async function audit(l){
+  if (!l.website) throw new Error('Este lead não tem site para auditar.');
+  if (!S.settings.gKey) throw new Error('Coloque a chave do Google em Ajustes.');
+  const u = new URL('https://www.googleapis.com/pagespeedonline/v5/runPagespeed');
+  u.searchParams.set('url', l.website); u.searchParams.set('strategy','mobile'); u.searchParams.set('locale','pt_BR'); u.searchParams.set('key', S.settings.gKey);
+  ['PERFORMANCE','SEO','ACCESSIBILITY','BEST_PRACTICES'].forEach(c => u.searchParams.append('category', c));
+  const r = await fetch(u);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const m = j?.error?.message || '';
+    if (/FAILED_DOCUMENT_REQUEST|ERRORED_DOCUMENT_REQUEST|DNS|NO_FCP|unable to (reach|resolve)|ERR_/i.test(m)) { l.audit = { error:'Site não abriu no teste do Google', date:Date.now(), https:/^https:/i.test(l.website) }; return refresh(l); }
+    if (r.status === 403) throw new Error('Ative a "PageSpeed Insights API" na sua chave do Google.');
+    throw new Error(m.slice(0,160) || 'Falha no teste do Google');
+  }
+  const c = j.lighthouseResult?.categories || {};
+  const pc = k => c[k] ? Math.round((c[k].score||0)*100) : null;
+  const final = j.lighthouseResult?.finalUrl || j.lighthouseResult?.finalDisplayedUrl || l.website;
+  l.audit = { perf:pc('performance'), seo:pc('seo'), acc:pc('accessibility'), bp:pc('best-practices'), https:/^https:/i.test(final), date:Date.now() };
+  return refresh(l);
+}
+
+/* ================= Netlify ================= */
+async function napi(path, opt={}){
+  const s = S.settings;
+  if (!s.nfToken || !(s.siteId || s.nfSite)) throw new Error('Preencha token e site do Netlify em Ajustes.');
+  const headers = { Authorization:'Bearer '+s.nfToken, ...(opt.headers||{}) };
+  try {
+    const r = await fetch('/napi/'+path, { ...opt, headers });
+    const ct = r.headers.get('content-type')||'';
+    if (r.ok || (ct.includes('json') && r.status !== 401)) return r;
+  } catch(e) {}
+  return fetch('https://api.netlify.com/api/v1/'+path, { ...opt, headers });
+}
+async function njson(path, opt){ const r = await napi(path, opt); const t = await r.text(); let j; try { j = JSON.parse(t); } catch(e) { j = t; } if (!r.ok) throw new Error(`Netlify ${r.status}: ${(j && j.message) || String(t).slice(0,140)}`); return j; }
+const siteRef = () => encodeURIComponent(S.settings.siteId || S.settings.nfSite);
+async function sha1(bytes){ const h = await crypto.subtle.digest('SHA-1', bytes); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2,'0')).join(''); }
+const REDIRECTS = '/napi/*  https://api.netlify.com/api/v1/:splat  200!\n';
+async function deploy(files, onStep){
+  const enc = new TextEncoder();
+  onStep('Lendo arquivos já publicados…');
+  const site = await njson(`sites/${siteRef()}`);
+  S.settings.siteId = site.id; save();
+  const map = {}; let page = 1, guard = 0;
+  while (guard++ < 50) {
+    const list = await njson(`sites/${site.id}/files?page=${page}&per_page=1000`);
+    if (!Array.isArray(list) || !list.length) break;
+    let added = 0; for (const f of list) { const p = f.path || f.id; if (p && !(p in map)) { map[p] = f.sha; added++; } }
+    if (list.length < 1000 || !added) break; page++;
+  }
+  const up = {};
+  const all = { '/_redirects': REDIRECTS, ...files };
+  for (const [path, content] of Object.entries(all)) { const b = enc.encode(content); const h = await sha1(b); map[path] = h; up[h] = { path, b }; }
+  onStep('Criando publicação…');
+  const dep = await njson(`sites/${site.id}/deploys`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ files: map }) });
+  const req = dep.required || [];
+  let i = 0;
+  for (const h of req) {
+    const f = up[h]; if (!f) continue;
+    onStep(`Enviando arquivos ${++i}/${req.length}…`);
+    const p = f.path.split('/').map(encodeURIComponent).join('/');
+    await njson(`deploys/${dep.id}/files${p}`, { method:'PUT', headers:{'Content-Type':'application/octet-stream'}, body: f.b });
+  }
+  onStep('Finalizando…');
+  for (let k = 0; k < 40; k++) {
+    const d = await njson(`deploys/${dep.id}`);
+    if (d.state === 'ready') return d;
+    if (d.state === 'error') throw new Error('Netlify: erro ao publicar. ' + (d.error_message||''));
+    await sleep(1500);
+  }
+  return dep;
+}
+function filesFor(l){
+  if (!l.slug) { let s = slugify(l.name)||'empresa'; const used = new Set(S.leads.filter(x => x !== l).map(x => x.slug)); let n = s, k = 2; while (used.has(n)) n = `${s}-${k++}`; l.slug = n; }
+  const b = `/${l.slug}`;
+  return { [`${b}/index.html`]: TPL.chooser(l, S.settings), [`${b}/1/index.html`]: TPL.t1(l), [`${b}/2/index.html`]: TPL.t2(l), [`${b}/3/index.html`]: TPL.t3(l) };
+}
+async function publish(leads, onStep = t => toast(t)){
+  for (const [i,l] of leads.entries()) { onStep(`Buscando fotos e avaliações (${i+1}/${leads.length})…`); try { await ensureDetails(l); } catch(e) { console.warn(e); } }
+  let files = {}; leads.forEach(l => Object.assign(files, filesFor(l)));
+  save();
+  await deploy(files, onStep);
+  leads.forEach(l => { l.publishedAt = Date.now(); if (l.status === 'novo') l.status = 'previa'; });
+  save(); render();
+}
+
+/* ZIP simples (sem compressão) para baixar a prévia */
+function zip(files){
+  const enc = new TextEncoder(), T = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
+  const crc = b => { let c = 0xFFFFFFFF; for (const x of b) c = T[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const parts = [], cent = []; let off = 0;
+  for (const [name, content] of Object.entries(files)) {
+    const nb = enc.encode(name.replace(/^\//,'')), db = enc.encode(content), c = crc(db);
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint32(14,c,true); h.setUint32(18,db.length,true); h.setUint32(22,db.length,true); h.setUint16(26,nb.length,true);
+    parts.push(h.buffer, nb, db);
+    const e = new DataView(new ArrayBuffer(46)); e.setUint32(0,0x02014b50,true); e.setUint16(4,20,true); e.setUint16(6,20,true); e.setUint16(8,0x0800,true); e.setUint32(16,c,true); e.setUint32(20,db.length,true); e.setUint32(24,db.length,true); e.setUint16(28,nb.length,true); e.setUint32(42,off,true);
+    cent.push(e.buffer, nb); off += 30 + nb.length + db.length;
+  }
+  const cs = cent.reduce((a,b) => a + (b.byteLength ?? b.length), 0);
+  const end = new DataView(new ArrayBuffer(22)); end.setUint32(0,0x06054b50,true); end.setUint16(8,Object.keys(files).length,true); end.setUint16(10,Object.keys(files).length,true); end.setUint32(12,cs,true); end.setUint32(16,off,true);
+  return new Blob([...parts, ...cent, end.buffer], { type:'application/zip' });
+}
+
+/* ================= Renderização ================= */
+function tagsHtml(l){
+  const [kl, kc] = KIND[l.siteKind] || KIND.own;
+  const t = [`<span class="tg ${kc}">${kl}</span>`];
+  if (l.audit && !l.audit.error && l.audit.perf != null) t.push(`<span class="tg ${l.audit.perf<50?'bad':l.audit.perf<70?'warm':'ok'}">Velocidade ${l.audit.perf}</span>`);
+  if (l.rating) t.push(`<span class="tg">★ ${l.rating.toFixed(1).replace('.',',')} (${l.reviewsCount})</span>`);
+  t.push(l.wa ? `<span class="tg ${l.mobile?'ok':'warm'}">${l.mobile?'Celular':'Fixo'}</span>` : `<span class="tg bad">Sem telefone</span>`);
+  if (l.closed) t.push('<span class="tg bad">Fechado</span>');
+  return t.join('');
+}
+function scoreHtml(l){ const [c, n] = temp(l.score||0); return `<div class="score ${c}">${l.score||0}<small>${n}</small></div>`; }
+
+function renderResults(){
+  const box = $('#results');
+  if (!results.length) { box.innerHTML = ''; return; }
+  const known = new Set(S.leads.map(l => l.id));
+  const opp = results.filter(l => l.score >= 55).length;
+  box.innerHTML = `<div class="row" style="margin-top:18px"><b class="sp">${results.length} empresas · ${opp} oportunidades</b><button class="btn sm" data-act="res-all">Marcar oportunidades</button><button class="btn sm p" data-act="res-save">Salvar (${selRes.size})</button></div>
+  <div class="list">${results.map(l => `<div class="it" data-res="${esc(l.id)}"><input type="checkbox" ${selRes.has(l.id)?'checked':''} ${known.has(l.id)?'disabled':''} aria-label="Selecionar"><div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(l.category||'')}${l.category?' · ':''}${esc(l.city)}${l.phone?' · '+esc(l.phone):''}</div><div class="tags">${tagsHtml(l)}${known.has(l.id)?'<span class="tg a">Já salvo</span>':''}</div></div>${scoreHtml(l)}</div>`).join('')}</div>`;
+}
+
+function renderLeads(){
+  const q = ($('#lq').value||'').toLowerCase(), sort = $('#lsort').value;
+  const counts = Object.fromEntries(STATUS.map(([k]) => [k, 0])); S.leads.forEach(l => counts[l.status] = (counts[l.status]||0) + 1);
+  $('#lchips').innerHTML = [['todos','Todos', S.leads.length], ...STATUS.map(([k,n]) => [k,n,counts[k]])].map(([k,n,c]) => `<button data-chip="${k}" class="${lFilter===k?'on':''}">${n} ${c}</button>`).join('');
+  let L = S.leads.filter(l => (lFilter==='todos' || l.status===lFilter) && (!q || (l.name+' '+l.city+' '+l.category).toLowerCase().includes(q)));
+  L.sort(sort==='name' ? (a,b) => a.name.localeCompare(b.name) : sort==='new' ? (a,b) => b.created - a.created : (a,b) => b.score - a.score);
+  $('#leadList').innerHTML = L.length ? L.map(l => `<div class="it" data-lead="${esc(l.id)}"><input type="checkbox" ${selLeads.has(l.id)?'checked':''} aria-label="Selecionar"><div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(STL[l.status])}${l.city?' · '+esc(l.city):''}${l.sentAt?' · enviado '+fmtDate(l.sentAt):''}</div><div class="tags">${tagsHtml(l)}${l.publishedAt?'<span class="tg a">Prévia no ar</span>':''}</div></div>${scoreHtml(l)}</div>`).join('')
+    : `<div class="empty"><b>${S.leads.length ? 'Nada com esse filtro' : 'Nenhum lead ainda'}</b>${S.leads.length ? 'Troque o filtro ou a busca.' : 'Use a aba Buscar para encontrar empresas e salvar aqui.'}</div>`;
+  const n = $('#nLeads'), nv = counts.novo||0; n.hidden = !nv; n.textContent = nv;
+  $('#batch').classList.toggle('on', selLeads.size > 0); $('#bCount').textContent = `${selLeads.size} selecionado${selLeads.size>1?'s':''}`;
+}
+
+function dueFollowups(){
+  const d = (Number(S.settings.followDays)||3) * 864e5, now = Date.now();
+  return S.leads.filter(l => l.wa && ((l.followUp && new Date(l.followUp+'T00:00').getTime() <= now) || (!l.followUp && l.status==='enviado' && l.sentAt && now - (l.lastFollow||l.sentAt) >= d)));
+}
+function renderPainel(){
+  const L = S.leads, c = k => L.filter(l => l.status === k).length;
+  const sent = L.filter(l => l.sentAt).length, won = c('fechado');
+  const rev = won * (Number(String(S.settings.price).replace(',','.'))||0);
+  $('#pSub').textContent = L.length ? `${L.length} leads no funil · taxa de fechamento ${sent ? Math.round(won/sent*100) : 0}% dos enviados` : 'Comece buscando empresas na aba Buscar.';
+  const k = [['Leads', L.length],['Sem site', L.filter(l => ['none','social','offline'].includes(l.siteKind)).length],['Prévias no ar', L.filter(l => l.publishedAt).length],['Enviados', sent],['Responderam', c('respondeu')+c('negociando')+won],['Negociando', c('negociando')],['Fechados', won],['Receita', rev ? money(rev) : '—']];
+  $('#kpis').innerHTML = k.map(([n,v]) => `<div class="kpi"><b>${v}</b><span>${n}</span></div>`).join('');
+  const max = Math.max(1, ...STATUS.map(([k]) => c(k)));
+  $('#funnel').innerHTML = STATUS.map(([k,n]) => `<div><span>${n}</span><i style="width:${c(k)/max*100}%"></i><b>${c(k)}</b></div>`).join('');
+  const F = dueFollowups();
+  $('#fups').innerHTML = F.length ? `<div class="list" style="margin-top:0">${F.map(l => `<div class="it" data-lead="${esc(l.id)}" style="grid-template-columns:1fr auto"><div><div class="nm">${esc(l.name)}</div><div class="meta">Enviado ${fmtDate(l.sentAt)}${l.followUp?' · lembrete '+new Date(l.followUp+'T00:00').toLocaleDateString('pt-BR'):''}</div></div><a class="btn sm wa" data-fu="${esc(l.id)}" href="${esc(waLink(l, buildMsg(l,2)))}" target="_blank" rel="noopener">Follow-up</a></div>`).join('')}</div>` : '<div class="empty" style="padding:20px"><b>Tudo em dia</b>Nenhum follow-up pendente.</div>';
+}
+
+function renderSheet(){
+  const l = S.leads.find(x => x.id === openId); if (!l) { closeSheet(); return; }
+  const a = l.audit, which = ['enviado','respondeu','negociando'].includes(l.status) ? 2 : 1;
+  const w = l._which || which;
+  const msg = l._draft ?? buildMsg(l, w);
+  $('#sheetPn').innerHTML = `
+  <div class="sh"><h2>${esc(l.name)}</h2>${scoreHtml(l)}<button class="x" data-act="close" aria-label="Fechar">×</button></div>
+  <div class="tags" style="margin-top:0">${tagsHtml(l)}</div>
+  <div class="card blk"><div class="kv">
+    <span>Segmento</span><b>${esc(l.category||'—')}</b>
+    <span>Endereço</span><b>${esc(l.address||'—')}</b>
+    <span>Telefone</span><b>${esc(l.phone||'—')}${l.wa && !l.mobile ? ' <span style="color:var(--warm)">(fixo: confirme se tem WhatsApp)</span>':''}</b>
+    <span>Site atual</span>${l.website ? `<a href="${esc(l.website)}" target="_blank" rel="noopener">${esc(l.website)}</a>` : '<b>Não tem</b>'}
+    ${l.mapsUrl ? `<span>Google</span><a href="${esc(l.mapsUrl)}" target="_blank" rel="noopener">Ver no Google Maps</a>` : ''}
+  </div></div>
+  <div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Diagnóstico</h2>${l.website ? `<button class="btn sm" data-act="audit">${a ? 'Refazer teste' : 'Testar site'}</button>` : ''}</div>
+    <p class="sub" style="margin:10px 0 0">${esc(diagnosis(l).replace(/^./, m => m.toUpperCase()))}.</p>
+    ${a && !a.error ? `<div class="aud">${[['Velocidade',a.perf],['SEO',a.seo],['Acessibilidade',a.acc],['Boas práticas',a.bp]].map(([n,v]) => `<div><b style="color:${v<50?'var(--bad)':v<80?'var(--warm)':'var(--ok)'}">${v??'—'}</b><span>${n}</span></div>`).join('')}</div><p class="hint">Teste no celular pelo Google PageSpeed em ${fmtDate(a.date)}${a.https?'':' · sem HTTPS'}</p>` : ''}
+    ${a && a.error ? `<p class="hint" style="color:var(--bad)">${esc(a.error)} (${fmtDate(a.date)})</p>` : ''}
+  </div>
+  <div class="card blk"><h2>Prévia dos 3 sites</h2>
+    <div class="row"><button class="btn sm" data-act="pv">Ver modelos</button><button class="btn sm p" data-act="publish">${l.publishedAt ? 'Republicar' : 'Publicar prévia'}</button><button class="btn sm" data-act="zip">Baixar .zip</button></div>
+    ${l.details ? `<p class="hint">${l.details.photos.length} fotos · ${l.details.reviews.length} avaliações · ${l.details.hours.length ? 'horários ok' : 'sem horários'} (dados do Google)</p>` : '<p class="hint">As fotos, avaliações e horários são buscados no Google ao ver ou publicar.</p>'}
+    ${l.publishedAt ? `<div class="linkbox" style="margin-top:10px"><a href="${esc(previewUrl(l))}" target="_blank" rel="noopener">${esc(previewUrl(l))}</a><button class="btn sm" data-act="copy-link">Copiar</button></div><p class="hint">No ar desde ${fmtDate(l.publishedAt)}. O HTTPS do subdomínio precisa estar ativo no Netlify.</p>` : ''}
+  </div>
+  <div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Mensagem</h2><div class="chips"><button data-msg="1" class="${w===1?'on':''}">Primeira</button><button data-msg="2" class="${w===2?'on':''}">Follow-up</button></div></div>
+    <textarea id="msgBox" style="min-height:200px;margin-top:10px">${esc(msg)}</textarea>
+    <div class="row" style="margin-top:10px">${l.wa ? `<a class="btn wa" id="waBtn" href="${esc(waLink(l, msg))}" target="_blank" rel="noopener">Abrir no WhatsApp</a>` : '<span class="hint">Sem telefone: copie a mensagem e envie por outro canal.</span>'}<button class="btn" data-act="copy-msg">Copiar</button></div>
+    ${!l.publishedAt ? '<p class="hint" style="color:var(--warm)">Publique a prévia antes de enviar, para o link funcionar.</p>' : ''}
+  </div>
+  <div class="card blk"><h2>Acompanhamento</h2>
+    <div class="grid2"><div class="f"><label for="stSel">Etapa</label><select id="stSel">${STATUS.map(([k,n]) => `<option value="${k}" ${l.status===k?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div class="f"><label for="fuDate">Lembrete de follow-up</label><input type="date" id="fuDate" value="${esc(l.followUp||'')}"></div></div>
+    <div class="f"><label for="notes">Anotações</label><textarea id="notes" placeholder="Ex.: falei com a Ana, pediu valor do plano com domínio">${esc(l.notes||'')}</textarea></div>
+    <div class="row"><span class="sp hint">Criado em ${fmtDate(l.created)}${l.sentAt?' · enviado em '+fmtDate(l.sentAt):''}</span><button class="btn sm d" data-act="del">Excluir lead</button></div>
+  </div>`;
+}
+function openSheet(id){ openId = id; renderSheet(); $('#sheet').classList.add('on'); document.body.style.overflow = 'hidden'; }
+function closeSheet(){ const l = S.leads.find(x => x.id === openId); if (l) { delete l._draft; delete l._which; } openId = null; $('#sheet').classList.remove('on'); document.body.style.overflow = ''; }
+
+function render(){ renderLeads(); renderPainel(); if (openId) renderSheet(); renderResults(); dots(); }
+function dots(){ $('#dG').classList.toggle('on', !!S.settings.gKey); $('#dN').classList.toggle('on', !!(S.settings.nfToken && (S.settings.nfSite||S.settings.siteId))); }
+
+/* ================= Prévia local ================= */
+let pvLead = null;
+async function openPreview(l, n = 1){
+  pvLead = l;
+  try { toast('Buscando fotos e avaliações…'); await ensureDetails(l); save(); } catch(e) { toast('Sem dados extras do Google: ' + e.message, true); }
+  $('#pvTabs').innerHTML = [1,2,3].map(i => `<button data-pv="${i}">${['Clássico','Impacto','Acolhedor'][i-1]}</button>`).join('');
+  showPv(n); $('#pv').classList.add('on');
+}
+function showPv(n){ document.querySelectorAll('#pvTabs button').forEach(b => b.classList.toggle('on', +b.dataset.pv === n)); $('#pvFrame').srcdoc = TPL['t'+n](pvLead); }
+
+/* ================= Eventos ================= */
+$('#segs').innerHTML = SEGS.map(s => `<option value="${s}">`).join('');
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-'+b.dataset.tab));
+  render(); scrollTo(0,0);
+}));
+function goTab(t){ document.querySelector(`#tabs [data-tab="${t}"]`).click(); }
+
+$('#fSearch').addEventListener('submit', async e => {
+  e.preventDefault();
+  const seg = $('#sSeg').value.trim(), city = $('#sCity').value.trim();
+  const bairros = $('#sBairros').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const qs = bairros.length ? bairros.map(b => `${seg} em ${b}, ${city}`) : [`${seg} em ${city}`];
+  const btn = $('#bSearch'), pg = $('#pSearch'), st = $('#stSearch');
+  btn.disabled = true; pg.classList.add('on'); results = []; selRes.clear(); renderResults();
+  const seen = new Map();
+  try {
+    for (const [i,q] of qs.entries()) {
+      st.textContent = `Buscando "${q}"…`; pg.firstElementChild.style.width = (i/qs.length*100)+'%';
+      const ps = await textSearch(q);
+      ps.forEach(p => { if (!seen.has(p.id)) seen.set(p.id, placeToLead(p, city)); });
+    }
+    pg.firstElementChild.style.width = '100%';
+    const f = $('#sFilter').value, mob = $('#sMobile').checked;
+    let all = [...seen.values()].filter(l => !l.closed);
+    const total = all.length;
+    if (f === 'none') all = all.filter(l => ['none','social','offline'].includes(l.siteKind));
+    if (mob) all = all.filter(l => l.mobile);
+    all.sort((a,b) => b.score - a.score);
+    results = all;
+    results.forEach(l => { if (l.score >= 55 && !S.leads.some(x => x.id === l.id)) selRes.add(l.id); });
+    st.textContent = `${total} encontradas · ${results.length} exibidas. Sites próprios recebem nota após o teste de velocidade.`;
+    if (f === 'opp') { const own = results.filter(l => l.siteKind === 'own'); if (own.length) st.textContent += ` ${own.length} têm site próprio: abra-os depois e toque em "Testar site".`; }
+  } catch(err) { st.textContent = ''; toast(err.message || 'Falha na busca', true); }
+  finally { btn.disabled = false; setTimeout(() => pg.classList.remove('on'), 600); renderResults(); }
+});
+
+document.addEventListener('click', async e => {
+  const t = e.target;
+  const act = t.closest('[data-act]')?.dataset.act;
+  const res = t.closest('[data-res]'), lead = t.closest('[data-lead]'), chip = t.closest('[data-chip]'), pvb = t.closest('[data-pv]'), mb = t.closest('[data-msg]'), fu = t.closest('[data-fu]');
+  if (fu) { const l = S.leads.find(x => x.id === fu.dataset.fu); if (l) { l.lastFollow = Date.now(); l.followUp = ''; save(); setTimeout(renderPainel, 400); } return; }
+  if (res && !act) { if (t.closest('a')) return; const id = res.dataset.res; if (S.leads.some(x => x.id === id)) return; selRes.has(id) ? selRes.delete(id) : selRes.add(id); renderResults(); return; }
+  if (lead && !act && !t.closest('a')) { if (t.matches('input[type=checkbox]')) { const id = lead.dataset.lead; t.checked ? selLeads.add(id) : selLeads.delete(id); renderLeads(); return; } openSheet(lead.dataset.lead); return; }
+  if (chip) { lFilter = chip.dataset.chip; renderLeads(); return; }
+  if (pvb) { showPv(+pvb.dataset.pv); return; }
+  if (mb) { const l = S.leads.find(x => x.id === openId); l._which = +mb.dataset.msg; l._draft = buildMsg(l, l._which); renderSheet(); return; }
+  if (t === $('#sheet')) { closeSheet(); return; }
+  if (!act) return;
+  const l = S.leads.find(x => x.id === openId);
+  const busy = async (fn, label) => { const b = t.closest('button'); const o = b?.textContent; if (b) { b.disabled = true; b.textContent = label||'Aguarde…'; } try { await fn(); } catch(err) { toast(err.message || String(err), true); } finally { if (b && b.isConnected) { b.disabled = false; b.textContent = o; } } };
+  switch (act) {
+    case 'res-all': results.forEach(r => { if (r.score >= 55 && !S.leads.some(x => x.id === r.id)) selRes.add(r.id); }); renderResults(); break;
+    case 'res-save': {
+      const add = results.filter(r => selRes.has(r.id) && !S.leads.some(x => x.id === r.id));
+      if (!add.length) { toast('Selecione ao menos uma empresa.'); break; }
+      S.leads.push(...add.map(r => ({...r, created: Date.now()}))); save(); selRes.clear(); renderResults(); renderLeads();
+      toast(`${add.length} leads salvos no funil.`); break;
+    }
+    case 'close': closeSheet(); break;
+    case 'audit': await busy(async () => { await audit(l); save(); render(); toast('Teste concluído.'); }, 'Testando… (até 40s)'); break;
+    case 'pv': await busy(() => openPreview(l), 'Carregando…'); break;
+    case 'pv-close': $('#pv').classList.remove('on'); $('#pvFrame').srcdoc = ''; save(); render(); break;
+    case 'publish': await busy(async () => { await publish([l], s => { const b = t.closest('button'); if (b) b.textContent = s; }); toast('Prévia publicada!'); }, 'Publicando…'); break;
+    case 'zip': await busy(async () => { try { await ensureDetails(l); } catch(_) {} const f = filesFor(l); save(); download(`${l.slug}.zip`, zip(f)); }); break;
+    case 'copy-link': copy(previewUrl(l)); break;
+    case 'copy-msg': copy($('#msgBox').value); markSent(l); break;
+    case 'del': if (confirm(`Excluir ${l.name}?`)) { S.leads = S.leads.filter(x => x !== l); selLeads.delete(l.id); save(); closeSheet(); render(); } break;
+    case 'batch-clear': selLeads.clear(); renderLeads(); break;
+    case 'batch-pub': {
+      const L = S.leads.filter(x => selLeads.has(x.id)); const b = t.closest('button');
+      await busy(async () => { await publish(L, s => { b.textContent = s; }); selLeads.clear(); renderLeads(); toast(`${L.length} prévias publicadas!`); }, 'Publicando…'); break;
+    }
+    case 'add-manual': {
+      const name = prompt('Nome da empresa'); if (!name) break;
+      const phone = prompt('WhatsApp com DDD (ex.: 11 98765-4321)') || '';
+      const city = prompt('Cidade') || '';
+      const seg = prompt('Segmento (ex.: barbearia)') || '';
+      const ph = parsePhone(phone, '');
+      const m = { id:'m-'+Date.now(), name, phone, wa:ph.wa, mobile:ph.mobile, city, address:city, category:seg, types:[], website:'', siteKind:'none', rating:0, reviewsCount:0, status:'novo', notes:'', created:Date.now(), details:{photos:[],reviews:[],hours:[]} };
+      m.group = TPL.groupOf(m); refresh(m); S.leads.push(m); save(); renderLeads(); openSheet(m.id); break;
+    }
+    case 'test-g': await busy(async () => { readSettings(); save(); await textSearch('padaria em São Paulo'); $('#dG').classList.add('on'); toast('Google OK: busca funcionando.'); }, 'Testando…'); break;
+    case 'test-n': await busy(async () => { readSettings(); S.settings.siteId = ''; const s = await njson(`sites/${siteRef()}`); S.settings.siteId = s.id; save(); dots(); toast(`Netlify OK: ${s.name}${s.custom_domain ? ' · '+s.custom_domain : ''}`); }, 'Testando…'); break;
+    case 'export': download(`centralia-backup-${new Date().toISOString().slice(0,10)}.json`, new Blob([JSON.stringify({ leads:S.leads, settings:{...S.settings, nfToken:'', gKey:''} }, null, 1)], { type:'application/json' })); break;
+    case 'wipe': if (confirm('Apagar todos os leads deste aparelho? (os ajustes ficam)')) { S.leads = []; save(); render(); } break;
+  }
+});
+function markSent(l){ if (!l) return; if (['novo','previa'].includes(l.status)) l.status = 'enviado'; if (!l.sentAt) l.sentAt = Date.now(); else l.lastFollow = Date.now(); save(); renderLeads(); renderPainel(); }
+
+document.addEventListener('input', e => {
+  const l = S.leads.find(x => x.id === openId);
+  if (e.target.id === 'msgBox' && l) { l._draft = e.target.value; const w = $('#waBtn'); if (w) w.href = waLink(l, l._draft); }
+  if (e.target.id === 'notes' && l) { l.notes = e.target.value; save(); }
+  if (e.target.id === 'lq') renderLeads();
+});
+document.addEventListener('change', e => {
+  const l = S.leads.find(x => x.id === openId);
+  if (e.target.id === 'stSel' && l) { l.status = e.target.value; save(); renderLeads(); renderPainel(); }
+  if (e.target.id === 'fuDate' && l) { l.followUp = e.target.value; save(); }
+  if (e.target.id === 'lsort') renderLeads();
+  if (e.target.id === 'impFile') {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => { const o = JSON.parse(t); const ids = new Set(S.leads.map(l => l.id)); const add = (o.leads||[]).filter(l => !ids.has(l.id)); S.leads.push(...add); if (o.settings) S.settings = {...S.settings, ...Object.fromEntries(Object.entries(o.settings).filter(([k,v]) => v !== '' && !['nfToken','gKey'].includes(k)))}; save(); fillSettings(); render(); toast(`${add.length} leads importados.`); }).catch(() => toast('Arquivo de backup inválido.', true));
+    e.target.value = '';
+  }
+});
+document.addEventListener('click', e => { const w = e.target.closest('#waBtn'); if (w) { const l = S.leads.find(x => x.id === openId); setTimeout(() => markSent(l), 300); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#pv').classList.contains('on')) $('#pv').classList.remove('on'); else if (openId) closeSheet(); } });
+
+const SF = ['gKey','nfToken','nfSite','baseUrl','myName','myCompany','myWa','price','msg1','msg2','followDays'];
+function fillSettings(){ SF.forEach(k => { const el = document.getElementById(k); if (el) el.value = S.settings[k] ?? ''; }); }
+function readSettings(){
+  const prevKey = S.settings.gKey, prevSite = S.settings.nfSite;
+  SF.forEach(k => { const el = document.getElementById(k); if (el) S.settings[k] = el.value.trim(); });
+  S.settings.nfSite = S.settings.nfSite.replace(/^https?:\/\//,'').replace(/\/.*$/,'');
+  S.settings.baseUrl = S.settings.baseUrl.replace(/\/$/,'');
+  if (S.settings.baseUrl && !/^https?:\/\//.test(S.settings.baseUrl)) S.settings.baseUrl = 'https://' + S.settings.baseUrl;
+  if (prevSite !== S.settings.nfSite) S.settings.siteId = '';
+  if (prevKey && prevKey !== S.settings.gKey) toast('Chave do Google trocada: recarregue a página para usar a nova.');
+}
+$('#fSet').addEventListener('submit', e => { e.preventDefault(); readSettings(); save(); dots(); toast('Ajustes salvos.'); });
+
+fillSettings(); render();
+if (!S.settings.gKey || !S.settings.nfToken) { $('#guide').open = true; if (!S.leads.length) goTab('ajustes'); }
+}
+</script>
+</body>
+</html>
