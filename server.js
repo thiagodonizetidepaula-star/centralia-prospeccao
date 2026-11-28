@@ -117,11 +117,9 @@ async function search(q, pageToken) {
     }))
   };
 }
-async function details(id) {
-  if (!/^[A-Za-z0-9_-]{5,300}$/.test(id)) throw Object.assign(new Error('Identificador inválido'), { status: 400 });
-  const r = await gfetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}?languageCode=pt-BR`, { headers: { 'X-Goog-FieldMask': 'photos,reviews,regularOpeningHours,editorialSummary' } });
+async function detailsNew(id, lang) {
+  const r = await gfetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}${lang ? '?languageCode=' + lang : ''}`, { headers: { 'X-Goog-FieldMask': 'photos,reviews,regularOpeningHours,editorialSummary' } });
   const p = await r.json();
-  console.log('place', id.slice(0,12), 'fotos', (p.photos||[]).length, 'avaliacoes', (p.reviews||[]).length, 'horarios', (p.regularOpeningHours?.weekdayDescriptions||[]).length);
   return {
     photos: (p.photos || []).slice(0, 10).map(ph => '/api/photo?n=' + encodeURIComponent(ph.name)),
     reviews: (p.reviews || []).map(rv => ({ author: rv.authorAttribution?.displayName || '', rating: rv.rating || 0, text: rv.text?.text || rv.originalText?.text || '', time: rv.relativePublishTimeDescription || '' })),
@@ -129,11 +127,45 @@ async function details(id) {
     summary: p.editorialSummary?.text || ''
   };
 }
+async function detailsLegacy(id) {
+  const u = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${encodeURIComponent(id)}&fields=photos,reviews,opening_hours,editorial_summary&language=pt-BR&reviews_no_translations=true&key=${encodeURIComponent(GKEY)}`;
+  const r = await fetch(u, { signal: AbortSignal.timeout(15000) });
+  const j = await r.json().catch(() => ({}));
+  if (j.status && j.status !== 'OK') { console.log('legacy details', j.status, j.error_message || ''); return null; }
+  const p = j.result || {};
+  return {
+    photos: (p.photos || []).slice(0, 10).map(ph => '/api/photo?r=' + encodeURIComponent(ph.photo_reference)),
+    reviews: (p.reviews || []).map(rv => ({ author: rv.author_name || '', rating: rv.rating || 0, text: rv.text || '', time: rv.relative_time_description || '' })),
+    hours: p.opening_hours?.weekday_text || [],
+    summary: p.editorial_summary?.overview || ''
+  };
+}
+async function details(id) {
+  if (!/^[A-Za-z0-9_-]{5,300}$/.test(id)) throw Object.assign(new Error('Identificador inválido'), { status: 400 });
+  let d = await detailsNew(id, 'pt-BR');
+  console.log('place', id.slice(0, 12), 'new/pt', 'fotos', d.photos.length, 'avaliacoes', d.reviews.length, 'horarios', d.hours.length);
+  if (!d.photos.length && !d.reviews.length) {
+    try { const d2 = await detailsNew(id, ''); console.log('place', id.slice(0, 12), 'new', 'fotos', d2.photos.length, 'avaliacoes', d2.reviews.length); if (d2.photos.length || d2.reviews.length) d = { ...d2, hours: d.hours.length ? d.hours : d2.hours }; } catch (e) { console.log('new sem idioma', e.message); }
+  }
+  if (!d.photos.length && !d.reviews.length) {
+    try { const d3 = await detailsLegacy(id); if (d3) { console.log('place', id.slice(0, 12), 'legacy', 'fotos', d3.photos.length, 'avaliacoes', d3.reviews.length); if (d3.photos.length || d3.reviews.length) d = { photos: d3.photos, reviews: d3.reviews, hours: d.hours.length ? d.hours : d3.hours, summary: d.summary || d3.summary }; } } catch (e) { console.log('legacy erro', e.message); }
+  }
+  return d;
+}
 const photoCache = new Map();
 async function photo(name, w) {
   const k = name + '@' + w;
   if (photoCache.has(k)) { const v = photoCache.get(k); photoCache.delete(k); photoCache.set(k, v); return v; }
   const r = await gfetch(`https://places.googleapis.com/v1/${name}/media?maxWidthPx=${w}`);
+  const v = { type: r.headers.get('content-type') || 'image/jpeg', buf: Buffer.from(await r.arrayBuffer()) };
+  photoCache.set(k, v); if (photoCache.size > 120) photoCache.delete(photoCache.keys().next().value);
+  return v;
+}
+async function photoLegacy(ref, w) {
+  const k = 'r:' + ref + '@' + w;
+  if (photoCache.has(k)) return photoCache.get(k);
+  const r = await fetch(`https://maps.googleapis.com/maps/api/place/photo?maxwidth=${w}&photo_reference=${encodeURIComponent(ref)}&key=${encodeURIComponent(GKEY)}`, { signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw Object.assign(new Error('Foto indisponível'), { status: 502 });
   const v = { type: r.headers.get('content-type') || 'image/jpeg', buf: Buffer.from(await r.arrayBuffer()) };
   photoCache.set(k, v); if (photoCache.size > 120) photoCache.delete(photoCache.keys().next().value);
   return v;
@@ -211,9 +243,15 @@ http.createServer(async (req, res) => {
       return json(res, 200, { token: sign(Date.now() + 90 * 864e5) });
     }
     if (p === '/api/photo') {
-      const n = u.searchParams.get('n') || '', w = Math.min(1600, Math.max(200, Number(u.searchParams.get('w')) || 1600));
-      if (!/^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/.test(n)) return json(res, 400, { error: 'Foto inválida' });
-      const ph = await photo(n, w);
+      const n = u.searchParams.get('n') || '', ref = u.searchParams.get('r') || '', w = Math.min(1600, Math.max(200, Number(u.searchParams.get('w')) || 1600));
+      let ph;
+      if (ref) {
+        if (!/^[A-Za-z0-9_-]{20,1200}$/.test(ref)) return json(res, 400, { error: 'Foto inválida' });
+        ph = await photoLegacy(ref, w);
+      } else {
+        if (!/^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/.test(n)) return json(res, 400, { error: 'Foto inválida' });
+        ph = await photo(n, w);
+      }
       return send(res, 200, ph.buf, ph.type, { 'Cache-Control': 'public, max-age=604800, immutable' });
     }
     if (p === '/api/pick' && req.method === 'POST') {
