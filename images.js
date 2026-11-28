@@ -12,7 +12,7 @@ const crypto = require('crypto');
 const { BY_ID, COMMON_EX, classify, servicesOf, norm } = require('./segments.js');
 let sharp = null; try { sharp = require('sharp'); } catch (e) {}
 
-const VER = 5;                       // versão do manifesto (mudou a regra → prévias antigas se atualizam sozinhas)
+const VER = 6;                       // versão do manifesto (mudou a regra → prévias antigas se atualizam sozinhas)
 const UA = 'PortalProspectPRO/2.0 (+https://portalcentralia.com.br)';
 const T = ms => AbortSignal.timeout(ms);
 
@@ -131,7 +131,8 @@ async function processImage(deps, c, slot) {
 
 /* ---------- ImageCache: biblioteca interna por segmento/seção ---------- */
 const inflight = new Map();
-const libKey = (seg, pool) => `imglib:v${VER}:${seg}:${pool}`;
+const LIBVER = 5;                    // versão da biblioteca (separada do manifesto: mudar o manifesto não apaga as fotos já baixadas)
+const libKey = (seg, pool) => `imglib:v${LIBVER}:${seg}:${pool}`;
 async function ensurePool(deps, seg, pool, queries, slot, need) {
   const key = libKey(seg.id, pool);
   const have = (await deps.store.kvGet(key).catch(() => null)) || { items: [], tried: [], at: 0 };
@@ -197,7 +198,8 @@ async function checkReal(deps, src) {
 
 /* ---------- ImageSlotMapper + SiteImageManifest ---------- */
 // Quais seções cada modelo usa (mesma ordem em que o template lê as fotos)
-const MODEL_SLOTS = { 1: ['hero', 'about', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery'], 2: ['hero', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery'], 3: ['hero', 'gallery', 'gallery', 'about'] };
+const MODEL_SLOTS = { 1: ['hero', 'about', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery'], 2: ['hero', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery'], 3: ['hero', 'gallery', 'gallery', 'about'],
+  4: ['hero', 'about', 'gallery', 'gallery', 'gallery'], 5: ['hero', 'gallery', 'gallery', 'gallery', 'gallery'], 6: ['hero', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery'] };
 const seeded = (seed) => { let h = 0; for (const ch of String(seed)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return () => ((h = (h * 1103515245 + 12345) >>> 0) / 4294967296); };
 function shuffle(arr, rnd) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
@@ -210,7 +212,7 @@ async function buildManifest(deps, lead, { budgetMs = 45000 } = {}) {
   const realOk = (await Promise.all(realCand.map(async s => (await checkReal(deps, s)) ? s : null))).filter(Boolean);
   // 2) biblioteca interna por seção (cria na primeira vez, depois só reaproveita)
   const svcs = servicesOf(seg, lead).slice(0, 4);
-  const pools = { hero: [seg.kw.hero, 'hero', 5], about: [seg.kw.about, 'about', 4], gallery: [seg.kw.gallery, 'gallery', 12] };
+  const pools = { hero: [seg.kw.hero, 'hero', 8], about: [seg.kw.about, 'about', 5], gallery: [seg.kw.gallery, 'gallery', 20] };
   for (const s of svcs) pools['svc:' + s.key] = [[s.q], 'gallery', 3];
   const lib = {}, budget = new Promise(r => setTimeout(r, Math.max(1000, budgetMs - (Date.now() - t0)), 'timeout'));
   let partial = false;
@@ -235,7 +237,7 @@ async function buildManifest(deps, lead, { budgetMs = 45000 } = {}) {
   };
   const models = {};
   let artN = 0;
-  for (const m of [1, 2, 3]) {
+  for (const m of [1, 2, 3, 4, 5, 6]) {
     const used = new Set(), list = [];
     // Foto real: a capa de cada modelo usa uma foto diferente da empresa, quando houver
     const realOrder = realOk.length ? [...realOk.slice(m - 1), ...realOk.slice(0, m - 1)] : [];

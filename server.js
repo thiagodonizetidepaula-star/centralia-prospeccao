@@ -393,9 +393,9 @@ async function servePreview(req, res, slug, rest, host) {
     // Prévias antigas ou incompletas ganham o manifesto de imagens na primeira visita (sem mudar mais depois)
     try { lead.imgs = await imagesFor(lead, 12000); delete lead.stockPhotos; await store.prevSetLead(slug, { ...p.lead, imgs: lead.imgs }); } catch (e) { console.error('manifesto', slug, e.message); }
   }
-  const n = (rest.match(/^\/?([123])\/?$/) || [])[1];
+  const n = (rest.match(/^\/?([1-6])\/?$/) || [])[1];
   let html;
-  if (n) html = TPL['t' + n](lead);
+  if (n) html = TPL.render(lead, +n);
   else if (!rest || rest === '/') { html = TPL.chooser(lead, p.seller || {}); if (!/[?&]preview=1/.test(req.url) && !/bot|crawl|spider|preview|facebookexternalhit|whatsapp/i.test(req.headers['user-agent'] || '')) store.prevView(slug).catch(() => {}); }
   else return send(res, 404, notFound(), 'text/html; charset=utf-8');
   html = html.replace(/content="\/api\/photo/g, `content="https://${host}/api/photo`);
@@ -407,6 +407,7 @@ const notFound = () => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="u
 const DEMO = [
   ['demo-advocacia', 'Marques & Lima Advocacia (demonstração)', 'Escritório de advocacia', ['lawyer'], ['Direito trabalhista', 'Direito de família', 'Direito empresarial', 'Direito imobiliário']],
   ['demo-salao', 'Studio Aurora Beleza (demonstração)', 'Salão de beleza', ['beauty_salon'], ['Coloração e mechas', 'Corte feminino', 'Escova e progressiva', 'Tratamentos capilares']],
+  ['demo-barbearia', 'Navalha de Ouro Barbearia (demonstração)', 'Barbearia', ['barber_shop'], ['Corte masculino', 'Barba', 'Sobrancelha']],
   ['demo-oficina', 'Auto Center Rota Certa (demonstração)', 'Oficina mecânica', ['car_repair'], ['Freios', 'Suspensão', 'Injeção eletrônica', 'Troca de óleo']],
   ['demo-petshop', 'Patas & Cia Pet Shop (demonstração)', 'Pet shop', ['pet_store'], ['Banho e tosa', 'Rações e petiscos', 'Acessórios']],
   ['demo-restaurante', 'Cantina Bom Sabor (demonstração)', 'Restaurante', ['restaurant'], ['Massas artesanais', 'Carnes na brasa', 'Marmitas e delivery']],
@@ -419,7 +420,7 @@ const DEMO = [
 async function seedDemo() {
   for (const [slug, name, category, types, services] of DEMO) {
     if (await store.prevGet(slug)) continue;
-    const lead = { name, category, types, city: 'Campinas', address: 'Rua Exemplo, 100 · Campinas, SP', phone: '(19) 99999-0000', wa: '5519999990000', rating: 4.8, reviewsCount: 87, slug,
+    const lead = { models: [1, 2, 3, 4, 5, 6], name, category, types, city: 'Campinas', address: 'Rua Exemplo, 100 · Campinas, SP', phone: '(19) 99999-0000', wa: '5519999990000', rating: 4.8, reviewsCount: 87, slug,
       brand: services.length ? { services } : {}, details: { hours: ['Segunda a sexta: 08:00–18:00', 'Sábado: 08:00–12:00'], highlights: ['Atendimento com hora marcada', 'Estacionamento'] } };
     await store.prevSet(slug, lead, { myName: 'Equipe Central IA', myWa: '5519999990000' });
   }
@@ -432,8 +433,8 @@ async function homologPage() {
   const rows = [];
   for (const [slug, name] of DEMO) {
     const p = await store.prevGet(slug), im = p?.lead?.imgs;
-    const cnt = im ? [1, 2, 3].map(m => (im.m[m] || []).filter(e => e.ill).length).join('/') : '…';
-    rows.push(`<tr><td><b>${name.replace(/ \(demonstração\)/, '')}</b><br><small>${im ? im.segName + (im.partial ? ' · montando…' : '') : 'montando imagens…'}</small></td><td>${[1, 2, 3].map(n => `<a href="/p/${slug}/${n}/" target="_blank">Modelo ${n}</a>`).join(' ')}</td><td><a href="/p/${slug}/" target="_blank">Escolha</a></td><td>${cnt}</td></tr>`);
+    const cnt = im ? [1, 2, 3, 4, 5, 6].map(m => ((im.m || {})[m] || []).filter(e => e.ill).length).join('/') : '…';
+    rows.push(`<tr><td><b>${name.replace(/ \(demonstração\)/, '')}</b><br><small>${im ? im.segName + (im.partial ? ' · montando…' : '') : 'montando imagens…'}</small></td><td>${[1, 2, 3, 4, 5, 6].map(n => `<a href="/p/${slug}/${n}/" target="_blank">${TPL.FAMILIES[n].name}</a>`).join('<br>')}</td><td><a href="/p/${slug}/" target="_blank">Escolha</a></td><td>${cnt}</td></tr>`);
   }
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Homologação · Smart Image Engine</title><style>body{font:15px/1.5 system-ui;margin:0;padding:24px;background:#f4f6fa;color:#152039}main{max-width:900px;margin:auto}table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}td,th{padding:12px;border-bottom:1px solid #e6e9f0;text-align:left;vertical-align:top}a{color:#4f46e5;font-weight:600;margin-right:10px;white-space:nowrap}small{color:#64748b}</style></head><body><main><h1>Homologação · Smart Image Engine</h1><p>Ambiente de teste, separado do app em produção. Empresas fictícias, uma por segmento. Fontes de imagem ativas: <b>${IMG.activeProviders().join(' → ')}</b>${IMG.hasSharp() ? ' · otimização WebP ativa' : ''}.</p><table><tr><th>Empresa</th><th>Modelos</th><th>Página de escolha</th><th>Fotos ilustrativas por modelo</th></tr>${rows.join('')}</table><p><small>Recarregue esta página para ver o andamento: na primeira vez cada segmento busca e prepara as fotos (cerca de 1 minuto por segmento).</small></p></main></body></html>`;
 }
@@ -529,7 +530,7 @@ http.createServer(async (req, res) => {
     }
     if (p === '/api/pick' && req.method === 'POST') {
       const b = await readBody(req, 2e3);
-      if (slugOk(String(b.slug || '')) && [1, 2, 3].includes(+b.n)) await store.prevPick(b.slug, +b.n);
+      if (slugOk(String(b.slug || '')) && [1, 2, 3, 4, 5, 6].includes(+b.n)) await store.prevPick(b.slug, +b.n);
       return json(res, 200, { ok: true });
     }
 
