@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#006344">
+<meta name="theme-color" content="#124a3e">
 <title>Portal Prospect PRO</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2317171b%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23d6ac65%22%2F%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M18%2013H33C43%2013%2049%2020%2049%2028C49%2036%2043%2042%2033%2042H27V53H18V32H33C37%2032%2039%2030%2039%2027C39%2024%2037%2022%2033%2022H18Z%22%2F%3E%3Cellipse%20cx%3D%2232%22%20cy%3D%2232%22%20rx%3D%2229%22%20ry%3D%2215%22%20transform%3D%22rotate(-32%2032%2032)%22%20fill%3D%22none%22%20stroke%3D%22%23eac279%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%2257%22%20cy%3D%2216%22%20r%3D%223%22%20fill%3D%22%23fff4d2%22%2F%3E%3Ccircle%20cx%3D%227%22%20cy%3D%2248%22%20r%3D%223%22%20fill%3D%22%23f0c677%22%2F%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -322,6 +322,62 @@ main .kpi::before{background:linear-gradient(90deg,transparent,#a6ffda,transpare
 .fun i,.bars i::after{background:linear-gradient(90deg,#18c984,#91ffd0)}
 .side button[data-tab].on{background:linear-gradient(100deg,#087e53,#00613e)}
 .tabs button[data-tab].on .nav-symbol{color:#a7ffda;filter:drop-shadow(0 0 7px #48ffaf88)}
+
+/* Emerald crystal glass — optical reflections and refracted edges. */
+:root{--bg:#155748;--c1:#145447;--c2:#21675a;--ln:#4b9a82;--ink:#f4fcf8;--mut:#c6e0d7;--a:#7aefc5;--a2:#a8f8da;--nav:#124a3e;--soft:#205d4f;--glass-rim:#a2ffda80;--glass-light:#a6ffdc;--glass-gold:#f2d59a}
+body{background:
+ radial-gradient(ellipse at 84% 3%,#70ebbb38 0%,#2a9b7740 15%,transparent 43%),
+ radial-gradient(ellipse at 9% 80%,#66f1bd24,transparent 46%),
+ linear-gradient(130deg,#246e5b 0%,#155748 40%,#124a3e 72%,#246c58 100%) fixed}
+.side{background:linear-gradient(154deg,#296c5b,#124b40 51%,#175447);border-right-color:#a7ffdc42;box-shadow:inset -1px 0 0 #b7ffdf12,6px 0 30px #0b302a33}
+.top,.tabs{background:linear-gradient(145deg,#246b59eb,#124a3ef5);border-color:#a1ffdc55;box-shadow:0 0 16px #72efbd18;backdrop-filter:blur(12px)}
+.side button[data-tab].on{background:linear-gradient(115deg,#91f6cf25,#1b5a4d88 75%);border-color:#98e5c364;box-shadow:inset 0 1px 0 #e0ffef38,0 3px 12px #052e2529}
+.side button[data-tab].on::before{background:#f2d59a;box-shadow:0 0 10px #f2d59a77}
+main .card,main .kpi,main .it,main .mc,main details.guide,.sheet .card,.sheet .aud div,.login .card{
+ --glass-x:18%;--glass-y:0%;--glass-flare:0;
+ background:
+  radial-gradient(ellipse at var(--glass-x) var(--glass-y),rgb(189 255 226 / var(--glass-flare)),transparent 60%) padding-box,
+  radial-gradient(ellipse at 7% 0%,#c7ffea28,transparent 42%) padding-box,
+  radial-gradient(ellipse at 97% 100%,#63e9b646,transparent 36%) padding-box,
+  linear-gradient(142deg,#5fae952a 0%,#0d3b32a8 35%,#12463bad 70%,#5eb79a35 100%) padding-box,
+  linear-gradient(135deg,#caffeaad 0%,#64dca599 10%,#376f6055 36%,#2f786655 64%,#83f9c4a6 94%,#d0ffeb80 100%) border-box;
+ border:1px solid transparent;
+ box-shadow:inset 0 1px 1px #d1fff05c,inset 1px 0 2px #b6ffdf29,inset 0 -2px 6px #6ef6bd25,inset 0 0 23px #86f5c912,0 0 11px #58eeb21a,0 12px 24px -16px #042b2466;
+}
+@supports(backdrop-filter:blur(8px)){
+ @media(min-width:980px){main .card,main .kpi,main .it,main .mc,main details.guide{backdrop-filter:blur(8px) saturate(1.12)}}
+}
+main .kpi::before{left:8%;right:8%;height:1px;background:linear-gradient(90deg,transparent,#e2fff3a8 20%,#a9ffdc 46%,#b9ffe650 74%,transparent);box-shadow:0 0 8px #aaffd782;opacity:1}
+main .kpi::after,main .mc::after{background:linear-gradient(119deg,transparent 28%,#d6ffed12 45%,#edfff526 49%,#abffe10d 54%,transparent 70%);background-size:260% 100%;background-position:100% 0}
+main .kpi b{color:#fff;text-shadow:0 1px 8px #ddffef20}
+main .kpi span,main .kpi small{color:#e0f2ea}
+main .mc .mb{background:linear-gradient(145deg,#4b9e8233,#124238cc)}
+main .card:focus-within,main details.guide:focus-within,.sheet .card:focus-within,.login .card:focus-within{border-color:#a6ffda80;box-shadow:inset 0 1px 1px #d8ffef7a,inset 0 0 20px #a6ffda20,0 0 18px #71efbd33}
+@media(hover:hover) and (pointer:fine){
+ main .card:hover,main .kpi:hover,main .it:hover,main .mc:hover,main details.guide:hover,.sheet .card:hover,.sheet .aud div:hover,.login .card:hover{
+  --glass-flare:.16;border-color:#b5ffe18c;
+  box-shadow:inset 0 1px 1px #e5fff4ba,inset 0 -2px 9px #82ffcc4d,inset 0 0 25px #adffde1f,0 0 9px #a2ffda45,0 0 28px #46ffb13b,0 14px 30px -20px #042b2499
+ }
+ main .kpi:hover b,main .it:hover .nm,main .mc:hover h3{color:#f5fff9;text-shadow:0 0 10px #bdffdf66}
+ main .kpi:hover::after,main .mc:hover::after{animation:pp-card-shimmer 1.05s ease-out 1}
+}
+.btn,.chips button,.x{background:linear-gradient(145deg,#6ec4a138,#145144aa);border-color:#8ce5bf70;box-shadow:inset 0 1px 0 #defff026}
+.btn.p,.batch .btn.p{background:linear-gradient(115deg,#b6904b 0%,#f9e7b6 30%,#fff0ca 47%,#d3aa62 70%,#f2d59a 100%);color:#25382c;border-color:#ffe6ad;box-shadow:inset 0 1px 1px #fff9e5aa,0 6px 20px -12px #f8d58c88}
+.btn.s,.linkbox{background:linear-gradient(140deg,#66bd9730,#195748bb);border-color:#9cdab28c;color:#ffe3a8}
+.btn.wa{background:linear-gradient(145deg,#218b60,#156b49);border-color:#70dbab;color:white}
+.chips button.on{background:linear-gradient(130deg,#c3fbe1,#7ce0b7);color:#123e31;border-color:#e1fff1}
+input,select,textarea{background:#0e4239bb;border-color:#82c9ae7d;color:var(--ink)}
+select option{background:#154c40;color:var(--ink)}
+input::placeholder,textarea::placeholder{color:#badbd0}
+.tg{background:#225e50;border-color:#66aa94}
+.bars i,.prog{background:#123f36}
+.fun i,.bars i::after,.prog i{background:linear-gradient(90deg,#269d77,#85f0c8 65%,#c9ffe9);box-shadow:0 0 9px #7dfac34d,inset 0 1px 0 #d3ffebaa}
+.sheet .pn,.sheet .sh{background:#175448}.login{background:radial-gradient(ellipse at 35% 8%,#73dcb25c,transparent 58%),linear-gradient(140deg,#246e5b,#124a3e)}
+.batch,.toast{background:#205f50;border-color:#9fe4c578}.toast.err{background:#873c46}
+.empty{background:#1b594a88;border-color:#91d7bc7d}
+@media(prefers-reduced-motion:reduce){main .card,main .kpi,main .it,main .mc,main details.guide,.sheet .card,.sheet .aud div,.login .card{--glass-flare:0!important}}
+@media(prefers-reduced-transparency:reduce){main .card,main .kpi,main .it,main .mc,main details.guide,.sheet .card,.sheet .aud div,.login .card{background:#175548;border-color:#70bca1;backdrop-filter:none}}
+
 </style>
 </head>
 <body>
@@ -1482,6 +1538,33 @@ window.CIA = { get S(){ return S; }, save, syncUp, publish, loadStats, openSheet
 fillSettings(); goTab('painel'); boot();
 setInterval(() => { if (TOKEN && document.visibilityState === 'visible') loadStats(); }, 60000);
 }
+</script>
+
+<script>
+/* Pointer-responsive optical reflection. No network, no application state. */
+(() => {
+ if (!window.matchMedia || !matchMedia('(hover:hover) and (pointer:fine)').matches || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+ const selector='main .card,main .kpi,main .it,main .mc,main details.guide,.sheet .card,.sheet .aud div,.login .card';
+ let active=null, frame=0, x=0, y=0;
+ const reset=()=>{if(active){active.style.removeProperty('--glass-x');active.style.removeProperty('--glass-y');active=null;}};
+ document.addEventListener('pointermove', e=>{
+   if(e.pointerType!=='mouse'&&e.pointerType!=='pen')return;
+   const next=e.target instanceof Element?e.target.closest(selector):null;
+   if(next!==active){reset();active=next;}
+   if(!active)return;
+   x=e.clientX;y=e.clientY;
+   if(!frame)frame=requestAnimationFrame(()=>{
+     frame=0;if(!active||!active.isConnected)return;
+     const r=active.getBoundingClientRect();if(!r.width||!r.height)return;
+     const clamp=n=>Math.max(0,Math.min(100,n));
+     active.style.setProperty('--glass-x',clamp((x-r.left)/r.width*100).toFixed(1)+'%');
+     active.style.setProperty('--glass-y',clamp((y-r.top)/r.height*100).toFixed(1)+'%');
+   });
+ },{passive:true});
+ document.addEventListener('pointerout',e=>{if(!e.relatedTarget)reset();},{passive:true});
+ window.addEventListener('blur',reset);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
+})();
 </script>
 </body>
 </html>
