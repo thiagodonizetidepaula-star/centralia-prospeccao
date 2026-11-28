@@ -219,6 +219,45 @@ function privateIp(ip) {
   const [a, b] = ip.split('.').map(Number);
   return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
 }
+// ---- Fotos de banco gratuitas: Pixabay (chave opcional) > Pexels (chave opcional) > Openverse (sem chave)
+// As imagens escolhidas são baixadas e guardadas no banco (/m/...), sem depender do site de origem.
+const PIXABAY = process.env.PIXABAY_API_KEY || '';
+const stockSources = () => [PIXABAY && 'Pixabay', PEXELS && 'Pexels', 'Openverse'].filter(Boolean);
+async function stockCandidates(q) {
+  const T = AbortSignal.timeout(12000);
+  if (PIXABAY) try {
+    const j = await (await fetch(`https://pixabay.com/api/?key=${PIXABAY}&q=${encodeURIComponent(q)}&image_type=photo&orientation=horizontal&safesearch=true&min_width=1200&per_page=30`, { signal: T })).json();
+    const l = (j.hits || []).map(h => h.largeImageURL).filter(Boolean); if (l.length >= 4) return l;
+  } catch (e) { console.error('stock pixabay', e.message); }
+  if (PEXELS) try {
+    const j = await (await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(q)}&per_page=30&orientation=landscape`, { headers: { Authorization: PEXELS }, signal: T })).json();
+    const l = (j.photos || []).map(ph => ph.src?.large2x || ph.src?.large).filter(Boolean); if (l.length >= 4) return l;
+  } catch (e) { console.error('stock pexels', e.message); }
+  try {
+    const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=40&aspect_ratio=wide&size=large&license_type=commercial&mature=false`, { headers: { 'User-Agent': 'PortalProspectPRO/1.0 (+https://portalcentralia.com.br)', Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+    const j = await r.json();
+    return (j.results || []).filter(x => (x.width || 0) >= 1000 && (x.width || 0) > (x.height || 0) && /\.(jpe?g)(\?|$)/i.test(x.url || '')).map(x => x.url);
+  } catch (e) { console.error('stock openverse', e.message); return []; }
+}
+async function stockPhotos(q) {
+  const key = 'stock:' + q.toLowerCase();
+  const hit = await store.kvGet(key).catch(() => null);
+  if (hit?.photos?.length >= 4 && Date.now() - (hit.at || 0) < 30 * 864e5) return hit.photos;
+  const cand = (await stockCandidates(q)).sort(() => Math.random() - .5);
+  const got = await Promise.all(cand.slice(0, 14).map(async src => {
+    try {
+      const f = await safeFetch(src, { accept: 'image/*', max: 5e6 });
+      if (f.cut || !/^image\/(jpeg|png|webp)$/.test(f.type) || f.buf.length < 30000) return null;
+      const id = crypto.createHash('sha256').update(f.buf).digest('hex').slice(0, 24);
+      await store.mediaPut(id, f.type, f.buf);
+      return `/m/${id}.${f.type === 'image/jpeg' ? 'jpg' : f.type.split('/')[1]}`;
+    } catch (e) { return null; }
+  }));
+  const out = got.filter(Boolean).slice(0, 10);
+  if (out.length) await store.kvSet(key, { photos: out, at: Date.now() }).catch(() => {});
+  return out;
+}
+
 async function safeFetch(url, { accept = 'text/html', max = 1.5e6, ua } = {}) {
   let u = new URL(url);
   for (let hop = 0; hop < 4; hop++) {
@@ -229,9 +268,9 @@ async function safeFetch(url, { accept = 'text/html', max = 1.5e6, ua } = {}) {
     if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { u = new URL(r.headers.get('location'), u); continue; }
     if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: 502 });
     const len = Number(r.headers.get('content-length') || 0); if (len > max) throw new Error('Arquivo grande demais');
-    const chunks = []; let size = 0;
-    for await (const c of r.body) { size += c.length; if (size > max) break; chunks.push(c); }
-    return { url: u.href, type: r.headers.get('content-type') || '', buf: Buffer.concat(chunks) };
+    const chunks = []; let size = 0, cut = false;
+    for await (const c of r.body) { size += c.length; if (size > max) { cut = true; break; } chunks.push(c); }
+    return { url: u.href, type: (r.headers.get('content-type') || '').split(';')[0].trim(), buf: Buffer.concat(chunks), cut };
   }
   throw new Error('Redirecionamentos demais');
 }
@@ -310,7 +349,7 @@ http.createServer(async (req, res) => {
     if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
 
     // API pública
-    if (p === '/api/health') return json(res, 200, { stock: !!PEXELS, google: !!GKEY, db: pool ? 'postgres' : 'temporario', domain: DOMAIN, auth: !!PASS });
+    if (p === '/api/health') return json(res, 200, { stock: true, stockFrom: stockSources(), google: !!GKEY, db: pool ? 'postgres' : 'temporario', domain: DOMAIN, auth: !!PASS });
     if (p === '/api/login' && req.method === 'POST') {
       const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0];
       const t = tries.get(ip) || { n: 0, at: Date.now() };
@@ -389,11 +428,9 @@ http.createServer(async (req, res) => {
         return json(res, 200, { url: `/m/${id}.${ext}` });
       }
       if (p === '/api/stock') {
-        if (!PEXELS) return json(res, 200, { photos: [], off: true });
-        const q = (u.searchParams.get('q') || '').slice(0, 80);
-        const r = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(q)}&per_page=8&orientation=landscape`, { headers: { Authorization: PEXELS }, signal: AbortSignal.timeout(10000) });
-        const j = await r.json().catch(() => ({}));
-        return json(res, 200, { photos: (j.photos || []).map(ph => ph.src?.large2x || ph.src?.large).filter(Boolean) });
+        const q = (u.searchParams.get('q') || '').slice(0, 80).trim();
+        if (!q) return json(res, 400, { error: 'Informe o tema' });
+        return json(res, 200, { photos: await stockPhotos(q) });
       }
       return json(res, 404, { error: 'Rota não encontrada' });
     }
@@ -405,6 +442,6 @@ http.createServer(async (req, res) => {
 }).listen(PORT, '0.0.0.0', () => {
   initDb().then(() => console.log('Banco pronto:', pool ? 'Postgres' : 'temporário')).catch(e => console.error('Banco:', e.message));
   console.log('Portal Prospect PRO na porta ' + PORT, DOMAIN ? '· prévias em *.' + DOMAIN : '');
-  console.log('Status · Pexels:', PEXELS ? 'configurado' : 'ausente');
+  console.log('Status · Fotos de banco:', stockSources().join(' > '));
   console.log('Status · Google Places:', GKEY ? 'configurado' : 'AUSENTE', '· Senha:', PASS ? 'ativa' : 'AUSENTE', '· Banco:', pool ? 'Postgres' : 'temporario (falta DATABASE_URL)');
 });
