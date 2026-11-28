@@ -455,7 +455,7 @@ http.createServer(async (req, res) => {
       if (!slugOk(slug)) return send(res, 404, notFound(), 'text/html; charset=utf-8');
       return servePreview(req, res, slug, p, host);
     }
-    if (DOMAIN && (host === DOMAIN || host === 'www.' + DOMAIN) && !p.startsWith('/api/')) {
+    if (DOMAIN && (host === DOMAIN || host === 'www.' + DOMAIN) && !p.startsWith('/api/') && !['/privacidade', '/exclusao-de-dados', '/robots.txt'].includes(p)) {
       return send(res, 200, fs.readFileSync(LANDING), 'text/html; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
     }
     if (process.env.TEST_FIXTURES && p.startsWith('/__fx/')) { const f = path.join(process.env.TEST_FIXTURES, path.basename(p)); return fs.existsSync(f) ? send(res, 200, fs.readFileSync(f), 'image/jpeg') : send(res, 404, 'x', 'text/plain'); }
