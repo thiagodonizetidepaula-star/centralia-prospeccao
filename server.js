@@ -7,6 +7,8 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const TPL = require('./templates.js');
+const IMG = require('./images.js');
+const SEG = require('./segments.js');
 const dns = require('dns').promises;
 const net = require('net');
 
@@ -28,6 +30,7 @@ if (dbUrl) {
   pool = new Pool({ connectionString: dbUrl, ssl: needSsl ? { rejectUnauthorized: false } : false, max: 4 });
 }
 const FILE = path.join(process.env.DATA_DIR || '/tmp', 'centralia-data.json');
+const MEDIA_DIR = path.join(process.env.DATA_DIR || '/tmp', 'centralia-media');
 let mem = { kv: {}, previews: {} };
 try { mem = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) {}
 const flush = () => { try { fs.writeFileSync(FILE, JSON.stringify(mem)); } catch (e) {} };
@@ -49,6 +52,10 @@ const store = {
     const o = mem.previews[slug] || { slug, created_at: new Date().toISOString(), views: 0, picks: [] };
     Object.assign(o, { lead, seller, updated_at: new Date().toISOString() }); mem.previews[slug] = o; flush();
   },
+  async prevSetLead(slug, lead) {
+    if (pool) { await pool.query('update cia_previews set lead=$2 where slug=$1', [slug, lead]); return; }
+    const o = mem.previews[slug]; if (o) { o.lead = lead; flush(); }
+  },
   async prevView(slug) {
     if (pool) { await pool.query('update cia_previews set views=views+1, last_view=now() where slug=$1', [slug]); return; }
     const o = mem.previews[slug]; if (o) { o.views = (o.views || 0) + 1; o.last_view = new Date().toISOString(); flush(); }
@@ -64,11 +71,12 @@ const store = {
   },
   async mediaPut(id, type, buf) {
     if (pool) { await pool.query('insert into cia_media(id,type,data) values($1,$2,$3) on conflict(id) do nothing', [id, type, buf]); return; }
-    (mem.media = mem.media || {})[id] = { type, data: buf.toString('base64') }; flush();
+    try { fs.mkdirSync(MEDIA_DIR, { recursive: true }); fs.writeFileSync(path.join(MEDIA_DIR, id), buf); fs.writeFileSync(path.join(MEDIA_DIR, id + '.t'), type); } catch (e) {}
   },
   async mediaGet(id) {
     if (pool) { const r = await pool.query('select type, data from cia_media where id=$1', [id]); return r.rows[0] ? { type: r.rows[0].type, buf: r.rows[0].data } : null; }
-    const m = (mem.media || {})[id]; return m ? { type: m.type, buf: Buffer.from(m.data, 'base64') } : null;
+    const m = (mem.media || {})[id]; if (m) return { type: m.type, buf: Buffer.from(m.data, 'base64') };
+    try { return { type: fs.readFileSync(path.join(MEDIA_DIR, id + '.t'), 'utf8'), buf: fs.readFileSync(path.join(MEDIA_DIR, id)) }; } catch (e) { return null; }
   },
   async prevStats() {
     if (pool) { const r = await pool.query('select slug, views, last_view, picks, declined_at, updated_at from cia_previews'); return r.rows; }
@@ -323,10 +331,21 @@ async function enrich(url) {
 
 /* ---------------- Prévias ---------------- */
 function previewLink(host, slug) { return DOMAIN ? `https://${slug}.${DOMAIN}/` : `https://${host}/p/${slug}/`; }
+const imgDeps = { safeFetch: (...a) => safeFetch(...a), store, port: PORT, log: (...a) => console.log(...a) };
+const imgJobs = new Map();
+function imagesFor(lead, budgetMs) {
+  const k = lead.slug || lead.name;
+  if (!imgJobs.has(k)) imgJobs.set(k, IMG.buildManifest(imgDeps, lead, { budgetMs }).finally(() => imgJobs.delete(k)));
+  return imgJobs.get(k);
+}
 async function servePreview(req, res, slug, rest, host) {
   const p = await store.prevGet(slug);
   if (!p) return send(res, 404, notFound(), 'text/html; charset=utf-8');
   const lead = { ...p.lead, slug };
+  if (IMG.manifestStale(lead.imgs)) {
+    // Prévias antigas ou incompletas ganham o manifesto de imagens na primeira visita (sem mudar mais depois)
+    try { lead.imgs = await imagesFor(lead, 12000); delete lead.stockPhotos; await store.prevSetLead(slug, { ...p.lead, imgs: lead.imgs }); } catch (e) { console.error('manifesto', slug, e.message); }
+  }
   const n = (rest.match(/^\/?([123])\/?$/) || [])[1];
   let html;
   if (n) html = TPL['t' + n](lead);
@@ -337,12 +356,52 @@ async function servePreview(req, res, slug, rest, host) {
 }
 const notFound = () => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prévia não encontrada</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px system-ui;background:#f4f6fa;color:#152039;text-align:center;padding:24px}</style></head><body><div><h1>Prévia não encontrada</h1><p>Confira o link recebido ou fale com quem te enviou.</p></div></body></html>`;
 
+/* ---------------- Homologação: empresas fictícias para testar os modelos ---------------- */
+const DEMO = [
+  ['demo-advocacia', 'Marques & Lima Advocacia (demonstração)', 'Escritório de advocacia', ['lawyer'], ['Direito trabalhista', 'Direito de família', 'Direito empresarial', 'Direito imobiliário']],
+  ['demo-salao', 'Studio Aurora Beleza (demonstração)', 'Salão de beleza', ['beauty_salon'], ['Coloração e mechas', 'Corte feminino', 'Escova e progressiva', 'Tratamentos capilares']],
+  ['demo-oficina', 'Auto Center Rota Certa (demonstração)', 'Oficina mecânica', ['car_repair'], ['Freios', 'Suspensão', 'Injeção eletrônica', 'Troca de óleo']],
+  ['demo-petshop', 'Patas & Cia Pet Shop (demonstração)', 'Pet shop', ['pet_store'], ['Banho e tosa', 'Rações e petiscos', 'Acessórios']],
+  ['demo-restaurante', 'Cantina Bom Sabor (demonstração)', 'Restaurante', ['restaurant'], ['Massas artesanais', 'Carnes na brasa', 'Marmitas e delivery']],
+  ['demo-contabilidade', 'Exata Contabilidade (demonstração)', 'Escritório de contabilidade', ['accounting'], ['Abertura de empresas', 'Imposto de renda', 'Folha de pagamento']],
+  ['demo-odonto', 'Sorriso Pleno Odontologia (demonstração)', 'Dentista', ['dentist'], ['Ortodontia', 'Implantes', 'Clareamento', 'Limpeza']],
+  ['demo-imobiliaria', 'Casa Nova Imóveis (demonstração)', 'Imobiliária', ['real_estate_agency'], ['Venda de imóveis', 'Locação', 'Avaliação de imóveis']],
+  ['demo-academia', 'Força Total Academia (demonstração)', 'Academia', ['gym'], ['Musculação', 'Treino funcional', 'Personal trainer']],
+  ['demo-desconhecido', 'Grupo Horizonte Serviços (demonstração)', 'Empresa', ['establishment'], []]
+];
+async function seedDemo() {
+  for (const [slug, name, category, types, services] of DEMO) {
+    if (await store.prevGet(slug)) continue;
+    const lead = { name, category, types, city: 'Campinas', address: 'Rua Exemplo, 100 · Campinas, SP', phone: '(19) 99999-0000', wa: '5519999990000', rating: 4.8, reviewsCount: 87, slug,
+      brand: services.length ? { services } : {}, details: { hours: ['Segunda a sexta: 08:00–18:00', 'Sábado: 08:00–12:00'], highlights: ['Atendimento com hora marcada', 'Estacionamento'] } };
+    await store.prevSet(slug, lead, { myName: 'Equipe Central IA', myWa: '5519999990000' });
+  }
+  for (const [slug] of DEMO) {
+    const p = await store.prevGet(slug); if (!p || !IMG.manifestStale(p.lead.imgs)) continue;
+    try { const imgs = await imagesFor({ ...p.lead, slug }, 240000); await store.prevSetLead(slug, { ...p.lead, imgs }); console.log('demo pronto', slug, imgs.seg, 'parcial:', imgs.partial, imgs.ms + 'ms'); } catch (e) { console.error('demo', slug, e.message); }
+  }
+}
+async function homologPage() {
+  const rows = [];
+  for (const [slug, name] of DEMO) {
+    const p = await store.prevGet(slug), im = p?.lead?.imgs;
+    const cnt = im ? [1, 2, 3].map(m => (im.m[m] || []).filter(e => e.ill).length).join('/') : '…';
+    rows.push(`<tr><td><b>${name.replace(/ \(demonstração\)/, '')}</b><br><small>${im ? im.segName + (im.partial ? ' · montando…' : '') : 'montando imagens…'}</small></td><td>${[1, 2, 3].map(n => `<a href="/p/${slug}/${n}/" target="_blank">Modelo ${n}</a>`).join(' ')}</td><td><a href="/p/${slug}/" target="_blank">Escolha</a></td><td>${cnt}</td></tr>`);
+  }
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Homologação · Smart Image Engine</title><style>body{font:15px/1.5 system-ui;margin:0;padding:24px;background:#f4f6fa;color:#152039}main{max-width:900px;margin:auto}table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}td,th{padding:12px;border-bottom:1px solid #e6e9f0;text-align:left;vertical-align:top}a{color:#4f46e5;font-weight:600;margin-right:10px;white-space:nowrap}small{color:#64748b}</style></head><body><main><h1>Homologação · Smart Image Engine</h1><p>Ambiente de teste, separado do app em produção. Empresas fictícias, uma por segmento. Fontes de imagem ativas: <b>${IMG.activeProviders().join(' → ')}</b>${IMG.hasSharp() ? ' · otimização WebP ativa' : ''}.</p><table><tr><th>Empresa</th><th>Modelos</th><th>Página de escolha</th><th>Fotos ilustrativas por modelo</th></tr>${rows.join('')}</table><p><small>Recarregue esta página para ver o andamento: na primeira vez cada segmento busca e prepara as fotos (cerca de 1 minuto por segmento).</small></p></main></body></html>`;
+}
+
 /* ---------------- Rotas ---------------- */
 http.createServer(async (req, res) => {
   const host = String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
   try {
+    // Arquivos de imagem valem em qualquer endereço (painel, /p/ e subdomínio da prévia)
+    const mm = p.match(/^\/m\/([a-f0-9]{24})\.(jpg|png|webp)$/);
+    if (mm) { const m = await store.mediaGet(mm[1]); if (!m) return send(res, 404, 'not found', 'text/plain'); return send(res, 200, m.buf, m.type, { 'Cache-Control': 'public, max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*' }); }
+    const am = p.match(/^\/art\/([a-z_]{2,30})\/(\d{1,3})\.svg$/);
+    if (am) return send(res, 200, IMG.art(am[1], am[2], /^[0-9a-f]{6}$/i.test(u.searchParams.get('c') || '') ? '#' + u.searchParams.get('c') : ''), 'image/svg+xml', { 'Cache-Control': 'public, max-age=604800' });
     // Prévia por subdomínio: empresa.DOMINIO
     if (DOMAIN && host.endsWith('.' + DOMAIN) && host !== 'www.' + DOMAIN && !p.startsWith('/api/')) {
       const slug = host.slice(0, -(DOMAIN.length + 1));
@@ -352,6 +411,8 @@ http.createServer(async (req, res) => {
     if (DOMAIN && (host === DOMAIN || host === 'www.' + DOMAIN) && !p.startsWith('/api/')) {
       return send(res, 200, fs.readFileSync(LANDING), 'text/html; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
     }
+    if (process.env.TEST_FIXTURES && p.startsWith('/__fx/')) { const f = path.join(process.env.TEST_FIXTURES, path.basename(p)); return fs.existsSync(f) ? send(res, 200, fs.readFileSync(f), 'image/jpeg') : send(res, 404, 'x', 'text/plain'); }
+    if (p === '/homolog' && process.env.DEMO_SEED === '1') return send(res, 200, await homologPage(), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
     // Prévia por caminho: /p/empresa/
     const pm = p.match(/^\/p\/([a-z0-9-]+)(\/.*)?$/);
     if (pm) { if (!pm[2]) { res.writeHead(301, { Location: `/p/${pm[1]}/` }); return res.end(); } return servePreview(req, res, pm[1], pm[2], host); }
@@ -361,7 +422,7 @@ http.createServer(async (req, res) => {
     if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
 
     // API pública
-    if (p === '/api/health') return json(res, 200, { stock: true, stockFrom: stockSources(), google: !!GKEY, db: pool ? 'postgres' : 'temporario', domain: DOMAIN, auth: !!PASS });
+    if (p === '/api/health') return json(res, 200, { stock: true, stockFrom: stockSources(), images: { providers: IMG.activeProviders(), sharp: IMG.hasSharp(), segments: SEG.CATALOG.length }, homolog: !!process.env.DEMO_SEED, google: !!GKEY, db: pool ? 'postgres' : 'temporario', domain: DOMAIN, auth: !!PASS });
     if (p === '/api/login' && req.method === 'POST') {
       const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0];
       const t = tries.get(ip) || { n: 0, at: Date.now() };
@@ -394,8 +455,6 @@ http.createServer(async (req, res) => {
       if (!v) { const f = await safeFetch(src, { accept: 'image/*', max: 6e6 }); if (!/^image\//.test(f.type)) return json(res, 415, { error: 'Não é imagem' }); v = { type: f.type, buf: f.buf }; photoCache.set(k, v); if (photoCache.size > 160) photoCache.delete(photoCache.keys().next().value); }
       return send(res, 200, v.buf, v.type, { 'Cache-Control': 'public, max-age=604800' });
     }
-    const mm = p.match(/^\/m\/([a-f0-9]{24})\.(jpg|png|webp)$/);
-    if (mm) { const m = await store.mediaGet(mm[1]); if (!m) return send(res, 404, 'not found', 'text/plain'); return send(res, 200, m.buf, m.type, { 'Cache-Control': 'public, max-age=31536000, immutable' }); }
     if (p === '/api/pick' && req.method === 'POST') {
       const b = await readBody(req, 2e3);
       if (slugOk(String(b.slug || '')) && [1, 2, 3].includes(+b.n)) await store.prevPick(b.slug, +b.n);
@@ -425,10 +484,13 @@ http.createServer(async (req, res) => {
         const b = await readBody(req);
         const slug = String(b.slug || '');
         if (!slugOk(slug) || !b.lead?.name) return json(res, 400, { error: 'Dados da prévia inválidos.' });
-        const { _draft, _which, notes, ...lead } = b.lead;
+        const { _draft, _which, notes, stockPhotos, ...lead } = b.lead;
+        lead.slug = slug;
+        try { lead.imgs = await imagesFor(lead, 40000); } catch (e) { console.error('manifesto', slug, e.message); delete lead.imgs; }
         await store.prevSet(slug, lead, b.seller || {});
-        return json(res, 200, { url: previewLink(host, slug) });
+        return json(res, 200, { url: previewLink(host, slug), imgs: lead.imgs || null });
       }
+      if (p === '/api/segments') return json(res, 200, SEG.CATALOG.map(x => ({ id: x.id, name: x.name })));
       if (p === '/api/previews') return json(res, 200, await store.prevStats());
       if (p === '/api/media' && req.method === 'POST') {
         const b = await readBody(req, 4e6);
@@ -454,6 +516,7 @@ http.createServer(async (req, res) => {
 }).listen(PORT, '0.0.0.0', () => {
   initDb().then(() => console.log('Banco pronto:', pool ? 'Postgres' : 'temporário')).catch(e => console.error('Banco:', e.message));
   console.log('Portal Prospect PRO na porta ' + PORT, DOMAIN ? '· prévias em *.' + DOMAIN : '');
-  console.log('Status · Fotos de banco:', stockSources().join(' > '));
+  console.log('Status · Imagens:', IMG.activeProviders().join(' > '), '· sharp:', IMG.hasSharp() ? 'sim' : 'não', '· segmentos:', SEG.CATALOG.length);
+  if (process.env.DEMO_SEED === '1') seedDemo().catch(e => console.error('demo', e.message));
   console.log('Status · Google Places:', GKEY ? 'configurado' : 'AUSENTE', '· Senha:', PASS ? 'ativa' : 'AUSENTE', '· Banco:', pool ? 'Postgres' : 'temporario (falta DATABASE_URL)');
 });

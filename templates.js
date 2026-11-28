@@ -90,7 +90,8 @@ const TPL = (() => {
     if (/facebook\.com/i.test(lead.website||'') && !so.facebook) so.facebook = lead.website;
     return Object.entries(so).filter(([k,v]) => v && /^https?:\/\//.test(v)).slice(0, 4);
   }
-  function data(lead){
+  let META = {};
+  function data(lead, model){
     const g0 = GROUPS[lead.group || groupOf(lead)] || GROUPS.default, b = lead.brand || {};
     const g = okHex(b.color) ? { ...g0, color: b.color } : g0;
     const city = lead.city || 'sua região';
@@ -102,6 +103,11 @@ const TPL = (() => {
     if (photos.length < 2 && b.image) photos.push(proxied(b.image));
     if (photos.length < 4) photos.push(...(lead.stockPhotos||[]).slice(0, 6 - photos.length));
     photos.splice(9);
+    // Smart Image Engine: quando a prévia tem manifesto, cada modelo usa o próprio conjunto de imagens
+    const man = lead.imgs && lead.imgs.m && lead.imgs.m[model || 1];
+    let meta = {}, credits = [];
+    if (man && man.length) { photos.length = 0; man.forEach(e => { photos.push(e.src); meta[e.src] = e; }); credits = (lead.imgs.credits || []).filter((c, i) => man.some(e => e.c === i)); }
+    META = meta;
     const waText = encodeURIComponent(`Olá! Vim pelo site da ${lead.name} e gostaria de mais informações.`);
     const wa = lead.wa ? `https://wa.me/${lead.wa}?text=${waText}` : (lead.phone ? `tel:${(lead.phone||'').replace(/\D/g,'')}` : '#contato');
     return {
@@ -111,7 +117,7 @@ const TPL = (() => {
       services: (b.services && b.services.length >= 3 ? b.services.slice(0,6).map(t => [t, '']) : g.services.map(([t,x]) => [fill(t,d0), fill(x,d0)])),
       logo: proxied(b.logo), highlights: (det.highlights || []).slice(0,6), video: /^[A-Za-z0-9_-]{11}$/.test(b.video||'') ? b.video : '',
       socials: socialsOf(lead),
-      rating: lead.rating, count: lead.reviewsCount || 0, reviews, photos, hours: det.hours || [],
+      rating: lead.rating, count: lead.reviewsCount || 0, reviews, photos, meta, credits, seg: lead.imgs?.seg || '', hours: det.hours || [],
       wa, waLabel: lead.wa ? 'WhatsApp' : 'Ligar',
       map: `https://maps.google.com/maps?q=${encodeURIComponent(lead.name + ', ' + (lead.address||city))}&z=16&output=embed`,
       mapsUrl: lead.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lead.name+' '+(lead.address||''))}`,
@@ -127,6 +133,7 @@ const TPL = (() => {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?${fonts}&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add('js')</script>
+<script>/* SafeImage: troca por reserva e nunca mostra imagem quebrada */(function(){function fail(i){var l=(i.getAttribute('data-fb')||'').split('|').filter(Boolean),k=+(i.getAttribute('data-fi')||0);if(k<l.length){i.setAttribute('data-fi',k+1);i.removeAttribute('srcset');i.src=l[k];return}if(i.getAttribute('data-fi')==='x')return;i.setAttribute('data-fi','x');var p=i.parentElement,w=p&&p.children.length===1&&p.tagName==='DIV'?p:i;w.style.display='none'}document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG')fail(t)},true);addEventListener('load',function(){[].forEach.call(document.images,function(i){if(i.complete&&!i.naturalWidth&&i.getAttribute('src'))fail(i)})})})()</script>
 <style>*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}body{margin:0;overflow-x:clip}img{display:block;max-width:100%}a{color:inherit}
 .rib{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;background:#111;color:#fff;font:500 13px/1.3 system-ui,sans-serif;padding:9px 14px;text-align:center}.rib a{color:#d9f99d;font-weight:700;text-decoration:none}
 .fab{position:fixed;right:18px;bottom:18px;z-index:50;display:flex;align-items:center;gap:8px;background:#16a34a;color:#fff;text-decoration:none;font:700 15px system-ui,sans-serif;padding:13px 18px 13px 14px;border-radius:999px;box-shadow:0 10px 30px -8px rgba(0,0,0,.45);transition:transform .2s cubic-bezier(.23,1,.32,1)}.fab:active{transform:scale(.96)}
@@ -136,7 +143,7 @@ ${css}
 ${EXTRA_CSS}</style></head>`;
   }
   const ribbon = (d, n) => `<div class="rib"><span>Prévia exclusiva para <b>${esc(d.name)}</b> · Modelo ${n} de 3</span><a href="../">Ver os 3 modelos →</a></div>`;
-  const tail = d => `<a class="fab" href="${esc(d.wa)}" target="_blank" rel="noopener">${chatSvg}<span>${esc(d.waLabel)}</span></a>
+  const tail = d => credits(d) + `<a class="fab" href="${esc(d.wa)}" target="_blank" rel="noopener">${chatSvg}<span>${esc(d.waLabel)}</span></a>
 <script>(function(){var els=document.querySelectorAll('[data-r]');if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return}var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});els.forEach(function(e){io.observe(e)})})()</script></body></html>`;
   const hoursList = d => d.hours.length ? `<ul class="hrs">${d.hours.map(h => { const i = h.indexOf(':'); return `<li><span>${esc(h.slice(0,i))}</span><b>${esc(h.slice(i+1).trim())}</b></li>`; }).join('')}</ul>` : `<p>Consulte nossos horários pelo WhatsApp.</p>`;
   const ratingBadge = (d, cls='rate') => d.rating && d.count ? `<a class="${cls}" href="${esc(d.mapsUrl)}" target="_blank" rel="noopener"><span class="st">${stars(d.rating)}</span> <b>${fmtRating(d.rating)}</b> · ${d.count} avaliações no Google</a>` : '';
@@ -147,13 +154,18 @@ ${EXTRA_CSS}</style></head>`;
   const videoBox = d => d.video ? `<div class="vid" data-r><iframe src="https://www.youtube-nocookie.com/embed/${esc(d.video)}" title="Vídeo de ${esc(d.name)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>` : '';
   const EXTRA_CSS = `.hl{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}.hl span{font-size:14px;font-weight:600;padding:7px 12px;border-radius:999px;background:color-mix(in srgb,var(--a) 12%,transparent);color:inherit;border:1px solid color-mix(in srgb,var(--a) 30%,transparent)}
 .soc{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.soc a{font-weight:700;font-size:14px;text-decoration:none;padding:9px 14px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--a) 45%,transparent)}
+.cred{font:13px/1.5 system-ui,sans-serif;color:#6b7280;background:#f8fafc;padding:14px 20px 70px;border-top:1px solid #e5e7eb}.cred summary{cursor:pointer;max-width:1100px;margin:0 auto}.cred ul{max-width:1100px;margin:10px auto 0;padding-left:18px}.cred a{color:#475569}
+img[data-slot]{background:color-mix(in srgb,var(--a,#888) 14%,#e5e7eb);object-fit:cover}
 .vid{position:relative;aspect-ratio:16/9;border-radius:22px;overflow:hidden;margin-top:28px;box-shadow:0 30px 60px -30px rgba(0,0,0,.45)}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}`;
   const reviewCards = (d, cls='rv') => d.reviews.map(r => `<figure class="${cls}" data-r><div class="st">${stars(r.rating)}</div><blockquote>“${esc(r.text)}”</blockquote><figcaption><b>${esc(r.author||'Cliente')}</b>${r.time?` · ${esc(r.time)}`:''}</figcaption></figure>`).join('');
-  const img = (src, alt, cls='', eager=false) => src ? `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" ${eager?'fetchpriority="high"':'loading="lazy"'} referrerpolicy="strict-origin-when-cross-origin">` : '';
+  const img = (src, alt, cls='', eager=false) => { if (!src) return ''; const m = META[src] || {}; const al = m.ill ? (m.cap ? `Imagem ilustrativa: ${m.cap}` : `Imagem ilustrativa · ${alt}`) : alt;
+    return `<img class="${cls}" src="${esc(src)}"${m.srcset ? ` srcset="${esc(m.srcset)}" sizes="(max-width:700px) 100vw, 60vw"` : ''} alt="${esc(al)}"${m.fb && m.fb.length ? ` data-fb="${esc(m.fb.join('|'))}"` : ''} data-slot="${esc(m.slot||'')}" ${eager?'fetchpriority="high" decoding="async"':'loading="lazy" decoding="async"'} referrerpolicy="strict-origin-when-cross-origin">`; };
+  const bgUrl = src => { const m = META[src] || {}, fin = (m.fb || []).slice(-1)[0]; return `url('${String(src).replace(/'/g,'%27')}') center/cover${fin ? `,url('${String(fin).replace(/'/g,'%27')}') center/cover` : ''}`; };
+  const credits = d => d.credits && d.credits.length ? `<details class="cred"><summary>Algumas imagens desta prévia são ilustrativas, de bancos de imagens livres · créditos</summary><ul>${d.credits.map(c => `<li>${c.t ? esc(c.t) + ' · ' : ''}${c.au ? `<a href="${esc(c.au)}" target="_blank" rel="noopener nofollow">${esc(c.a || 'autor')}</a>` : esc(c.a || 'autor desconhecido')} · ${c.lu ? `<a href="${esc(c.lu)}" target="_blank" rel="noopener nofollow">${esc(c.l || 'licença')}</a>` : esc(c.l || '')} · ${c.su ? `<a href="${esc(c.su)}" target="_blank" rel="noopener nofollow">${esc(c.s)}</a>` : esc(c.s || '')}</li>`).join('')}</ul></details>` : '';
 
   /* ---------- Modelo 1 · Clássico ---------- */
   function t1(lead){
-    const d = data(lead), a = d.g.color, p = d.photos;
+    const d = data(lead, 1), a = d.g.color, p = d.photos;
     const css = `:root{--a:${a};--ink:#17181c;--mut:#5d6069;--soft:color-mix(in srgb,var(--a) 9%,#fff);--line:#ececef}
 body{font:17px/1.65 'DM Sans',system-ui,sans-serif;color:var(--ink);background:#fff}
 h1,h2,h3{font-family:'DM Serif Display',Georgia,serif;font-weight:400;line-height:1.08;margin:0 0 .4em;text-wrap:balance}
@@ -207,8 +219,8 @@ ${d.reviews.length?`<section id="avaliacoes"><div class="w"><div class="kick">Av
 
   /* ---------- Modelo 2 · Impacto (escuro) ---------- */
   function t2(lead){
-    const d = data(lead), a = d.g.color, p = d.photos;
-    const heroBg = p[0] ? `linear-gradient(0deg,#0b0b0d 4%,rgba(11,11,13,.55) 45%,rgba(11,11,13,.25)),url('${String(p[0]).replace(/'/g,'%27')}') center/cover` : `radial-gradient(circle at 75% 20%,color-mix(in srgb,var(--a) 70%,transparent),transparent 55%),#0b0b0d`;
+    const d = data(lead, 2), a = d.g.color, p = d.photos;
+    const heroBg = p[0] ? `linear-gradient(0deg,#0b0b0d 4%,rgba(11,11,13,.55) 45%,rgba(11,11,13,.25)),${bgUrl(p[0])}` : `radial-gradient(circle at 75% 20%,color-mix(in srgb,var(--a) 70%,transparent),transparent 55%),#0b0b0d`;
     const css = `:root{--a:${a};--hi:color-mix(in srgb,var(--a) 55%,#fff);--bg:#0b0b0d;--c:#151518;--ink:#f3f3f1;--mut:#a3a3a8;--line:#26262b}
 body{font:17px/1.6 'Inter',system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 h1,h2,h3{font-family:'Archivo',system-ui,sans-serif;font-weight:800;line-height:1;letter-spacing:-.02em;margin:0 0 .4em;text-wrap:balance}
@@ -258,7 +270,7 @@ ${d.reviews.length?`<section><div class="w"><div class="kick">Avaliações reais
 
   /* ---------- Modelo 3 · Acolhedor ---------- */
   function t3(lead){
-    const d = data(lead), a = d.g.color, p = d.photos;
+    const d = data(lead, 3), a = d.g.color, p = d.photos;
     const faq = [
       ['Como faço para ' + (d.cta.toLowerCase().includes('agend') ? 'agendar' : 'falar com vocês') + '?', `É só chamar no WhatsApp${d.phone?` (${d.phone})`:''}. Respondemos o mais rápido possível.`],
       ['Onde vocês ficam?', d.address || `Atendemos em ${d.city}.`],
