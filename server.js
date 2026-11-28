@@ -389,7 +389,7 @@ async function servePreview(req, res, slug, rest, host) {
   const p = await store.prevGet(slug);
   if (!p) return send(res, 404, notFound(), 'text/html; charset=utf-8');
   const lead = { ...p.lead, slug };
-  if (IMG.manifestStale(lead.imgs)) {
+  if (IMG.manifestStale(lead.imgs, [...new Set([...TPL.modelsOf(lead), ...TPL.applicable(lead)])])) {
     // Prévias antigas ou incompletas ganham o manifesto de imagens na primeira visita (sem mudar mais depois)
     try { lead.imgs = await imagesFor(lead, 12000); delete lead.stockPhotos; await store.prevSetLead(slug, { ...p.lead, imgs: lead.imgs }); } catch (e) { console.error('manifesto', slug, e.message); }
   }
@@ -427,7 +427,7 @@ async function seedDemo() {
     await store.prevSet(slug, lead, { myName: 'Equipe Central IA', myWa: '5519999990000' });
   }
   for (const [slug] of DEMO) {
-    const p = await store.prevGet(slug); if (!p || !IMG.manifestStale(p.lead.imgs)) continue;
+    const p = await store.prevGet(slug); if (!p || !IMG.manifestStale(p.lead.imgs, [...new Set([...TPL.modelsOf(p.lead), ...TPL.applicable(p.lead)])])) continue;
     try { const imgs = await imagesFor({ ...p.lead, slug }, 240000); await store.prevSetLead(slug, { ...p.lead, imgs }); console.log('demo pronto', slug, imgs.seg, 'parcial:', imgs.partial, imgs.ms + 'ms'); } catch (e) { console.error('demo', slug, e.message); }
   }
 }

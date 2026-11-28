@@ -239,7 +239,7 @@ async function buildManifest(deps, lead, { budgetMs = 45000 } = {}) {
   let artN = 0;
   // modelos: os do segmento (registro de layouts) + os que já foram enviados ao cliente
   let TPLr = null; try { TPLr = require('./templates.js'); } catch (e) {}
-  const modelIds = TPLr ? [...new Set([...TPLr.applicable(lead), ...TPLr.modelsOf(lead)])] : [1, 2, 3, 4, 5, 6];
+  const modelIds = TPLr ? [...new Set([...TPLr.modelsOf(lead), ...TPLr.applicable(lead)])].sort((a, b) => a - b) : [1, 2, 3, 4, 5, 6]; // ordem fixa: 1–6 saem como antes
   const slotsOf = m => (TPLr && TPLr.LAYOUTS[m] && TPLr.LAYOUTS[m].slots) || MODEL_SLOTS[m] || MODEL_SLOTS[1];
   for (const m of modelIds) {
     const used = new Set(), list = [];
@@ -267,6 +267,7 @@ async function buildManifest(deps, lead, { budgetMs = 45000 } = {}) {
   }
   return { v: VER, seg: seg.id, segName: seg.name, segAuto: !cls.manual, real: realOk.length, at: Date.now(), partial, ms: Date.now() - t0, m: models, credits };
 }
-const manifestStale = imgs => !imgs || imgs.v !== VER || (imgs.partial && Date.now() - (imgs.at || 0) > 10 * 60000);
+// Manifestos v6 (propostas já enviadas) continuam valendo: só refaz se faltar algum layout pedido (need) ou se ficou parcial
+const manifestStale = (imgs, need) => !imgs || imgs.v < 6 || (imgs.partial && Date.now() - (imgs.at || 0) > 10 * 60000) || (Array.isArray(need) && need.some(m => !(imgs.m || {})[m]));
 
 module.exports = { buildManifest, manifestStale, art, artUrl, activeProviders, VER, hasSharp: () => !!sharp, _rank: rank, PROVIDERS };
