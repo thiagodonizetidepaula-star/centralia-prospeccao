@@ -437,7 +437,7 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
 
   <!-- PROSPECÇÃO -->
   <section class="view" id="v-buscar">
-    <div class="hd"><div><h1>Prospecção</h1><p class="sub">Encontre no Google empresas sem site, só com rede social ou com site fraco.</p></div></div>
+    <div class="hd"><div><h1>Prospecção</h1><p class="sub">Encontre no Google empresas sem site próprio indicado, com plataformas externas ou com oportunidades de melhoria.</p></div></div>
     <form class="card" id="fSearch">
       <div class="grid2">
         <div class="f"><label for="sSeg">Segmento</label><input id="sSeg" list="segs" placeholder="Ex.: dentista, barbearia, oficina" required></div>
@@ -446,7 +446,7 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
       <datalist id="segs"></datalist>
       <div class="f"><label for="sBairros">Bairros (opcional, um por linha · cada um busca até 20 empresas)</label><textarea id="sBairros" style="min-height:74px" placeholder="Centro&#10;Cambuí&#10;Taquaral"></textarea></div>
       <div class="grid2">
-        <div class="f"><label for="sFilter">Mostrar</label><select id="sFilter"><option value="opp">Oportunidades (sem site, rede social ou site fraco)</option><option value="none">Só quem não tem site</option><option value="all">Todas</option></select></div>
+        <div class="f"><label for="sFilter">Mostrar</label><select id="sFilter"><option value="opp">Oportunidades (sem site próprio indicado ou com melhorias)</option><option value="none">Sem site próprio funcional indicado</option><option value="all">Todas</option></select></div>
         <div class="f"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="sMobile" checked> Só com celular (WhatsApp)</label></div>
       </div>
       <div class="grid2" style="margin-top:-6px">
@@ -1128,7 +1128,7 @@ const Scanner = (() => {
     el.innerHTML = `<div class="hb"><span><i></i><b>PROSPECT PRO</b><span class="hide-m"> · CENTRAL DE VARREDURA</span></span><span class="sp"></span><span class="hide-m" id="ccQ"></span><span id="ccT">T+00:00</span><button class="x" id="ccX" aria-label="Fechar">×</button></div>
     <div class="main">
       <div class="col l">
-        <div class="p r"><h6><span>Alertas críticos</span></h6><div class="al"><div><span>Sem site</span><b id="a0">0</b></div><div><span>Só rede social</span><b id="a1">0</b></div><div><span>Fora do ar</span><b id="a2">0</b></div><div><span>Site lento</span><b id="a3">0</b></div></div></div>
+        <div class="p r"><h6><span>Alertas críticos</span></h6><div class="al"><div><span>Sem site</span><b id="a0">0</b></div><div><span>Só rede social</span><b id="a1">0</b></div><div><span>Plataformas e links externos</span><b id="a4">0</b></div><div><span>Fora do ar</span><b id="a2">0</b></div><div><span>Site lento</span><b id="a3">0</b></div></div></div>
         <div class="p r"><div class="gz">${gauge('gR', R)}<p><b>Presença fraca</b>das empresas encontradas</p></div></div>
         <div class="p r hide-m" style="flex:1;min-height:0"><h6><span>Alvos quentes</span><span id="ccHN">0</span></h6><div class="lst" id="ccHot"></div></div>
       </div>
@@ -1254,10 +1254,10 @@ const Scanner = (() => {
   function stat(o) {
     Object.assign(stats, o);
     const set = (id, v) => { const e = el.querySelector('#' + id); if (e && v != null) e.textContent = v; };
-    set('a0', stats.none); set('a1', stats.social); set('a2', stats.offline); set('a3', stats.slow);
+    set('a0', stats.none); set('a1', stats.social); set('a2', stats.offline); set('a3', stats.slow); set('a4', stats.external);
     set('k0', stats.total); set('k2', stats.mobile); set('k3', stats.hot); set('ccHN', stats.hot);
     const tot = stats.total || 0;
-    setG('gR', tot ? ((stats.none || 0) + (stats.social || 0) + (stats.offline || 0)) / tot : 0);
+    setG('gR', tot ? ((stats.none || 0) + (stats.social || 0) + (stats.external || 0) + (stats.offline || 0)) / tot : 0);
     setG('gG', tot ? (stats.opp || 0) / tot : 0);
   }
   function retarget(name) { const n = nodes.find(x => x.name === name); if (n) target = n; }
@@ -1266,7 +1266,7 @@ const Scanner = (() => {
     nodes = []; target = null; stats = {}; hist = [0]; lastSec = -1; lines = 0; onDone = null;
     ['#ccLog', '#ccHot'].forEach(s => el.querySelector(s).innerHTML = '');
     const m1 = el.querySelector('#m1'), m2 = el.querySelector('#m2'); m1.textContent = m2.textContent = 'AGUARD.'; m1.className = m2.className = 'wait';
-    stat({ total: 0, none: 0, social: 0, offline: 0, slow: 0, mobile: 0, hot: 0, opp: 0 }); step(0);
+    stat({ total: 0, none: 0, social: 0, external: 0, offline: 0, slow: 0, mobile: 0, hot: 0, opp: 0 }); step(0);
     el.querySelector('#ccQ').textContent = query; el.querySelector('#ccE').classList.remove('on');
     el.classList.add('on'); document.body.style.overflow = 'hidden';
     size(); t0 = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
@@ -1355,17 +1355,88 @@ function cityOf(addr, fallback){
   for (let i = parts.length-1; i >= 0; i--) { const m = parts[i].match(/^(.+?)\s*-\s*([A-Z]{2})$/); if (m) return m[1].replace(/^.*-\s*/,''); }
   return (fallback||'').split(',')[0].trim();
 }
-const SOCIAL = /(instagram\.com|instagr\.am|facebook\.com|fb\.com|fb\.me|linktr\.ee|wa\.me|whatsapp\.com|tiktok\.com|ifood\.com|linkedin\.com|youtube\.com|beacons\.ai|bio\.link|taplink|linkbio|biolink|anota\.ai|goomer|cardapio|menudino|aiqfome|rappi|booksy|trinks|agendor|doctoralia)/i;
-const BUILDER = /(wixsite\.com|blogspot\.|sites\.google\.com|webnode|godaddysites|weebly|jimdo|carrd\.co|ueniweb|site123|wordpress\.com|negocio\.site|business\.site|my\.canva\.site|netlify\.app|vercel\.app)/i;
-function siteKind(url){
-  if (!url) return 'none';
-  if (SOCIAL.test(url)) return 'social';
-  if (/(business\.site|negocio\.site)/i.test(url)) return 'offline';
-  if (BUILDER.test(url)) return 'builder';
-  return 'own';
+const domains = {
+  "social": [
+    "instagram.com",
+    "instagr.am",
+    "facebook.com",
+    "fb.com",
+    "fb.me",
+    "tiktok.com",
+    "linkedin.com",
+    "youtube.com",
+    "youtu.be"
+  ],
+  "orders": [
+    "anota.ai",
+    "ifood.com.br",
+    "ifood.com",
+    "goomer.com.br",
+    "goomer.app",
+    "cardapio.menu",
+    "cardapio.digital",
+    "menudino.com",
+    "aiqfome.com",
+    "rappi.com.br",
+    "rappi.com"
+  ],
+  "links": [
+    "linktr.ee",
+    "beacons.ai",
+    "bio.link",
+    "taplink.cc",
+    "taplink.at",
+    "linkbio.co",
+    "biolink.com.br"
+  ],
+  "contact": [
+    "wa.me",
+    "whatsapp.com"
+  ],
+  "platform": [
+    "booksy.com",
+    "trinks.com",
+    "agendor.com.br",
+    "doctoralia.com.br",
+    "doctoralia.com"
+  ],
+  "offline": [
+    "business.site",
+    "negocio.site"
+  ],
+  "builder": [
+    "wixsite.com",
+    "blogspot.com",
+    "blogspot.com.br",
+    "sites.google.com",
+    "webnode.com",
+    "webnode.com.br",
+    "webnode.page",
+    "godaddysites.com",
+    "weebly.com",
+    "jimdo.com",
+    "jimdosite.com",
+    "carrd.co",
+    "ueniweb.com",
+    "site123.me",
+    "site123.com",
+    "wordpress.com",
+    "my.canva.site",
+    "netlify.app",
+    "vercel.app"
+  ]
+};
+function siteHost(url){
+ const raw=String(url||'').trim();
+ const m=raw.match(/^(?:https?:\/\/)?((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.?)(?::\d{1,5})?(?:[/?#][^\s]*)?$/i);
+ return m ? m[1].toLowerCase().replace(/\.$/,'') : '';
 }
-const KIND = { none:['Sem site','hot'], social:['Só rede social','hot'], offline:['Site fora do ar','hot'], builder:['Site gratuito','warm'], own:['Tem site','cold'] };
-function socialName(url){ const m = String(url).match(/(instagram|facebook|linktr|tiktok|ifood|whatsapp|wa\.me|linkedin|youtube)/i); if(!m) return 'uma rede social'; const k = m[1].toLowerCase(); return ({instagram:'Instagram',facebook:'Facebook',linktr:'Linktree',tiktok:'TikTok',ifood:'iFood',whatsapp:'WhatsApp','wa.me':'WhatsApp',linkedin:'LinkedIn',youtube:'YouTube'})[k] || 'uma rede social'; }
+function matchesHost(host,domain){return host===domain || host.endsWith('.'+domain);}
+function siteKind(url){if(!String(url||'').trim())return 'none';const host=siteHost(url);if(!host)return 'unknown';for(const [kind,list] of Object.entries(domains))if(list.some(d=>matchesHost(host,d)))return kind;return 'own';}
+const KIND = { none:['Sem site','hot'], social:['Só rede social','hot'], orders:['Plataforma de pedidos','hot'], links:['Agregador de links','hot'], contact:['Só canal de contato','hot'], platform:['Plataforma de serviços','hot'], unknown:['Aguardando verificação','warm'], offline:['Site fora do ar','hot'], builder:['Site em plataforma de criação','warm'], own:['Tem site','cold'] };
+const EXTERNAL_KINDS = ['social','orders','links','contact','platform'];
+const NO_OWN_KINDS = ['none',...EXTERNAL_KINDS,'offline'];
+function providerName(url){ const h=siteHost(url); const names={'anota.ai':'Anota.ai','ifood.com.br':'iFood','ifood.com':'iFood','instagram.com':'Instagram','instagr.am':'Instagram','facebook.com':'Facebook','fb.com':'Facebook','fb.me':'Facebook','tiktok.com':'TikTok','linkedin.com':'LinkedIn','youtube.com':'YouTube','youtu.be':'YouTube','wa.me':'WhatsApp','whatsapp.com':'WhatsApp','linktr.ee':'Linktree','goomer.com.br':'Goomer','goomer.app':'Goomer','menudino.com':'Menudino','aiqfome.com':'aiqfome','rappi.com.br':'Rappi','rappi.com':'Rappi','booksy.com':'Booksy','trinks.com':'Trinks','doctoralia.com.br':'Doctoralia','doctoralia.com':'Doctoralia'}; return Object.entries(names).find(([d])=>matchesHost(h,d))?.[1] || h || 'plataforma externa'; }
 
 function score(l){
   let s;
@@ -1373,7 +1444,8 @@ function score(l){
   switch (l.siteKind) {
     case 'none': s = 100; break;
     case 'offline': s = 95; break;
-    case 'social': s = 85; break;
+    case 'social': case 'orders': case 'links': case 'contact': case 'platform': s = 85; break;
+    case 'unknown': s = 40; break;
     case 'builder': s = 70; break;
     default:
       if (!a) s = 40;
@@ -1388,15 +1460,21 @@ function score(l){
   return Math.max(0, Math.min(100, s));
 }
 const temp = s => s >= 80 ? ['hot','Quente'] : s >= 55 ? ['warm','Morno'] : ['cold','Frio'];
-function refresh(l){ if (l.audit && l.audit.error && l.siteKind==='own') l.siteKind = 'offline'; l.score = score(l); return l; }
+function refresh(l){ l.siteKind = siteKind(l.website); if (l.audit && l.audit.error && l.siteKind==='own') l.siteKind = 'offline'; l.score = score(l); return l; }
+function reclassifySavedLeads(){ let changed = false; for(const l of S.leads){ const prev=l.siteKind, prevScore=l.score; refresh(l); if(prev!==l.siteKind || prevScore!==l.score) changed=true; } return changed; }
 
 function diagnosis(l){
   const a = l.audit;
   switch (l.siteKind) {
     case 'none': return 'vocês ainda não têm um site próprio aparecendo no Google';
-    case 'social': return `o link do Google de vocês leva só para o ${socialName(l.website)}`;
+    case 'social': return `o link do Google de vocês leva a uma rede social (${providerName(l.website)}), sem indicar um site institucional`;
+    case 'orders': return `o link do Google de vocês leva a uma plataforma de pedidos (${providerName(l.website)}). Um site institucional pode complementar o canal de pedidos existente`;
+    case 'links': return `o link do Google de vocês leva a um agregador de links (${providerName(l.website)}), sem indicar um site institucional`;
+    case 'contact': return `o link do Google de vocês leva a um canal de contato (${providerName(l.website)}), sem indicar um site institucional`;
+    case 'platform': return `o link do Google de vocês leva a uma plataforma de serviços (${providerName(l.website)}), sem indicar um site institucional`;
+    case 'unknown': return 'o endereço digital informado no Google precisa ser verificado';
     case 'offline': return 'o site que aparece no Google de vocês não está abrindo';
-    case 'builder': return 'o site atual é de uma plataforma gratuita, com recursos e aparência limitados';
+    case 'builder': return 'o link do Google aponta para um site hospedado em uma plataforma de criação; podemos avaliar possibilidades de melhoria';
     default:
       if (a && !a.error) {
         if (a.perf < 50) return `o site atual demora para abrir no celular (nota ${a.perf} de 100 no teste de velocidade do Google)`;
@@ -1447,7 +1525,7 @@ async function enrichBrand(l, force){
   if (l.brand && l.brand.at && !force) return l;
   const b = { ...(l.brand || {}), socials: { ...((l.brand||{}).socials || {}) } };
   const urls = [];
-  if (l.website && !/instagram|facebook|fb\.com|wa\.me|whatsapp|linktr|ifood/i.test(l.website)) urls.push(l.website);
+  if (l.website && ['own','builder'].includes(siteKind(l.website))) urls.push(l.website);
   const ig = l.instagram || (/instagram\.com/i.test(l.website||'') ? l.website : '');
   const fb = l.facebook || (/facebook\.com/i.test(l.website||'') ? l.website : '');
   for (const u of urls) {
@@ -1668,7 +1746,7 @@ function renderPainel(){
   const kpiIcons = ["<path d=\"M3 21h18M5 21V8l7-4 7 4v13M9 21v-4h6v4M9 11h.01M15 11h.01M9 14h.01M15 14h.01\"/>","<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9h18m-11 3-3 3 3 3m4-6 3 3-3 3\"/>","<path d=\"m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13\"/>","<path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","<path d=\"m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5\"/>","<path d=\"M20 11.5a7.5 7.5 0 0 1-7.5 7.5H4l1.5-4A7.5 7.5 0 1 1 20 11.5Z\"/><path d=\"M8 11h8m-8 4h5\"/>","<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8 12 3 3 5-6\"/>","<path d=\"m3 17 6-6 4 4 8-9m-6 0h6v6\"/>"];
   $('#kpis').innerHTML = k.map(([n,v,d],i) => `<div class="kpi"><div class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${kpiIcons[i]}</svg></div><span>${n}</span><b>${v}</b><small>${d}</small></div>`).join('');
   const tot = Math.max(1, L.length), cnt = f => L.filter(f).length;
-  const pres = [['Sem site', cnt(l => l.siteKind==='none')],['Só rede social', cnt(l => l.siteKind==='social')],['Site fora do ar', cnt(l => l.siteKind==='offline')],['Site gratuito', cnt(l => l.siteKind==='builder')],['Site próprio', cnt(l => l.siteKind==='own')]];
+  const pres = Object.entries(KIND).map(([kind,[label]]) => [label, cnt(l => l.siteKind===kind)]);
   $('#presence').innerHTML = pres.map(([n,v]) => `<div><p><span>${n}</span><b>${v}</b></p><i style="--w:${v/tot*100}%"></i></div>`).join('');
   const max = Math.max(1, ...STATUS.map(([k]) => c(k)));
   $('#funnel').innerHTML = L.length ? STATUS.map(([k,n]) => `<div><span>${n}</span><i style="width:${c(k)/max*100}%"></i><b>${c(k)}</b></div>`).join('') : '<p class="sub">Nenhuma empresa no funil.</p>';
@@ -1716,7 +1794,7 @@ function renderSheet(){
     <span>Segmento</span><b>${esc(l.category||'—')}</b>
     <span>Endereço</span><b>${esc(l.address||'—')}</b>
     <span>Telefone</span><b>${esc(l.phone||'—')}${l.wa && !l.mobile ? ' <span style="color:var(--warm)">(fixo: confirme se tem WhatsApp)</span>':''}</b>
-    <span>Site atual</span>${l.website ? `<a href="${esc(l.website)}" target="_blank" rel="noopener">${esc(l.website)}</a>` : '<b>Não tem</b>'}
+    <span>Endereço online atual</span>${l.website ? `<a href="${esc(l.website)}" target="_blank" rel="noopener">${esc(l.website)}</a>` : '<b>Não tem</b>'}
     ${l.mapsUrl ? `<span>Google</span><a href="${esc(l.mapsUrl)}" target="_blank" rel="noopener">Ver no Google Maps</a>` : ''}
   </div></div>
   <div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Diagnóstico</h2>${l.website ? `<button class="btn sm" data-act="audit">${a ? 'Refazer teste' : 'Testar site'}</button>` : ''}</div>
@@ -1813,7 +1891,7 @@ $('#fSearch').addEventListener('submit', async e => {
   const deep = $('#sDeep').checked, f = $('#sFilter').value, mob = $('#sMobile').checked;
   const btn = $('#bSearch'); btn.disabled = true; results = []; selRes.clear(); renderResults();
   const seen = new Map(), H = Scanner, known = new Set(S.leads.map(l => l.id));
-  const cnt = () => { const v = [...seen.values()].filter(l => !l.closed), k = x => v.filter(l => l.siteKind === x).length; H.stat({ total:v.length, none:k('none'), social:k('social'), offline:k('offline'), slow:v.filter(l => l.audit && !l.audit.error && l.audit.perf < 50).length, mobile:v.filter(l => l.mobile).length, hot:v.filter(l => l.score >= 80).length, opp:v.filter(l => l.score >= 55 && l.mobile).length }); };
+  const cnt = () => { const v = [...seen.values()].filter(l => !l.closed), k = x => v.filter(l => l.siteKind === x).length; H.stat({ total:v.length, none:k('none'), social:k('social'), external:EXTERNAL_KINDS.filter(x=>x!=='social').reduce((n,x)=>n+k(x),0), offline:k('offline'), slow:v.filter(l => l.audit && !l.audit.error && l.audit.perf < 50).length, mobile:v.filter(l => l.mobile).length, hot:v.filter(l => l.score >= 80).length, opp:v.filter(l => l.score >= 55 && l.mobile).length }); };
   H.open(`${seg.toUpperCase()} · ${city.toUpperCase()}`);
   H.log('places.connect  regiao=BR  idioma=pt-BR', 'd');
   H.log(`alvo: "${seg}" em ${city}${bairros.length ? ` · ${bairros.length} bairros` : ''}`, 'h');
@@ -1830,7 +1908,7 @@ $('#fSearch').addEventListener('submit', async e => {
         for (const pl of r.places) {
           if (seen.has(pl.id)) continue;
           const l = placeToLead(pl, city); seen.set(pl.id, l); H.step(1);
-          const hot = ['none','social','offline'].includes(l.siteKind);
+          const hot = NO_OWN_KINDS.includes(l.siteKind);
           H.node(l, hot, (KIND[l.siteKind]||KIND.own)[0].toUpperCase()); if (hot) H.log(`ALERTA ${l.name.slice(0,30)}: ${(KIND[l.siteKind]||KIND.own)[0].toLowerCase()}`, 'w');
           if (!hot) H.log(`${l.name.slice(0,34)} · ${(KIND[l.siteKind]||KIND.own)[0].toLowerCase()}${l.mobile ? ' · celular' : ''}`);
           cnt(); await sleep(70);
@@ -1849,7 +1927,7 @@ $('#fSearch').addEventListener('submit', async e => {
       await Promise.all([work(), work(), work()]);
     }
     const total = all.length;
-    if (f === 'none') all = all.filter(l => ['none','social','offline'].includes(l.siteKind));
+    if (f === 'none') all = all.filter(l => NO_OWN_KINDS.includes(l.siteKind));
     if (mob) all = all.filter(l => l.mobile);
     all.sort((a,b) => b.score - a.score);
     results = all;
@@ -2032,15 +2110,16 @@ async function boot(){
   if (HEALTH.auth && !TOKEN) return showLogin();
   try {
     const st = await api('/api/state');
-    if (st && Array.isArray(st.leads)) { S.leads = st.leads.filter(l => !pendingDeletes.has(l.id)); S.settings = { ...DEF, ...S.settings, ...(st.settings||{}) }; persistLocal(); }
+    if (st && Array.isArray(st.leads)) { S.leads = st.leads.filter(l => !pendingDeletes.has(l.id)); S.settings = { ...DEF, ...S.settings, ...(st.settings||{}) }; }
     else if (S.leads.length) { S.leads = S.leads.filter(l => !pendingDeletes.has(l.id)); persistLocal(); }
+    const reclassified = reclassifySavedLeads(); persistLocal();
     stateReady = true;
-    if (pendingDeletes.size || (!Array.isArray(st?.leads) && S.leads.length)) syncUp();
+    if (reclassified || pendingDeletes.size || (!Array.isArray(st?.leads) && S.leads.length)) syncUp();
   } catch(e) { if (/senha/i.test(e.message)) return; }
   fillSettings(); render(); loadStats();
 }
 window.CIA = { get S(){ return S; }, save, syncUp, publish, loadStats, openSheet, goTab };
-fillSettings(); goTab('painel'); boot();
+reclassifySavedLeads(); fillSettings(); goTab('painel'); boot();
 setInterval(() => { if ((!HEALTH.auth || TOKEN) && document.visibilityState === 'visible') { loadStats(); if (stateReady && pendingDeletes.size && !syncing) syncUp(); } }, 60000);
 window.addEventListener('online', () => { if (stateReady && pendingDeletes.size) syncUp(); });
 }
