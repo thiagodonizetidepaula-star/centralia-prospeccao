@@ -206,7 +206,7 @@ async function buildManifest(deps, lead, { budgetMs = 45000 } = {}) {
   const cls = classify(lead), seg = BY_ID[cls.id];
   const color = /^#[0-9a-f]{6}$/i.test(lead.brand?.color || '') ? lead.brand.color : '';
   // 1) fotos reais (enviadas por você, Google, site) — conferidas uma a uma
-  const realCand = [...new Set([...(lead.extraPhotos || []).map(u => /^\//.test(u) ? u : '/api/img?u=' + encodeURIComponent(u)), ...((lead.details || {}).photos || [])].filter(isImgUrl))].slice(0, 12);
+  const realCand = [...new Set([...(lead.extraPhotos || []).map(u => /^\//.test(u) ? u : '/api/img?u=' + encodeURIComponent(u)), ...((lead.brand || {}).igPhotos || []).map(x => x.src), ...((lead.details || {}).photos || [])].filter(isImgUrl))].slice(0, 14);
   const realOk = (await Promise.all(realCand.map(async s => (await checkReal(deps, s)) ? s : null))).filter(Boolean);
   // 2) biblioteca interna por seção (cria na primeira vez, depois só reaproveita)
   const svcs = servicesOf(seg, lead).slice(0, 4);
@@ -243,7 +243,7 @@ async function buildManifest(deps, lead, { budgetMs = 45000 } = {}) {
     MODEL_SLOTS[m].forEach((slot, i) => {
       let e = null;
       const r = realOrder.find(s => !used.has(s));
-      if (r && (slot === 'hero' || slot === 'gallery' || realOk.length > 3)) { used.add(r); e = { src: r, real: 1 }; }
+      if (r && (slot === 'hero' || slot === 'gallery' || realOk.length > 3)) { used.add(r); const ig = ((lead.brand || {}).igPhotos || []).find(x => x.src === r); e = { src: r, real: 1, ...(ig ? { ig: 1, cap: ig.caption || '' } : {}) }; }
       if (!e) {
         let order = slot === 'hero' ? ['hero', 'gallery'] : slot === 'about' ? ['about', 'gallery', 'hero'] : ['gallery', 'about'];
         if (slot === 'gallery' && svcNames.length && svcTurn < svcNames.length * 2) order = [svcNames[(svcTurn++ + m) % svcNames.length], ...order];

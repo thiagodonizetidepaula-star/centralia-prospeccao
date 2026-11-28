@@ -9,6 +9,7 @@ const path = require('path');
 const TPL = require('./templates.js');
 const IMG = require('./images.js');
 const SEG = require('./segments.js');
+const META = require('./meta.js');
 const dns = require('dns').promises;
 const net = require('net');
 
@@ -329,6 +330,52 @@ async function enrich(url) {
   return out;
 }
 
+/* ---------------- Instagram oficial (Meta) ---------------- */
+const metaRedirect = req => (process.env.META_REDIRECT_BASE || `https://${String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0]}`) + '/api/meta/callback';
+async function metaConn() { const box = await store.kvGet('meta:conn').catch(() => null); return box ? META.open(box) : null; }
+function metaPublic(c) {
+  if (!c) return { configured: META.configured(), connected: false };
+  return { configured: META.configured(), connected: !!(c.igId && c.pageToken), user: c.user?.name || '', page: c.pageName, ig: c.igUser, granted: c.granted, declined: c.declined, pages: (c.pages || []).map(p => ({ name: p.name, ig: p.ig?.username || '' })), at: c.at, userExp: c.userExp };
+}
+async function storeIgMedia(url) {
+  const f = await safeFetch(url, { accept: 'image/*', max: 8e6 });
+  if (f.cut || !/^image\/(jpeg|png|webp)$/.test(f.type) || f.buf.length < 3000) throw new Error('mídia inválida');
+  const id = crypto.createHash('sha256').update(f.buf).digest('hex').slice(0, 24);
+  await store.mediaPut(id, f.type, f.buf);
+  return `/m/${id}.${f.type === 'image/jpeg' ? 'jpg' : f.type.split('/')[1]}`;
+}
+// Consulta o perfil pelo Business Discovery e guarda logo e fotos no servidor (os links do Instagram expiram)
+async function instagramImport(handle, force) {
+  const ck = 'ig:' + handle, hit = await store.kvGet(ck).catch(() => null);
+  if (hit && !force && Date.now() - hit.at < 7 * 864e5) return hit;
+  const conn = await metaConn();
+  const prof = await META.discover(conn, handle);
+  const out = { at: Date.now(), username: prof.username, name: prof.name, bio: prof.bio, website: prof.website, followers: prof.followers, mediaCount: prof.mediaCount, logo: '', photos: [], reels: [], videos: [] };
+  if (prof.avatar) out.logo = await storeIgMedia(prof.avatar).catch(() => '');
+  const pics = prof.items.filter(i => i.img && (i.type === 'image' || i.type === 'album')).slice(0, 10);
+  const got = await Promise.all(pics.map(async i => { try { return { src: await storeIgMedia(i.img), caption: i.caption.split('\n')[0].slice(0, 140), permalink: i.permalink }; } catch (e) { return null; } }));
+  out.photos = got.filter(Boolean);
+  out.reels = prof.items.filter(i => i.type === 'reel' || i.type === 'video').slice(0, 3).map(i => ({ permalink: i.permalink, caption: i.caption.split('\n')[0].slice(0, 140) }));
+  out.captions = prof.items.map(i => i.caption).filter(Boolean).slice(0, 12);
+  await store.kvSet(ck, out).catch(() => {});
+  console.log('instagram importado', handle, 'fotos', out.photos.length, 'reels', out.reels.length);
+  return out;
+}
+function legalPage(title, body) {
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Prospecta PRO</title><style>body{font:16px/1.65 system-ui,sans-serif;margin:0;background:#f6f7fb;color:#1b2333}main{max-width:760px;margin:auto;padding:40px 22px 80px}h1{font-size:28px;line-height:1.2}h2{font-size:19px;margin-top:30px}small{color:#64748b}a{color:#4338ca}</style></head><body><main>${body}</main></body></html>`;
+}
+const CONTACT = process.env.CONTACT_EMAIL || 'crissila.suporte@gmail.com';
+const PRIVACY = () => legalPage('Política de Privacidade', `<h1>Política de Privacidade — Prospecta PRO</h1><small>Última atualização: ${new Date().toISOString().slice(0, 10)}</small>
+<p>O Prospecta PRO é uma ferramenta interna da Central IA (portalcentralia.com.br) usada para preparar prévias de sites profissionais para empresas.</p>
+<h2>Quais dados usamos</h2><p>Usamos apenas informações públicas de perfis <b>profissionais</b> do Instagram (nome, biografia, site, foto do perfil, publicações e legendas), obtidas pela API oficial da Meta (Business Discovery), além de dados públicos de empresas no Google. Não acessamos mensagens, não publicamos conteúdo e não administramos contas de terceiros.</p>
+<h2>Para que usamos</h2><p>Exclusivamente para montar a prévia do site da própria empresa consultada, que é enviada a ela como proposta.</p>
+<h2>Conta conectada</h2><p>A pessoa que conecta o Facebook ao Prospecta PRO autoriza permissões apenas de leitura (instagram_basic, pages_show_list, pages_read_engagement, business_management). Os tokens ficam cifrados no servidor e nunca são exibidos no navegador.</p>
+<h2>Armazenamento e retenção</h2><p>Fotos e textos usados numa prévia ficam guardados enquanto a prévia existir. Consultas em cache expiram em 7 dias. Os dados não são vendidos nem compartilhados com terceiros.</p>
+<h2>Seus direitos e exclusão</h2><p>Qualquer empresa pode pedir a remoção dos seus dados e da prévia. Veja <a href="/exclusao-de-dados">Instruções de exclusão de dados</a> ou escreva para <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>`);
+const DELETION = code => legalPage('Exclusão de dados', `<h1>Exclusão de dados — Prospecta PRO</h1>${code ? `<p><b>Pedido recebido.</b> Código de confirmação: <code>${String(code).replace(/[^a-z0-9]/gi, '')}</code>. Os dados ligados a esta conta foram removidos do Prospecta PRO.</p>` : ''}
+<h2>Se você conectou seu Facebook ao Prospecta PRO</h2><ol><li>Abra o Facebook › Configurações e privacidade › Configurações › Integrações comerciais (ou Apps e sites).</li><li>Remova o app <b>Prospecta PRO</b>. A Meta nos avisa automaticamente e apagamos os tokens e dados guardados dessa conexão.</li></ol>
+<h2>Se a sua empresa recebeu uma prévia de site</h2><p>Envie um e-mail para <a href="mailto:${CONTACT}">${CONTACT}</a> com o link da prévia ou o @ do Instagram. Apagamos a prévia, as fotos e os textos guardados em até 7 dias e confirmamos por e-mail.</p>`);
+
 /* ---------------- Prévias ---------------- */
 function previewLink(host, slug) { return DOMAIN ? `https://${slug}.${DOMAIN}/` : `https://${host}/p/${slug}/`; }
 const imgDeps = { safeFetch: (...a) => safeFetch(...a), store, port: PORT, log: (...a) => console.log(...a) };
@@ -422,7 +469,7 @@ http.createServer(async (req, res) => {
     if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
 
     // API pública
-    if (p === '/api/health') return json(res, 200, { stock: true, stockFrom: stockSources(), images: { providers: IMG.activeProviders(), sharp: IMG.hasSharp(), segments: SEG.CATALOG.length }, homolog: !!process.env.DEMO_SEED, google: !!GKEY, db: pool ? 'postgres' : 'temporario', domain: DOMAIN, auth: !!PASS });
+    if (p === '/api/health') return json(res, 200, { stock: true, stockFrom: stockSources(), images: { providers: IMG.activeProviders(), sharp: IMG.hasSharp(), segments: SEG.CATALOG.length }, homolog: !!process.env.DEMO_SEED, meta: META.configured(), google: !!GKEY, db: pool ? 'postgres' : 'temporario', domain: DOMAIN, auth: !!PASS });
     if (p === '/api/login' && req.method === 'POST') {
       const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0];
       const t = tries.get(ip) || { n: 0, at: Date.now() };
@@ -455,6 +502,30 @@ http.createServer(async (req, res) => {
       if (!v) { const f = await safeFetch(src, { accept: 'image/*', max: 6e6 }); if (!/^image\//.test(f.type)) return json(res, 415, { error: 'Não é imagem' }); v = { type: f.type, buf: f.buf }; photoCache.set(k, v); if (photoCache.size > 160) photoCache.delete(photoCache.keys().next().value); }
       return send(res, 200, v.buf, v.type, { 'Cache-Control': 'public, max-age=604800' });
     }
+    if (p === '/privacidade') return send(res, 200, PRIVACY(), 'text/html; charset=utf-8');
+    if (p === '/exclusao-de-dados') return send(res, 200, DELETION(u.searchParams.get('codigo') || ''), 'text/html; charset=utf-8');
+    if (p === '/api/meta/callback') {
+      const done = (ok, msg) => send(res, 200, legalPage('Instagram', `<h1>${ok ? 'Instagram conectado ✓' : 'Não foi possível conectar'}</h1><p>${msg}</p><p><a href="/">Voltar ao Prospecta PRO</a></p>`), 'text/html; charset=utf-8');
+      if (!META.configured()) return done(false, 'O app da Meta ainda não está configurado no servidor.');
+      if (u.searchParams.get('error')) return done(false, 'A autorização foi cancelada no Facebook.');
+      if (!META.checkState(u.searchParams.get('state'))) return done(false, 'Link de autorização expirado. Tente de novo pelo painel.');
+      try {
+        const c = await META.finishLogin(u.searchParams.get('code') || '', metaRedirect(req));
+        await store.kvSet('meta:conn', META.seal(c));
+        console.log('meta conectado', c.user.name, 'paginas', c.pages.length, 'ig', c.igUser || '(nenhum)', 'permissoes', c.granted.join(','));
+        return done(!!c.igId, c.igId ? `Conta profissional <b>@${c.igUser}</b> (Página ${c.pageName}) conectada. As consultas de outros perfis já funcionam.` : `Seu Facebook foi conectado, mas nenhuma Página com Instagram profissional foi autorizada. Páginas vistas: ${c.pages.map(p => p.name).join(', ') || 'nenhuma'}.`);
+      } catch (e) { console.error('meta callback', e.code, e.message); return done(false, 'A Meta recusou a conexão: ' + String(e.message).replace(/</g, '&lt;')); }
+    }
+    if (p === '/api/meta/data-deletion' && req.method === 'POST') {
+      const raw = await new Promise((ok, ko) => { let d = ''; req.on('data', c => { d += c; if (d.length > 2e4) req.destroy(); }); req.on('end', () => ok(d)); req.on('error', ko); });
+      const data = META.parseSigned(new URLSearchParams(raw).get('signed_request'));
+      if (!data) return json(res, 400, { error: 'invalid' });
+      const c = await metaConn();
+      if (c && c.user && c.user.id === data.user_id) await store.kvSet('meta:conn', null);
+      const code = crypto.randomBytes(6).toString('hex');
+      console.log('meta exclusao solicitada', code);
+      return json(res, 200, { url: `${metaRedirect(req).replace('/api/meta/callback', '')}/exclusao-de-dados?codigo=${code}`, confirmation_code: code });
+    }
     if (p === '/api/pick' && req.method === 'POST') {
       const b = await readBody(req, 2e3);
       if (slugOk(String(b.slug || '')) && [1, 2, 3].includes(+b.n)) await store.prevPick(b.slug, +b.n);
@@ -470,6 +541,15 @@ http.createServer(async (req, res) => {
     // API protegida
     if (p.startsWith('/api/')) {
       if (!authed(req)) return json(res, 401, { error: 'Entre com sua senha.' });
+      if (p === '/api/meta/status') return json(res, 200, metaPublic(await metaConn()));
+      if (p === '/api/meta/connect') { if (!META.configured()) return json(res, 400, { error: 'Faltam META_APP_ID e META_APP_SECRET no servidor.' }); return json(res, 200, { url: META.loginUrl(metaRedirect(req)) }); }
+      if (p === '/api/meta/disconnect' && req.method === 'POST') { await store.kvSet('meta:conn', null); return json(res, 200, { ok: true }); }
+      if (p === '/api/instagram') {
+        const h = META.handleOf(u.searchParams.get('u') || '');
+        if (!h) return json(res, 400, { error: 'Informe o @ ou o link do Instagram.' });
+        try { return json(res, 200, await instagramImport(h, u.searchParams.get('force') === '1')); }
+        catch (e) { return json(res, e.code === 'not_connected' ? 409 : 422, { error: e.message, code: e.code || 'erro' }); }
+      }
       if (p === '/api/search') {
         const q = (u.searchParams.get('q') || '').trim();
         if (!q || q.length > 160) return json(res, 400, { error: 'Informe o segmento e a cidade.' });
