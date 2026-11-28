@@ -95,12 +95,23 @@ const TPL = (() => {
 
   const proxied = u => u ? (/^\//.test(u) ? u : /images\.pexels\.com/.test(u) ? u : '/api/img?u=' + encodeURIComponent(u)) : '';
   const okHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
+  function instagramProfile(value){
+  const raw=String(value||'').trim();
+  const m=raw.match(/^@([a-z0-9._]{1,30})$/i)||raw.match(/^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/([a-z0-9._]{1,30})\/?(?:[?#][^\s]*)?$/i)||raw.match(/^(?:https?:\/\/)?instagr\.am\/([a-z0-9._]{1,30})\/?(?:[?#][^\s]*)?$/i);
+  if(!m)return '';
+  const h=m[1].toLowerCase();
+  if(h.startsWith('.')||h.endsWith('.')||h.includes('..')||!/^[a-z0-9_]/.test(h)||['p','reel','reels','stories','explore','accounts','account','direct','about','privacy','legal','help','developer','developers','oauth','challenge','login','signup','share','tv','web','api','directory','download','instagram'].includes(h))return '';
+  return 'https://www.instagram.com/'+h+'/';
+}
   function socialsOf(lead){
     const b = lead.brand || {}, so = { ...(b.socials || {}) };
-    if (lead.instagram) so.instagram = lead.instagram; if (lead.facebook) so.facebook = lead.facebook;
-    if (/instagram\.com/i.test(lead.website||'') && !so.instagram) so.instagram = lead.website;
+    const profile = lead.instagramManual === true ? instagramProfile(lead.instagram) :
+      [lead.instagram, so.instagram, lead.website].map(instagramProfile).find(Boolean);
+    delete so.instagram;
+    if (profile) so.instagram = profile;
+    if (lead.facebook) so.facebook = lead.facebook;
     if (/facebook\.com/i.test(lead.website||'') && !so.facebook) so.facebook = lead.website;
-    return Object.entries(so).filter(([k,v]) => v && /^https?:\/\//.test(v)).slice(0, 4);
+    return Object.entries(so).filter(([k,v]) => v && /^https?:\/\//i.test(v)).slice(0,4);
   }
   let META = {};
   function data(lead, model){
@@ -528,6 +539,6 @@ h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:0 0 12px;letter-spacin
   }
 
   const render = (lead, n) => ({1:t1,2:t2,3:t3,4:t4,5:t5,6:t6})[n](lead);
-  return { t1, t2, t3, t4, t5, t6, render, chooser, groupOf, GROUPS, esc, FAMILIES, rank, modelsOf, contentIssues };
+  return { t1, t2, t3, t4, t5, t6, render, chooser, groupOf, GROUPS, esc, FAMILIES, rank, modelsOf, contentIssues, instagramProfile };
 })();
 if (typeof module !== 'undefined') module.exports = TPL;
