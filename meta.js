@@ -8,9 +8,9 @@ const crypto = require('crypto');
 
 const V = process.env.META_GRAPH_VERSION || 'v23.0';
 const GRAPH = `https://graph.facebook.com/${V}`;
-const APP_ID = () => process.env.META_APP_ID || '';
-const APP_SECRET = () => process.env.META_APP_SECRET || '';
-const CONFIG_ID = () => process.env.META_CONFIG_ID || '';
+const APP_ID = () => String(process.env.META_APP_ID || '').trim();
+const APP_SECRET = () => String(process.env.META_APP_SECRET || '').replace(/\s+/g, '');
+const CONFIG_ID = () => String(process.env.META_CONFIG_ID || '').trim();
 const SCOPES = ['instagram_basic', 'instagram_manage_insights', 'pages_show_list', 'pages_read_engagement', 'business_management'];
 const configured = () => !!(APP_ID() && APP_SECRET());
 
