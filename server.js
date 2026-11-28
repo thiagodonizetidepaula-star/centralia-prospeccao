@@ -465,7 +465,7 @@ http.createServer(async (req, res) => {
     if (pm) { if (!pm[2]) { res.writeHead(301, { Location: `/p/${pm[1]}/` }); return res.end(); } return servePreview(req, res, pm[1], pm[2], host); }
 
     if (p === '/' || p === '/painel' || p === '/painel/' || p === '/index.html') return send(res, 200, fs.readFileSync(APP_HTML), 'text/html; charset=utf-8', { 'X-Frame-Options': 'DENY', 'X-Robots-Tag': 'noindex' });
-    if (p === '/robots.txt') return send(res, 200, 'User-agent: *\nDisallow: /\n', 'text/plain');
+    if (p === '/robots.txt') return send(res, 200, 'User-agent: *\nAllow: /privacidade\nAllow: /exclusao-de-dados\nDisallow: /\n', 'text/plain');
     if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
 
     // API pública
@@ -516,6 +516,7 @@ http.createServer(async (req, res) => {
         return done(!!c.igId, c.igId ? `Conta profissional <b>@${c.igUser}</b> (Página ${c.pageName}) conectada. As consultas de outros perfis já funcionam.` : `Seu Facebook foi conectado, mas nenhuma Página com Instagram profissional foi autorizada. Páginas vistas: ${c.pages.map(p => p.name).join(', ') || 'nenhuma'}.`);
       } catch (e) { console.error('meta callback', e.code, e.message); return done(false, 'A Meta recusou a conexão: ' + String(e.message).replace(/</g, '&lt;')); }
     }
+    if (p === '/api/meta/data-deletion' && req.method !== 'POST') return json(res, 200, { ok: true, info: 'Envie o signed_request da Meta por POST.' });
     if (p === '/api/meta/data-deletion' && req.method === 'POST') {
       const raw = await new Promise((ok, ko) => { let d = ''; req.on('data', c => { d += c; if (d.length > 2e4) req.destroy(); }); req.on('end', () => ok(d)); req.on('error', ko); });
       const data = META.parseSigned(new URLSearchParams(raw).get('signed_request'));
