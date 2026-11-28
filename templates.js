@@ -81,7 +81,7 @@ const TPL = (() => {
   function contentIssues(html){
     const low = html.toLowerCase(), out = [];
     BANNED.forEach(b => { if (low.includes(b)) out.push('frase proibida: ' + b); });
-    if (/href="#top"(?!\w)/.test(html)) out.push('link sem destino');
+    if (/href="#"(?!\w)/.test(html)) out.push('link sem destino');
     if (/<section[^>]*>\s*<div class="w">\s*<\/div>\s*<\/section>/.test(html)) out.push('seção vazia');
     return out;
   }
@@ -104,6 +104,8 @@ const TPL = (() => {
     const b = lead.brand || {}, so = { ...(b.socials || {}) };
     if (lead.instagram) so.instagram = lead.instagram; if (lead.facebook) so.facebook = lead.facebook;
     if (/instagram\.com/i.test(lead.website||'') && !so.instagram) so.instagram = lead.website;
+    // Instagram só com perfil válido: confirmado pela API oficial ou, sem ela, um link de perfil (não post/reel)
+    if (so.instagram) { const okIg = b.igUser ? true : (!b.igErr && /instagram\.com\/(?!p\/|reels?\/|explore|stories)[A-Za-z0-9_.]{2,30}\/?(\?.*)?$/i.test(so.instagram)); if (!okIg) delete so.instagram; else if (b.igUser) so.instagram = 'https://www.instagram.com/' + b.igUser + '/'; }
     if (/facebook\.com/i.test(lead.website||'') && !so.facebook) so.facebook = lead.website;
     return Object.entries(so).filter(([k,v]) => v && /^https?:\/\//.test(v)).slice(0, 4);
   }
@@ -133,7 +135,7 @@ const TPL = (() => {
       // ContentValidator: só informação confirmada; nada de serviços ou textos inventados
       about: clean((b.about && b.about.length > 50 ? b.about : '') || det.summary || '') || factual(lead, city),
       services: (b.services && b.services.length >= 2 ? b.services.slice(0,8).map(t => [clean(t), '']) : []),
-      logo: proxied(b.logo), highlights: (det.highlights || []).slice(0,6), video: /^[A-Za-z0-9_-]{11}$/.test(b.video||'') ? b.video : '', igReel: ((b.igReels||[])[0]||{}).permalink && /^https:\/\/www\.instagram\.com\/(reel|p)\/[A-Za-z0-9_-]+\/?$/.test(b.igReels[0].permalink) ? b.igReels[0].permalink.replace(/\/?$/,'/') : '',
+      logo: proxied(b.logo), highlights: (det.highlights || []).slice(0,6), video: /^[A-Za-z0-9_-]{11}$/.test(b.video||'') ? b.video : '', igReel: '', // reels do Instagram não são mais incorporados
       socials: socialsOf(lead),
       rating: lead.rating, count: lead.reviewsCount || 0, reviews, photos, meta, credits, seg: lead.imgs?.seg || '', hours: det.hours || [],
       wa, waLabel: lead.wa ? 'WhatsApp' : 'Ligar',
@@ -344,7 +346,7 @@ ${d.reviews.length?`<section><div class="w ctr"><span class="kick">Avaliações 
 
   /* ===== TemplateRegistry: 6 famílias (design-systems/<família>/DESIGN.md) =====
      Os números 1–3 continuam sendo os modelos antigos, para as propostas já enviadas não mudarem. */
-  const FAMILIES = {
+  const FAMILIES = {   // layouts gerais (1–6); layouts por segmento entram por register()
     1: { key:'corporativo', name:'Corporativo Sofisticado', blurb:'Claro e organizado, transmite credibilidade.' },
     2: { key:'cinematografico', name:'Cinematográfico', blurb:'Escuro, foto em tela cheia e presença marcante.' },
     3: { key:'conversao', name:'Alta Conversão', blurb:'Direto ao ponto, com respostas rápidas e contato fácil.' },
@@ -352,12 +354,22 @@ ${d.reviews.length?`<section><div class="w ctr"><span class="kick">Avaliações 
     5: { key:'minimalista', name:'Minimalista Premium', blurb:'Limpo, muito espaço e poucos elementos.' },
     6: { key:'imersivo', name:'Imersivo Interativo', blurb:'Profundidade, camadas e movimento ao rolar.' }
   };
+  const CORE_META = {
+    1: { arch:'institucional em duas colunas', sig:{ hero:'split-foto-moldura', nav:'barra-fixa-links', sections:['servicos','sobre','galeria','avaliacoes','contato'], photos:'grade-3', type:'serif-display+sans', motion:'fade-secao', art:'corporativo-claro', commerce:'botao-whatsapp' } },
+    2: { arch:'escuro com foto de fundo', sig:{ hero:'foto-tela-cheia-escura', nav:'barra-transparente', sections:['faixa','servicos','galeria','avaliacoes','contato'], photos:'carrossel-horizontal', type:'grotesca-caixa-alta', motion:'faixa-marquee', art:'cinema-escuro', commerce:'botao-whatsapp' } },
+    3: { arch:'centralizado com perguntas', sig:{ hero:'centro-mosaico-3', nav:'barra-centro', sections:['mosaico','servicos','sobre','faq','contato','cta'], photos:'mosaico', type:'sans-arredondada', motion:'fade-secao', art:'leve-acolhedor', commerce:'faq+cta' } },
+    4: { arch:'editorial de luxo', sig:{ hero:'foto-inteira-titulo-italico', nav:'dividido-marca-centro', sections:['sobre','servicos-romanos','galeria-assimetrica','citacao','visita'], photos:'editorial-assimetrico', type:'serif-italica+sans', motion:'kenburns+clip', art:'luxo-marfim', commerce:'link-discreto' } },
+    5: { arch:'grade suíça', sig:{ hero:'tipografia-gigante+meta', nav:'minima-texto', sections:['sobre','servicos-lista','galeria-2col','avaliacoes','contato'], photos:'duas-colunas', type:'grotesca-unica', motion:'fade', art:'minimalista-branco', commerce:'link-grande' } },
+    6: { arch:'camadas com vidro', sig:{ hero:'camadas-parallax-vidro', nav:'pilula-flutuante', sections:['sobre','servicos-spot','galeria-snap','avaliacoes','contato'], photos:'flutuantes+snap', type:'syne+sans', motion:'parallax-mouse', art:'escuro-vidro', commerce:'botao-whatsapp' } }
+  };
   // TemplateRanker: afinidade de cada família por segmento (ordem = melhor primeiro)
   const AFFINITY = { beauty:[4,6,5,2,3,1], barber:[2,6,4,5,3,1], food:[2,4,6,3,5,1], auto:[2,1,3,6,5,4], legal:[1,5,4,3,2,6], health:[5,1,3,4,6,2], fitness:[2,6,3,5,1,4], pet:[3,6,5,1,4,2], realestate:[4,1,6,5,2,3], lodging:[4,6,2,5,1,3], edu:[1,3,5,6,2,4], build:[1,3,2,5,6,4], retail:[4,6,5,3,2,1], default:[1,3,5,4,2,6] };
   function rank(lead){
     const g = lead.group || groupOf(lead), order = AFFINITY[g] || AFFINITY.default;
     const ph = (lead.imgs && lead.imgs.real) || ((lead.details||{}).photos||[]).length + ((lead.brand||{}).igPhotos||[]).length + (lead.extraPhotos||[]).length;
     const vid = !!((lead.brand||{}).video || ((lead.brand||{}).igReels||[]).length);
+    const ids = applicable(lead);
+    if (ids.some(n => n > 6)) return ids.map(n => ({ n, score: LAYOUTS[n].affinity || 8, ...FAMILIES[n] })).sort((a, b) => b.score - a.score);
     return [1,2,3,4,5,6].map(n => {
       let sc = 10 - order.indexOf(n) * 0.9;                         // afinidade com o segmento
       if ([2,4,6].includes(n) && ph < 3) sc -= 1.5;                   // modelos de imagem pedem fotos reais
@@ -366,6 +378,28 @@ ${d.reviews.length?`<section><div class="w ctr"><span class="kick">Avaliações 
       return { n, score: Math.max(1, Math.min(10, +sc.toFixed(1))), ...FAMILIES[n] };
     }).sort((a, b) => b.score - a.score);
   }
+  /* ---------- TemplateRegistry modular ----------
+     Cada layout registrado traz: id, key, name, blurb, arch (arquitetura), segments, type, palette, motion,
+     slots (fotos por seção, lidas pelo images.js), strategy, responsive, perf, license, sig (assinatura para o
+     Template Diversity Engine) e render(lead). Layouts por segmento não substituem os gerais em outros segmentos. */
+  const LAYOUTS = {};
+  [1,2,3,4,5,6].forEach(n => { LAYOUTS[n] = Object.assign({ id:n, segments:['*'], render: lead => ({1:t1,2:t2,3:t3,4:t4,5:t5,6:t6})[n](lead) }, FAMILIES[n], CORE_META[n]); });
+  function register(def){ if (!def || !def.id || LAYOUTS[def.id]) throw new Error('layout inválido ou repetido: ' + (def && def.id)); LAYOUTS[def.id] = def; FAMILIES[def.id] = { key:def.key, name:def.name, blurb:def.blurb }; }
+  const segOf = lead => lead.segment || (lead.imgs && lead.imgs.seg) || (/pizz/i.test([lead.category, lead.name, ...(lead.types||[])].join(' ')) ? 'pizzaria' : '');
+  function applicable(lead){
+    const seg = segOf(lead), own = Object.values(LAYOUTS).filter(L => (L.segments||[]).includes(seg)).map(L => L.id);
+    return own.length >= 6 ? own : [1,2,3,4,5,6];
+  }
+  // Template Diversity Engine: compara as assinaturas (estrutura, 1ª dobra, navegação, seções, fotos, tipografia, movimento, comercial)
+  function similarity(a, b){
+    const A = LAYOUTS[a].sig || {}, B = LAYOUTS[b].sig || {}; let same = 0, tot = 0;
+    for (const k of ['hero','nav','photos','type','motion','art','commerce']) { tot++; if (A[k] && A[k] === B[k]) same++; }
+    const sa = new Set(A.sections || []), sb = new Set(B.sections || []), inter = [...sa].filter(x => sb.has(x)).length, uni = new Set([...sa, ...sb]).size || 1;
+    const ord = (A.sections||[]).join('>') === (B.sections||[]).join('>') ? 1 : 0;
+    return +(((same / tot) * 0.6) + (inter / uni) * 0.25 + ord * 0.15).toFixed(2);
+  }
+  const diversity = ids => { const out = []; for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) out.push({ a: ids[i], b: ids[j], sim: similarity(ids[i], ids[j]) }); return out.sort((x, y) => y.sim - x.sim); };
+  const stats = () => { const ids = Object.keys(LAYOUTS); const segs = new Set(Object.values(LAYOUTS).flatMap(L => L.segments)); return { layouts: ids.length, general: ids.filter(i => LAYOUTS[i].segments.includes('*')).length, bySegment: [...segs].filter(x => x !== '*').map(sg => ({ seg: sg, n: ids.filter(i => LAYOUTS[i].segments.includes(sg)).length })) }; };
   // Modelos escolhidos para o cliente; propostas antigas continuam com 1, 2 e 3
   const modelsOf = lead => { const m = (lead.models || []).map(Number).filter(n => FAMILIES[n]); return m.length ? [...new Set(m)] : [1,2,3]; };
 
@@ -409,7 +443,7 @@ footer .w>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px
 <div class="cap"><div class="w" data-r><div class="lab">${esc(d.category||'')}${d.category?' · ':''}${esc(d.city)}</div><h1>${esc(d.name)}</h1><p>${esc(d.hero)}.</p><a class="line" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a></div></div></header>
 <section id="sobre"><div class="w split"><div data-r><div class="lab">Sobre</div><h2>${esc(d.hero)}</h2><p class="drop">${esc(d.about)}</p>${chips(d)}${ratingBadge(d)}</div>${p[1]?`<div class="tall" data-r><div class="reveal" data-r>${img(p[1], d.name)}</div><span class="lab">${esc(d.city)}</span></div>`:''}</div></section>
 ${d.services.length?`<section id="servicos" style="padding-top:0"><div class="w"><div class="lab" data-r>Serviços</div><ul class="svc">${d.services.map(([t],i)=>`<li data-r><b>${roman[i]}</b><h3>${esc(t)}</h3></li>`).join('')}</ul></div></section>`:''}
-${p.length>3?`<section style="padding-top:0"><div class="w"><div class="lab" data-r>Imagens</div><div class="ed">${p.slice(2,5).map(s=>`<div class="reveal" data-r>${img(s, d.name)}</div>`).join('')}</div></div></section>`:''}
+${p.length>3?`<section style="padding-top:0"><div class="w"><div class="ed">${p.slice(2,5).map(s=>`<div class="reveal" data-r>${img(s, d.name)}</div>`).join('')}</div></div></section>`:''}
 ${d.video||d.igReel?`<section style="padding-top:0"><div class="w">${videoBox(d)}</div></section>`:''}
 ${rv?`<section class="quote"><div class="w" data-r><div class="st">${stars(rv.rating)}</div><blockquote>“${esc(rv.text)}”</blockquote><div class="lab">${esc(rv.author||'Cliente')} · avaliação no Google</div></div></section>`:''}
 <section id="visite"><div class="w visit"><div data-r><div class="lab">Visite</div><h2>${esc(d.address ? d.city : 'Contato')}</h2>${hoursList(d)}<p style="color:var(--mut)">${esc(d.address)}${d.phone?`<br>${esc(d.phone)}`:''}</p>${socialRow(d)}<p style="margin-top:30px"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a></p></div><div data-r><iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></section>
@@ -447,7 +481,7 @@ footer{border-top:1px solid var(--ink);padding:26px 0 110px;font-size:14px}foote
 <div class="w">
 <div class="row" data-r><small>${num()} — Sobre</small><div><p>${esc(d.about)}</p>${chips(d)}</div></div>
 ${d.services.length?`<div class="row" data-r id="servicos"><small>${num()} — Serviços</small><ul class="list">${d.services.map(([t],i)=>`<li>${esc(t)}<span>${String(i+1).padStart(2,'0')}</span></li>`).join('')}</ul></div>`:''}
-${p.length>2?`<div class="row" data-r><small>${num()} — Imagens</small><div class="g2">${p.slice(1,5).map(s=>`<div>${img(s, d.name)}</div>`).join('')}</div></div>`:''}
+${p.length>2?`<div class="row" data-r><small>${num()}</small><div class="g2">${p.slice(1,5).map(s=>`<div>${img(s, d.name)}</div>`).join('')}</div></div>`:''}
 ${d.video||d.igReel?`<div class="row" data-r><small>${num()} — Vídeo</small><div>${videoBox(d)}</div></div>`:''}
 ${d.reviews.length?`<div class="row" data-r><small>${num()} — Avaliações do Google</small><div>${d.reviews.map(r=>`<figure class="rv"><div class="st">${stars(r.rating)}</div><blockquote>“${esc(r.text)}”</blockquote><figcaption>${esc(r.author||'Cliente')}</figcaption></figure>`).join('')}</div></div>`:''}
 <div class="row" data-r id="contato"><small>${num()} — Contato</small><div><a class="big" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)} →</a><div style="margin-top:40px">${hoursList(d)}</div><p style="font-size:16px;color:var(--mut);margin-top:20px">${esc(d.address)}${d.phone?` · ${esc(d.phone)}`:''}</p>${socialRow(d)}<iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div>
@@ -492,13 +526,13 @@ footer{padding:40px 0 110px;color:var(--mut);font-size:14px;text-align:center}
 @media(prefers-reduced-motion:reduce){.layer,.fl{transform:none!important}}`;
     const js = `<script>(function(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;var L=[].slice.call(document.querySelectorAll('[data-depth]')),mx=0,my=0,sy=0,tick=false;function draw(){tick=false;L.forEach(function(e){var k=+e.dataset.depth;e.style.transform='translate3d('+(mx*k*18)+'px,'+(my*k*14+sy*k*0.35)+'px,0)'})}function req(){if(!tick){tick=true;requestAnimationFrame(draw)}}addEventListener('scroll',function(){sy=Math.min(scrollY,innerHeight);req()},{passive:true});if(matchMedia('(pointer:fine)').matches)addEventListener('pointermove',function(e){mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5;req()});document.querySelectorAll('.spot>div').forEach(function(c){c.addEventListener('pointermove',function(e){var r=c.getBoundingClientRect();c.style.setProperty('--x',(e.clientX-r.left)+'px');c.style.setProperty('--y',(e.clientY-r.top)+'px')})})})()</script>`;
     return head(d, 'Imersivo Interativo', 'family=Syne:wght@600;700&family=DM+Sans:wght@400;500;700', css) + `<body>${ribbon(d,6)}
-<nav><a class="nm" href="#top">${logoImg(d,28)}<span>${esc(d.name)}</span></a><div class="navl"><a href="#sobre">Sobre</a>${p.length>3?'<a href="#fotos">Fotos</a>':''}<a href="#contato">Contato</a></div><a class="btn sm" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.waLabel)}</a></nav>
+<nav><a class="nm" href="#top">${logoImg(d,28)}<span>${esc(d.name)}</span></a><div class="navl"><a href="#sobre">Sobre</a><a href="#contato">Contato</a></div><a class="btn sm" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.waLabel)}</a></nav>
 <header class="hero"><div class="layer l0" data-depth="-0.6">${p[0]?img(p[0], d.name, '', true):''}</div><div class="glow" data-depth="0.3"></div>
 ${p[1]?`<div class="fl f1" data-depth="1.2">${img(p[1], d.name)}</div>`:''}${p[2]?`<div class="fl f2" data-depth="2">${img(p[2], d.name)}</div>`:''}
 <div class="hc"><div class="w"><div class="card" data-r><div class="tag"><i></i>${esc(d.category||'Atendimento')} · ${esc(d.city)}</div><h1>${esc(d.name)}</h1><p>${esc(d.hero)}.</p><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a></div></div></div></header>
 <section id="sobre"><div class="w about"><div data-r><div class="kick">Sobre</div><h2>${esc(d.hero)}</h2></div><div data-r><p>${esc(d.about)}</p>${chips(d)}${ratingBadge(d)}</div></div></section>
 ${d.services.length?`<section style="padding-top:0"><div class="w"><div class="kick" data-r>Serviços</div><div class="spot">${d.services.map(([t],i)=>`<div data-r><small>${String(i+1).padStart(2,'0')}</small><h3>${esc(t)}</h3></div>`).join('')}</div></div></section>`:''}
-${p.length>3?`<section class="hs" id="fotos" style="padding-top:0"><div class="w"><div class="kick" data-r>Fotos</div></div><div class="track">${p.slice(3,9).map(s=>`<div>${img(s, d.name)}</div>`).join('')}</div></section>`:''}
+${p.length>3?`<section class="hs" id="fotos" style="padding-top:0"><div class="track">${p.slice(3,9).map(s=>`<div>${img(s, d.name)}</div>`).join('')}</div></section>`:''}
 ${d.video||d.igReel?`<section style="padding-top:0"><div class="w">${videoBox(d)}</div></section>`:''}
 ${d.reviews.length?`<section style="padding-top:0"><div class="w"><div class="kick" data-r>Avaliações do Google</div><div class="rvs">${reviewCards(d)}</div></div></section>`:''}
 <section id="contato" style="padding-top:0"><div class="w inf"><div class="panel" data-r><div class="kick">Contato</div><h2>${esc(d.city)}</h2>${hoursList(d)}<p style="color:var(--mut)">${esc(d.address)}${d.phone?`<br>${esc(d.phone)}`:''}</p>${socialRow(d)}<p style="margin-top:22px"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a></p></div><div data-r><iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></section>
@@ -532,7 +566,10 @@ h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:0 0 12px;letter-spacin
 <script>(function(){var slug=${JSON.stringify(lead.slug||'')},nm=${JSON.stringify(names.map(n=>n?n[0]:''))},seller=${JSON.stringify(sellerWa)},co=${JSON.stringify(lead.name)},me=${JSON.stringify(s.myName||'')};document.querySelectorAll('a[data-n]').forEach(function(a){a.addEventListener('click',function(ev){var n=+a.dataset.n,base=location.href.split('?')[0].split('#')[0];if(base.slice(-1)!=='/')base+='/';var link=base+n+'/';if(seller){a.href='https://wa.me/'+seller+'?text='+encodeURIComponent('Olá'+(me?' '+me:'')+'! Vi os modelos de site da '+co+' e escolhi o modelo *'+nm[n-1]+'*: '+link+' Como seguimos?')}else{ev.preventDefault();a.textContent='Escolha registrada ✓'}try{if(slug&&navigator.sendBeacon)navigator.sendBeacon('/api/pick',new Blob([JSON.stringify({slug:slug,n:+a.dataset.n})],{type:'application/json'}))}catch(e){}})});var db=document.getElementById('decBtn');if(db)db.addEventListener('click',function(){try{if(slug&&navigator.sendBeacon)navigator.sendBeacon('/api/decline',new Blob([JSON.stringify({slug:slug})],{type:'application/json'}))}catch(e){}db.hidden=true;document.getElementById('decMsg').hidden=false;var w=${JSON.stringify(declineWa)};if(w)setTimeout(function(){location.href=w},1400)})})();(function(){function f(){document.querySelectorAll('.th').forEach(function(t){var i=t.querySelector('iframe');i.style.transform='scale('+(t.clientWidth/1280)+')'})}f();addEventListener('resize',f)})()</script></body></html>`;
   }
 
-  const render = (lead, n) => ({1:t1,2:t2,3:t3,4:t4,5:t5,6:t6})[n](lead);
-  return { t1, t2, t3, t4, t5, t6, render, chooser, groupOf, GROUPS, esc, FAMILIES, rank, modelsOf, contentIssues };
+  const render = (lead, n) => { const L = LAYOUTS[n]; if (!L) throw new Error('modelo inexistente: ' + n); return L.render(lead); };
+  const has = n => !!LAYOUTS[n];
+  // auxiliares compartilhados com os arquivos de layout (layouts/*.js)
+  const h = { data, head, tail, img, bgUrl, esc, logoImg, chips, socialRow, hoursList, stars, fmtRating, ratingBadge, reviewCards, ribbon, credits, clean };
+  return { t1, t2, t3, t4, t5, t6, render, has, register, applicable, similarity, diversity, stats, LAYOUTS, h, chooser, groupOf, GROUPS, esc, FAMILIES, rank, modelsOf, contentIssues };
 })();
-if (typeof module !== 'undefined') module.exports = TPL;
+if (typeof module !== 'undefined') { module.exports = TPL; require('./layouts/pizzaria.js')(TPL); }

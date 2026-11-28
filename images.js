@@ -12,7 +12,7 @@ const crypto = require('crypto');
 const { BY_ID, COMMON_EX, classify, servicesOf, norm } = require('./segments.js');
 let sharp = null; try { sharp = require('sharp'); } catch (e) {}
 
-const VER = 6;                       // versão do manifesto (mudou a regra → prévias antigas se atualizam sozinhas)
+const VER = 7;                       // versão do manifesto (mudou a regra → prévias antigas se atualizam sozinhas)
 const UA = 'PortalProspectPRO/2.0 (+https://portalcentralia.com.br)';
 const T = ms => AbortSignal.timeout(ms);
 
@@ -237,12 +237,16 @@ async function buildManifest(deps, lead, { budgetMs = 45000 } = {}) {
   };
   const models = {};
   let artN = 0;
-  for (const m of [1, 2, 3, 4, 5, 6]) {
+  // modelos: os do segmento (registro de layouts) + os que já foram enviados ao cliente
+  let TPLr = null; try { TPLr = require('./templates.js'); } catch (e) {}
+  const modelIds = TPLr ? [...new Set([...TPLr.applicable(lead), ...TPLr.modelsOf(lead)])] : [1, 2, 3, 4, 5, 6];
+  const slotsOf = m => (TPLr && TPLr.LAYOUTS[m] && TPLr.LAYOUTS[m].slots) || MODEL_SLOTS[m] || MODEL_SLOTS[1];
+  for (const m of modelIds) {
     const used = new Set(), list = [];
     // Foto real: a capa de cada modelo usa uma foto diferente da empresa, quando houver
     const realOrder = realOk.length ? [...realOk.slice(m - 1), ...realOk.slice(0, m - 1)] : [];
     let svcTurn = 0;
-    MODEL_SLOTS[m].forEach((slot, i) => {
+    slotsOf(m).forEach((slot, i) => {
       let e = null;
       const r = realOrder.find(s => !used.has(s));
       if (r && (slot === 'hero' || slot === 'gallery' || realOk.length > 3)) { used.add(r); const ig = ((lead.brand || {}).igPhotos || []).find(x => x.src === r); e = { src: r, real: 1, ...(ig ? { ig: 1, cap: ig.caption || '' } : {}) }; }

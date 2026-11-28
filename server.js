@@ -393,7 +393,7 @@ async function servePreview(req, res, slug, rest, host) {
     // Prévias antigas ou incompletas ganham o manifesto de imagens na primeira visita (sem mudar mais depois)
     try { lead.imgs = await imagesFor(lead, 12000); delete lead.stockPhotos; await store.prevSetLead(slug, { ...p.lead, imgs: lead.imgs }); } catch (e) { console.error('manifesto', slug, e.message); }
   }
-  const n = (rest.match(/^\/?([1-6])\/?$/) || [])[1];
+  const n0 = (rest.match(/^\/?(\d{1,3})\/?$/) || [])[1], n = n0 && TPL.has(+n0) ? n0 : undefined;
   let html;
   if (n) html = TPL.render(lead, +n);
   else if (!rest || rest === '/') { html = TPL.chooser(lead, p.seller || {}); if (!/[?&]preview=1/.test(req.url) && !/bot|crawl|spider|preview|facebookexternalhit|whatsapp/i.test(req.headers['user-agent'] || '')) store.prevView(slug).catch(() => {}); }
@@ -415,13 +415,15 @@ const DEMO = [
   ['demo-odonto', 'Sorriso Pleno Odontologia (demonstração)', 'Dentista', ['dentist'], ['Ortodontia', 'Implantes', 'Clareamento', 'Limpeza']],
   ['demo-imobiliaria', 'Casa Nova Imóveis (demonstração)', 'Imobiliária', ['real_estate_agency'], ['Venda de imóveis', 'Locação', 'Avaliação de imóveis']],
   ['demo-academia', 'Força Total Academia (demonstração)', 'Academia', ['gym'], ['Musculação', 'Treino funcional', 'Personal trainer']],
+  ['demo-pizzaria', 'Forno da Vila Pizzaria (demonstração)', 'Pizzaria', ['pizza_restaurant', 'restaurant'], ['Pizzas salgadas', 'Pizzas doces', 'Calzones', 'Bebidas']],
   ['demo-desconhecido', 'Grupo Horizonte Serviços (demonstração)', 'Empresa', ['establishment'], []]
 ];
 async function seedDemo() {
   for (const [slug, name, category, types, services] of DEMO) {
     if (await store.prevGet(slug)) continue;
-    const lead = { models: [1, 2, 3, 4, 5, 6], name, category, types, city: 'Campinas', address: 'Rua Exemplo, 100 · Campinas, SP', phone: '(19) 99999-0000', wa: '5519999990000', rating: 4.8, reviewsCount: 87, slug,
-      brand: services.length ? { services } : {}, details: { hours: ['Segunda a sexta: 08:00–18:00', 'Sábado: 08:00–12:00'], highlights: ['Atendimento com hora marcada', 'Estacionamento'] } };
+    const demoMenu = slug === 'demo-pizzaria' ? [{ cat: 'Pizzas salgadas', items: [{ n: 'Margherita', d: 'Molho de tomate, muçarela e manjericão', p: 52 }, { n: 'Calabresa', d: 'Calabresa fatiada e cebola', p: 54 }, { n: 'Quatro queijos', d: 'Muçarela, provolone, parmesão e gorgonzola', p: 62 }, { n: 'Portuguesa', d: 'Presunto, ovo, cebola e azeitona', p: 58 }] }, { cat: 'Pizzas doces', items: [{ n: 'Chocolate com morango', p: 56 }, { n: 'Banana com canela', p: 48 }] }, { cat: 'Calzones', items: [{ n: 'Calzone de frango com catupiry', p: 49 }] }, { cat: 'Bebidas', items: [{ n: 'Refrigerante 2 L', p: 14 }, { n: 'Suco natural 500 ml', p: 12 }] }] : null;
+    const lead = { models: slug === 'demo-pizzaria' ? [7, 8, 9, 10, 11, 12] : [1, 2, 3, 4, 5, 6], name, category, types, city: 'Campinas', address: 'Rua Exemplo, 100 · Campinas, SP', phone: '(19) 99999-0000', wa: '5519999990000', rating: 4.8, reviewsCount: 87, slug,
+      brand: services.length ? { services, ...(demoMenu ? { menu: demoMenu } : {}) } : {}, details: { hours: ['Segunda a sexta: 08:00–18:00', 'Sábado: 08:00–12:00'], highlights: ['Atendimento com hora marcada', 'Estacionamento'] } };
     await store.prevSet(slug, lead, { myName: 'Equipe Central IA', myWa: '5519999990000' });
   }
   for (const [slug] of DEMO) {
@@ -433,8 +435,8 @@ async function homologPage() {
   const rows = [];
   for (const [slug, name] of DEMO) {
     const p = await store.prevGet(slug), im = p?.lead?.imgs;
-    const cnt = im ? [1, 2, 3, 4, 5, 6].map(m => ((im.m || {})[m] || []).filter(e => e.ill).length).join('/') : '…';
-    rows.push(`<tr><td><b>${name.replace(/ \(demonstração\)/, '')}</b><br><small>${im ? im.segName + (im.partial ? ' · montando…' : '') : 'montando imagens…'}</small></td><td>${[1, 2, 3, 4, 5, 6].map(n => `<a href="/p/${slug}/${n}/" target="_blank">${TPL.FAMILIES[n].name}</a>`).join('<br>')}</td><td><a href="/p/${slug}/" target="_blank">Escolha</a></td><td>${cnt}</td></tr>`);
+    const cnt = im ? (p && p.lead ? TPL.modelsOf(p.lead) : []).map(m => ((im.m || {})[m] || []).filter(e => e.ill).length).join('/') : '…';
+    rows.push(`<tr><td><b>${name.replace(/ \(demonstração\)/, '')}</b><br><small>${im ? im.segName + (im.partial ? ' · montando…' : '') : 'montando imagens…'}</small></td><td>${(p && p.lead ? TPL.modelsOf(p.lead) : [1, 2, 3, 4, 5, 6]).map(n => `<a href="/p/${slug}/${n}/" target="_blank">${TPL.FAMILIES[n].name}</a>`).join('<br>')}</td><td><a href="/p/${slug}/" target="_blank">Escolha</a></td><td>${cnt}</td></tr>`);
   }
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Homologação · Smart Image Engine</title><style>body{font:15px/1.5 system-ui;margin:0;padding:24px;background:#f4f6fa;color:#152039}main{max-width:900px;margin:auto}table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}td,th{padding:12px;border-bottom:1px solid #e6e9f0;text-align:left;vertical-align:top}a{color:#4f46e5;font-weight:600;margin-right:10px;white-space:nowrap}small{color:#64748b}</style></head><body><main><h1>Homologação · Smart Image Engine</h1><p>Ambiente de teste, separado do app em produção. Empresas fictícias, uma por segmento. Fontes de imagem ativas: <b>${IMG.activeProviders().join(' → ')}</b>${IMG.hasSharp() ? ' · otimização WebP ativa' : ''}.</p><table><tr><th>Empresa</th><th>Modelos</th><th>Página de escolha</th><th>Fotos ilustrativas por modelo</th></tr>${rows.join('')}</table><p><small>Recarregue esta página para ver o andamento: na primeira vez cada segmento busca e prepara as fotos (cerca de 1 minuto por segmento).</small></p></main></body></html>`;
 }
@@ -503,6 +505,8 @@ http.createServer(async (req, res) => {
       if (!v) { const f = await safeFetch(src, { accept: 'image/*', max: 6e6 }); if (!/^image\//.test(f.type)) return json(res, 415, { error: 'Não é imagem' }); v = { type: f.type, buf: f.buf }; photoCache.set(k, v); if (photoCache.size > 160) photoCache.delete(photoCache.keys().next().value); }
       return send(res, 200, v.buf, v.type, { 'Cache-Control': 'public, max-age=604800' });
     }
+    const eng = p.match(/^\/engine\/(templates\.js|layouts\/[a-z-]+\.js)$/);
+    if (eng) { const f = path.join(__dirname, eng[1]); return fs.existsSync(f) ? send(res, 200, fs.readFileSync(f), 'application/javascript; charset=utf-8', { 'Cache-Control': 'no-cache' }) : send(res, 404, 'x', 'text/plain'); }
     if (p === '/privacidade') return send(res, 200, PRIVACY(), 'text/html; charset=utf-8');
     if (p === '/exclusao-de-dados') return send(res, 200, DELETION(u.searchParams.get('codigo') || ''), 'text/html; charset=utf-8');
     if (p === '/api/meta/callback') {
@@ -530,7 +534,7 @@ http.createServer(async (req, res) => {
     }
     if (p === '/api/pick' && req.method === 'POST') {
       const b = await readBody(req, 2e3);
-      if (slugOk(String(b.slug || '')) && [1, 2, 3, 4, 5, 6].includes(+b.n)) await store.prevPick(b.slug, +b.n);
+      if (slugOk(String(b.slug || '')) && TPL.has(+b.n)) await store.prevPick(b.slug, +b.n);
       return json(res, 200, { ok: true });
     }
 
