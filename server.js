@@ -445,6 +445,8 @@ http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
   try {
+    // Motor compartilhado entre painel e servidor, sem depender de CDN.
+    if (p === '/assets/prospect-templates.js' && req.method === 'GET') return send(res, 200, fs.readFileSync(path.join(__dirname, 'templates.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
     // Arquivos de imagem valem em qualquer endereço (painel, /p/ e subdomínio da prévia)
     const mm = p.match(/^\/m\/([a-f0-9]{24})\.(jpg|png|webp)$/);
     if (mm) { const m = await store.mediaGet(mm[1]); if (!m) return send(res, 404, 'not found', 'text/plain'); return send(res, 200, m.buf, m.type, { 'Cache-Control': 'public, max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*' }); }
