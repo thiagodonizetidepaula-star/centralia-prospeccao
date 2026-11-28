@@ -12,7 +12,7 @@ const crypto = require('crypto');
 const { BY_ID, COMMON_EX, classify, servicesOf, norm } = require('./segments.js');
 let sharp = null; try { sharp = require('sharp'); } catch (e) {}
 
-const VER = 4;                       // versão do manifesto (mudou a regra → prévias antigas se atualizam sozinhas)
+const VER = 5;                       // versão do manifesto (mudou a regra → prévias antigas se atualizam sozinhas)
 const UA = 'PortalProspectPRO/2.0 (+https://portalcentralia.com.br)';
 const T = ms => AbortSignal.timeout(ms);
 
@@ -88,7 +88,9 @@ function rank(cands, q, seg, slot) {
     if (c.w && c.h && c.w / c.h < 1.05) return null;                                  // nada vertical
     if (c.w && c.h && c.w / c.h > 2.4) return null;                                   // nem panorâmica extrema
     let s = 0;
-    for (const w of qw) if (txt.includes(' ' + w)) s += 3;
+    const hit = qw.filter(w => txt.includes(' ' + w)).length;
+    if (txt.trim() && hit < Math.min(2, qw.length)) return null;                  // todas as ideias da busca precisam aparecer (evita "suspension bridge")
+    s += hit * 3;
     for (const w of segw) if (txt.includes(' ' + w)) s += 1;
     if (!txt.trim()) s += 1;                                                          // sem metadados: neutro (Pexels já é por busca)
     if (c.w >= 2000) s += 1;
