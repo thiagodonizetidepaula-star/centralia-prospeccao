@@ -370,6 +370,36 @@ input:focus,select:focus,textarea:focus{border-color:#83a8ef;box-shadow:0 0 0 3p
 @media(max-width:600px){main .kpi{min-height:146px;padding:13px 12px}main .kpi b{font-size:29px}main .kpi .kpi-icon{width:29px;height:29px}.fun div{grid-template-columns:92px minmax(0,1fr) 30px}}
 @media(prefers-reduced-motion:reduce){main .kpi,main .card,main .it,main .mc{--glass-flare:0!important}}
 
+
+/* Executive polish and explicit lead management. */
+.lead-toolbar[hidden]{display:none!important}
+.lead-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0 0}.lead-toolbar .hint{margin:0;flex:1 1 150px}
+.lead-actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.lead-delete{display:inline-flex;align-items:center;gap:4px;min-height:35px;padding:5px 8px;color:#a52b3d;border:1px solid #f0d6da;background:#fff7f8;border-radius:8px;font-size:12px;font-weight:650;cursor:pointer;transition:background .18s,color .18s,border-color .18s}
+.lead-delete:hover{background:#ffebee;border-color:#e9a9b2;color:#8e1830}
+.sheet-delete{flex:none}.batch .batch-delete{color:#fff!important;background:#a52b3d!important;border-color:#d56877!important}
+.delete-dialog{width:min(440px,calc(100% - 32px));padding:25px;border:1px solid #dde6f0;border-radius:20px;background:#fff;color:#14243b;box-shadow:0 26px 75px #10213c44;animation:pp-modal-in .23s ease-out}
+.delete-dialog::backdrop{background:#0c1c36a0;backdrop-filter:blur(3px)}
+.delete-dialog h2{margin:12px 0 8px;font-size:21px}.delete-dialog p{margin:0 0 22px;font-size:14px;color:#53657d}
+.delete-emblem{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#fff0f2;color:#a52b3d}.delete-emblem svg{width:23px;height:23px}
+.delete-dialog-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.btn.delete-confirm{background:#b62e43;color:#fff;border-color:#b62e43}.btn.delete-confirm:hover{background:#982439}
+@keyframes pp-modal-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+main .kpi{border-radius:18px}
+main .kpi:not(:first-child),main .card,main .it,main .mc{background:radial-gradient(ellipse at var(--glass-x,18%) var(--glass-y,0%),rgb(126 167 240 / var(--glass-flare,0)),transparent 58%),linear-gradient(155deg,#fff 0%,#fbfdff 76%,#f0f5fc 100%);box-shadow:0 3px 5px #14243b05,0 12px 26px -16px #1f426c32,inset 0 1px 0 #fff}
+main .kpi:first-child{background:radial-gradient(ellipse at 105% -10%,#a7c4ff80,transparent 56%),linear-gradient(145deg,#214a8b,#2563eb 66%,#1a44a0)}
+main .kpi:first-child::before{opacity:1;left:0;right:0;top:0;background:linear-gradient(90deg,transparent,#dceaffb0,transparent)}
+main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
+@media(hover:hover) and (pointer:fine){
+ main .kpi:hover,main .it:hover,main .mc:hover{--glass-flare:.18;box-shadow:0 0 0 1px #a7c5f63d,0 16px 32px -15px #3268b85c,0 0 18px #b5ceff55,inset 0 1px 0 #fff}
+ main .kpi:hover .kpi-icon{transform:translateY(-2px)}
+ .lead-delete:hover{transform:none}
+}
+@keyframes pp-bar-reveal{from{transform:scaleX(0);opacity:.6}to{transform:scaleX(1);opacity:1}}
+.view.on .bars i::after,.view.on .fun i{transform-origin:left;animation:pp-bar-reveal .65s cubic-bezier(.22,.72,.25,1) backwards}
+@media(max-width:600px){.lead-actions{gap:5px}.lead-delete{padding:5px 6px}.lead-delete svg{width:15px;height:15px}.batch{flex-wrap:wrap;justify-content:flex-end;gap:6px}.batch .btn{min-height:34px;padding:0 9px;font-size:12px}.batch #bCount{flex:1 1 100%}.batch .sp{display:none}.sheet-delete{padding:0 9px}}
+@media(prefers-reduced-motion:reduce){.delete-dialog,.view.on .bars i::after,.view.on .fun i{animation:none!important}.lead-delete,.kpi-icon{transition:none!important;transform:none!important}}
+
 </style>
 </head>
 <body>
@@ -434,7 +464,7 @@ input:focus,select:focus,textarea:focus{border-color:#83a8ef;box-shadow:0 0 0 3p
     <div class="hd"><div><h1>Oportunidades</h1><p class="sub">Toque em uma empresa para testar o site, gerar os 3 modelos, publicar e enviar no WhatsApp.</p></div><button class="btn" data-act="add-manual">+ Adicionar manualmente</button></div>
     <div class="row" style="margin-bottom:12px"><input id="lq" placeholder="Buscar por nome, cidade ou segmento" style="flex:1 1 240px"><select id="lsort" style="width:auto;flex:0 0 auto"><option value="score">Mais quentes</option><option value="new">Mais recentes</option><option value="name">Nome</option></select></div>
     <div class="chips" id="lchips"></div>
-    <div class="list" id="leadList"></div>
+    <div class="lead-toolbar" id="leadToolbar" hidden><span id="leadVisibleCount" class="hint"></span><button class="btn sm" data-act="lead-all">Selecionar visíveis</button><button class="btn sm d" data-act="batch-delete" id="leadDeleteSelected" disabled><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg> Excluir selecionados</button></div><div class="list" id="leadList"></div>
   </section>
 
   <!-- CRIAR SITES -->
@@ -482,7 +512,8 @@ input:focus,select:focus,textarea:focus{border-color:#83a8ef;box-shadow:0 0 0 3p
   </section>
 </main>
 
-<div class="batch" id="batch"><b id="bCount"></b><span class="sp"></span><button class="btn sm" data-act="batch-clear">Limpar</button><button class="btn sm p" data-act="batch-pub">Gerar e publicar</button></div>
+<dialog id="deleteDialog" aria-labelledby="deleteTitle" aria-describedby="deleteDesc" class="delete-dialog"><form method="dialog"><div class="delete-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg></div><h2 id="deleteTitle">Excluir lead?</h2><p id="deleteDesc">Esta ação remove os leads selecionados do CRM e atualiza os indicadores. Os links de prévias já publicados continuarão disponíveis. A exclusão do CRM não poderá ser desfeita.</p><div class="delete-dialog-actions"><button class="btn" value="cancel" autofocus>Cancelar</button><button class="btn delete-confirm" value="delete"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg> Excluir</button></div></form></dialog>
+<div class="batch" id="batch"><b id="bCount"></b><span class="sp"></span><button class="btn sm" data-act="batch-clear">Limpar seleção</button><button class="btn sm batch-delete" data-act="batch-delete"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg> Excluir</button><button class="btn sm p" data-act="batch-pub">Gerar e publicar</button></div>
 
 <nav class="tabs" id="tabs">
   <button data-tab="painel" class="on"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect class="ni-fill" x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect class="ni-fill" x="13" y="10" width="8" height="11" rx="2"/><path d="M16 17h2"/></svg></span>Início</button>
@@ -997,13 +1028,34 @@ const SEGS = ['dentista','barbearia','salão de beleza','clínica de estética',
 let S = { leads:[], settings:{...DEF} };
 try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); S.leads = o.leads||[]; S.settings = {...DEF, ...(o.settings||{})}; } } catch(e) {}
 const clean = () => ({ leads: S.leads.map(({_draft,_which,...l}) => l), settings: S.settings });
-let syncT = 0, syncing = false;
+let syncT = 0, syncing = false, syncQueue = Promise.resolve(true);
+const DELETE_KEY = KEY + '.pendingDeletes';
+let pendingDeletes = new Set();
+try { const ids = JSON.parse(localStorage.getItem(DELETE_KEY) || '[]'); if (Array.isArray(ids)) pendingDeletes = new Set(ids); } catch(e) {}
+const persistLocal = () => {
+  try { localStorage.setItem(KEY, JSON.stringify(clean())); localStorage.setItem(DELETE_KEY, JSON.stringify([...pendingDeletes])); } catch(e) {}
+};
 const save = () => {
-  try { localStorage.setItem(KEY, JSON.stringify(clean())); } catch(e) {}
+  persistLocal();
   clearTimeout(syncT); syncT = setTimeout(syncUp, 1200);
 };
-async function syncUp(){ if (!TOKEN) return; syncing = true; try { await api('/api/state', { method:'PUT', body: JSON.stringify(clean()) }); $('#dN')?.classList.add('on'); $('#dN2')?.classList.add('on'); } catch(e) { console.warn(e); } finally { syncing = false; } }
-let results = [], selRes = new Set(), selLeads = new Set(), lFilter = 'ativos', openId = null, editing = false;
+function syncUp(){
+  if (HEALTH.auth && !TOKEN) return Promise.resolve(false);
+  clearTimeout(syncT);
+  const run = async () => {
+    syncing = true;
+    const snapshot = clean(), included = new Set(snapshot.leads.map(l => l.id));
+    const deleted = [...pendingDeletes].filter(id => !included.has(id));
+    try {
+      await api('/api/state', { method:'PUT', body: JSON.stringify(snapshot) });
+      for (const id of deleted) pendingDeletes.delete(id);
+      persistLocal();
+      $('#dN')?.classList.add('on'); $('#dN2')?.classList.add('on'); return true;
+    } catch(e) { console.warn(e); return false; } finally { syncing = false; }
+  };
+  syncQueue = syncQueue.then(run, run); return syncQueue;
+}
+let results = [], selRes = new Set(), selLeads = new Set(), lFilter = 'ativos', openId = null, editing = false, visibleLeadIds = [], deletingLeads = false, stateReady = false;
 let TOKEN = ''; try { TOKEN = localStorage.getItem('centralia.token') || ''; } catch(e) {}
 let HEALTH = {}, PSTATS = {};
 
@@ -1202,10 +1254,46 @@ function renderLeads(){
   $('#lchips').innerHTML = [['ativos','Ativos', S.leads.filter(l => l.status !== 'perdido').length], ['todos','Todos', S.leads.length], ...STATUS.map(([k,n]) => [k,n,counts[k]])].map(([k,n,c]) => `<button data-chip="${k}" class="${lFilter===k?'on':''}">${n} ${c}</button>`).join('');
   let L = S.leads.filter(l => (lFilter==='todos' || (lFilter==='ativos' ? l.status!=='perdido' : l.status===lFilter)) && (!q || (l.name+' '+l.city+' '+l.category).toLowerCase().includes(q)));
   L.sort(sort==='name' ? (a,b) => a.name.localeCompare(b.name) : sort==='new' ? (a,b) => b.created - a.created : (a,b) => b.score - a.score);
-  $('#leadList').innerHTML = L.length ? L.map(l => `<div class="it" data-lead="${esc(l.id)}"><input type="checkbox" ${selLeads.has(l.id)?'checked':''} aria-label="Selecionar"><div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(STL[l.status])}${l.city?' · '+esc(l.city):''}${l.sentAt?' · enviado '+fmtDate(l.sentAt):''}</div><div class="tags">${tagsHtml(l)}${l.publishedAt?'<span class="tg a">Prévia no ar</span>':''}</div></div>${scoreHtml(l)}</div>`).join('')
+  const valid = new Set(S.leads.map(l => l.id)); for (const id of selLeads) if (!valid.has(id)) selLeads.delete(id);
+  visibleLeadIds = L.map(l => l.id);
+  $('#leadToolbar').hidden = !L.length && !selLeads.size;
+  $('#leadVisibleCount').textContent = L.length + ' visível(is) · ' + selLeads.size + ' selecionado(s)';
+  $('#leadDeleteSelected').disabled = !selLeads.size || deletingLeads;
+  $('#leadList').innerHTML = L.length ? L.map(l => `<div class="it" data-lead="${esc(l.id)}"><input type="checkbox" ${selLeads.has(l.id)?'checked':''} aria-label="Selecionar"><div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(STL[l.status])}${l.city?' · '+esc(l.city):''}${l.sentAt?' · enviado '+fmtDate(l.sentAt):''}</div><div class="tags">${tagsHtml(l)}${l.publishedAt?'<span class="tg a">Prévia no ar</span>':''}</div></div><div class="lead-actions">${scoreHtml(l)}<button type="button" class="lead-delete" data-act="lead-delete" aria-label="Excluir lead" title="Excluir lead"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg><span>Excluir</span></button></div></div>`).join('')
     : `<div class="empty"><b>${S.leads.length ? 'Nada com esse filtro' : 'Nenhum lead ainda'}</b>${S.leads.length ? 'Troque o filtro ou a busca.' : 'Use a aba Buscar para encontrar empresas e salvar aqui.'}</div>`;
   const nv = counts.novo||0; ['#nLeads','#nLeads2'].forEach(i => { const n = $(i); n.hidden = !nv; n.textContent = nv; });
   $('#batch').classList.toggle('on', selLeads.size > 0); $('#bCount').textContent = `${selLeads.size} selecionado${selLeads.size>1?'s':''}`;
+}
+
+async function confirmLeadDeletion(leads){
+  const dialog = $('#deleteDialog');
+  const message = leads.length === 1 ? 'Excluir ' + leads[0].name + ' do seu CRM?' : 'Excluir ' + leads.length + ' leads do seu CRM?';
+  if (!dialog || typeof dialog.showModal !== 'function') return confirm(message + ' As prévias publicadas continuarão no ar.');
+  if (dialog.open) return false;
+  $('#deleteTitle').textContent = message;
+  dialog.returnValue = 'cancel';
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'delete'), {once:true});
+    dialog.showModal();
+  });
+}
+async function deleteLeads(ids){
+  if (deletingLeads) return;
+  if (!stateReady) { toast('Aguarde a sincronização inicial para excluir leads.',true); return; }
+  const wanted = new Set(ids);
+  const leads = S.leads.filter(l => wanted.has(l.id));
+  if (!leads.length) { toast('Selecione pelo menos um lead.'); return; }
+  deletingLeads = true;
+  try {
+    if (!await confirmLeadDeletion(leads)) return;
+    const removed = new Set(leads.map(l => l.id));
+    for (const id of removed) { pendingDeletes.add(id); selLeads.delete(id); selRes.delete(id); }
+    if (removed.has(openId)) closeSheet();
+    S.leads = S.leads.filter(l => !removed.has(l.id));
+    persistLocal(); render();
+    const ok = await syncUp();
+    toast(ok ? (leads.length === 1 ? 'Lead excluído e salvo.' : leads.length + ' leads excluídos e salvos.') : 'Excluído neste aparelho. Sincronização pendente; reconecte e tente novamente.', !ok);
+  } finally { deletingLeads = false; renderLeads(); }
 }
 
 function dueFollowups(){
@@ -1272,7 +1360,7 @@ function renderSheet(){
   const w = l._which || which;
   const msg = l._draft ?? buildMsg(l, w);
   $('#sheetPn').innerHTML = `
-  <div class="sh"><h2>${esc(l.name)}</h2>${scoreHtml(l)}<button class="x" data-act="close" aria-label="Fechar">×</button></div>
+  <div class="sh"><h2>${esc(l.name)}</h2>${scoreHtml(l)}<button class="btn sm d sheet-delete" data-act="del"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg> Excluir</button><button class="x" data-act="close" aria-label="Fechar">×</button></div>
   <div class="tags" style="margin-top:0">${tagsHtml(l)}</div>
   <div class="card blk"><div class="kv">
     <span>Segmento</span><b>${esc(l.category||'—')}</b>
@@ -1424,7 +1512,7 @@ document.addEventListener('click', async e => {
     case 'res-save': {
       const add = results.filter(r => selRes.has(r.id) && !S.leads.some(x => x.id === r.id));
       if (!add.length) { toast('Selecione ao menos uma empresa.'); break; }
-      S.leads.push(...add.map(r => ({...r, created: Date.now()}))); save(); selRes.clear(); renderResults(); renderLeads();
+      add.forEach(r => pendingDeletes.delete(r.id)); S.leads.push(...add.map(r => ({...r, created: Date.now()}))); save(); selRes.clear(); renderResults(); renderLeads();
       toast(`${add.length} leads salvos no funil.`); break;
     }
     case 'close': closeSheet(); break;
@@ -1438,7 +1526,10 @@ document.addEventListener('click', async e => {
     case 'zip': await busy(async () => { try { await ensureDetails(l); } catch(_) {} const f = filesFor(l); save(); download(`${l.slug}.zip`, zip(Object.fromEntries(Object.entries(f).map(([k,v]) => [l.slug+'/'+k, v])))); }); break;
     case 'copy-link': copy(previewUrl(l)); break;
     case 'copy-msg': copy($('#msgBox').value); markSent(l); break;
-    case 'del': if (confirm(`Excluir ${l.name}?`)) { S.leads = S.leads.filter(x => x !== l); selLeads.delete(l.id); save(); closeSheet(); render(); } break;
+    case 'del': if (l) await deleteLeads([l.id]); break;
+    case 'lead-delete': if (lead) await deleteLeads([lead.dataset.lead]); break;
+    case 'lead-all': visibleLeadIds.forEach(id => selLeads.add(id)); renderLeads(); break;
+    case 'batch-delete': await deleteLeads([...selLeads]); break;
     case 'batch-clear': selLeads.clear(); renderLeads(); break;
     case 'batch-pub': {
       const L = S.leads.filter(x => selLeads.has(x.id)); const b = t.closest('button');
@@ -1476,7 +1567,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'mStyle') renderModels();
   if (e.target.id === 'impFile') {
     const f = e.target.files[0]; if (!f) return;
-    f.text().then(t => { const o = JSON.parse(t); const ids = new Set(S.leads.map(l => l.id)); const add = (o.leads||[]).filter(l => !ids.has(l.id)); S.leads.push(...add); if (o.settings) S.settings = {...S.settings, ...Object.fromEntries(Object.entries(o.settings).filter(([k,v]) => v !== '' && !['nfToken','gKey'].includes(k)))}; save(); fillSettings(); render(); toast(`${add.length} leads importados.`); }).catch(() => toast('Arquivo de backup inválido.', true));
+    f.text().then(t => { const o = JSON.parse(t); const ids = new Set(S.leads.map(l => l.id)); const add = (o.leads||[]).filter(l => !ids.has(l.id)); add.forEach(r => pendingDeletes.delete(r.id)); S.leads.push(...add); if (o.settings) S.settings = {...S.settings, ...Object.fromEntries(Object.entries(o.settings).filter(([k,v]) => v !== '' && !['nfToken','gKey'].includes(k)))}; save(); fillSettings(); render(); toast(`${add.length} leads importados.`); }).catch(() => toast('Arquivo de backup inválido.', true));
     e.target.value = '';
   }
 });
@@ -1522,14 +1613,17 @@ async function boot(){
   if (HEALTH.auth && !TOKEN) return showLogin();
   try {
     const st = await api('/api/state');
-    if (st && Array.isArray(st.leads) && (st.leads.length || !S.leads.length)) { S.leads = st.leads; S.settings = { ...DEF, ...S.settings, ...(st.settings||{}) }; }
-    else if (S.leads.length) syncUp();
+    if (st && Array.isArray(st.leads)) { S.leads = st.leads.filter(l => !pendingDeletes.has(l.id)); S.settings = { ...DEF, ...S.settings, ...(st.settings||{}) }; persistLocal(); }
+    else if (S.leads.length) { S.leads = S.leads.filter(l => !pendingDeletes.has(l.id)); persistLocal(); }
+    stateReady = true;
+    if (pendingDeletes.size || (!Array.isArray(st?.leads) && S.leads.length)) syncUp();
   } catch(e) { if (/senha/i.test(e.message)) return; }
   fillSettings(); render(); loadStats();
 }
 window.CIA = { get S(){ return S; }, save, syncUp, publish, loadStats, openSheet, goTab };
 fillSettings(); goTab('painel'); boot();
-setInterval(() => { if (TOKEN && document.visibilityState === 'visible') loadStats(); }, 60000);
+setInterval(() => { if ((!HEALTH.auth || TOKEN) && document.visibilityState === 'visible') { loadStats(); if (stateReady && pendingDeletes.size && !syncing) syncUp(); } }, 60000);
+window.addEventListener('online', () => { if (stateReady && pendingDeletes.size) syncUp(); });
 }
 </script>
 
