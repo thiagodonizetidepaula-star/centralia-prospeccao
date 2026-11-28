@@ -111,7 +111,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}.t th{text-align:left
 .pv{position:fixed;inset:0;z-index:80;background:var(--nav);display:none;flex-direction:column}
 .pv.on{display:flex}
 .pv .bar{display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:#17181d;border-bottom:1px solid var(--ln)}
-.pv iframe{flex:1;width:100%;border:0;background:#17181d}
+.pv iframe{flex:1;width:100%;border:0;background:#17181d;min-height:0}.pv-controls{display:flex;align-items:center;gap:8px;flex:1;min-width:0;flex-wrap:wrap}.pv-controls select{flex:1;min-width:0;max-width:100%;width:auto;padding:8px 12px;font-weight:600;background:#fff;color:#172039}.pv-controls button{background:#fff;color:#172039;border:1px solid #dce0e7;border-radius:8px;min-height:36px;padding:7px 10px;cursor:pointer;font:600 13px system-ui}.pv-controls button.on{background:#dbeafe;border-color:#7298d5}.pv-controls .pv-dev{display:flex;gap:4px;flex:none}.pv-controls .pv-dir{flex:none;width:38px;display:grid;place-items:center}.pv-dir svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}@media(max-width:650px){.pv-controls .pv-dev{flex-basis:100%;justify-content:center}.pv-controls select{font-size:13px}.pv .bar{align-items:flex-start}}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-140%);z-index:99;background:var(--nav);color:#17181d;padding:12px 16px;border-radius:12px;font-weight:700;font-size:14px;max-width:min(92vw,520px);transition:transform .3s cubic-bezier(.23,1,.32,1);box-shadow:0 12px 30px -10px #15203980}
 .toast{visibility:hidden}.toast.on{transform:translateX(-50%) translateY(0);visibility:visible}.toast.err{background:var(--bad)}
 details.guide{background:#17181d;border:1px solid var(--ln);border-radius:var(--r);padding:4px 20px;margin-bottom:14px;box-shadow:var(--sh)}
@@ -425,6 +425,7 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
   <!-- VISÃO GERAL -->
   <section class="view on" id="v-painel">
     <div class="hd"><div><h1>Visão geral</h1><p class="sub" id="pSub">Acompanhe suas oportunidades e prepare a próxima proposta.</p></div><button class="btn p" data-go="buscar">Nova prospecção</button></div>
+    <div class="card blk" data-homolog-demo hidden style="border:1px solid #90a9d4;background:#f4f7fd;color:#172039"><div class="row" style="flex-wrap:wrap;gap:12px"><div class="sp"><h2 style="margin:0">Cliente de demonstração · Navalha de Ouro Barbearia</h2><p class="sub" style="margin:6px 0 0;color:#40516d">Empresa fictícia para testar os seis modelos, sem enviar mensagens nem criar leads reais.</p></div><a class="btn p" href="/p/demo-barbearia/" target="_blank" rel="noopener">Testar os 6 sites</a><a class="btn" href="/homolog" target="_blank" rel="noopener">Outros clientes de teste</a></div></div>
     <h2>Indicadores comerciais</h2>
     <div class="kpis" id="kpis"></div>
     <div class="two">
@@ -437,7 +438,7 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
 
   <!-- PROSPECÇÃO -->
   <section class="view" id="v-buscar">
-    <div class="hd"><div><h1>Prospecção</h1><p class="sub">Encontre no Google empresas sem site, só com rede social ou com site fraco.</p></div></div>
+    <div class="hd"><div><h1>Prospecção</h1><p class="sub">Encontre no Google empresas sem site próprio indicado, com plataformas externas ou com oportunidades de melhoria.</p></div></div>
     <form class="card" id="fSearch">
       <div class="grid2">
         <div class="f"><label for="sSeg">Segmento</label><input id="sSeg" list="segs" placeholder="Ex.: dentista, barbearia, oficina" required></div>
@@ -446,7 +447,7 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
       <datalist id="segs"></datalist>
       <div class="f"><label for="sBairros">Bairros (opcional, um por linha · cada um busca até 20 empresas)</label><textarea id="sBairros" style="min-height:74px" placeholder="Centro&#10;Cambuí&#10;Taquaral"></textarea></div>
       <div class="grid2">
-        <div class="f"><label for="sFilter">Mostrar</label><select id="sFilter"><option value="opp">Oportunidades (sem site, rede social ou site fraco)</option><option value="none">Só quem não tem site</option><option value="all">Todas</option></select></div>
+        <div class="f"><label for="sFilter">Mostrar</label><select id="sFilter"><option value="opp">Oportunidades (sem site próprio indicado ou com melhorias)</option><option value="none">Sem site próprio funcional indicado</option><option value="all">Todas</option></select></div>
         <div class="f"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="sMobile" checked> Só com celular (WhatsApp)</label></div>
       </div>
       <div class="grid2" style="margin-top:-6px">
@@ -462,6 +463,7 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
   <!-- OPORTUNIDADES -->
   <section class="view" id="v-leads">
     <div class="hd"><div><h1>Oportunidades</h1><p class="sub">Toque em uma empresa para testar o site, gerar os 6 modelos, escolher os melhores, publicar e enviar no WhatsApp.</p></div><button class="btn" data-act="add-manual">+ Adicionar manualmente</button></div>
+    <div class="card blk" data-homolog-demo hidden style="border:1px solid #90a9d4;background:#f4f7fd;color:#172039"><div class="row" style="flex-wrap:wrap;gap:12px"><div class="sp"><h2 style="margin:0">Cliente de demonstração · Navalha de Ouro Barbearia</h2><p class="sub" style="margin:6px 0 0;color:#40516d">Empresa fictícia para testar os seis modelos, sem enviar mensagens nem criar leads reais.</p></div><a class="btn p" href="/p/demo-barbearia/" target="_blank" rel="noopener">Testar os 6 sites</a><a class="btn" href="/homolog" target="_blank" rel="noopener">Outros clientes de teste</a></div></div>
     <div class="row" style="margin-bottom:12px"><input id="lq" placeholder="Buscar por nome, cidade ou segmento" style="flex:1 1 240px"><select id="lsort" style="width:auto;flex:0 0 auto"><option value="score">Mais quentes</option><option value="new">Mais recentes</option><option value="name">Nome</option></select></div>
     <div class="chips" id="lchips"></div>
     <div class="lead-toolbar" id="leadToolbar" hidden><span id="leadVisibleCount" class="hint"></span><button class="btn sm" data-act="lead-all">Selecionar visíveis</button><button class="btn sm d" data-act="batch-delete" id="leadDeleteSelected" disabled><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg> Excluir selecionados</button></div><div class="list" id="leadList"></div>
@@ -469,7 +471,7 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
 
   <!-- CRIAR SITES -->
   <section class="view" id="v-modelos">
-    <div class="hd"><div><h1>Modelos de sites</h1><p class="sub">14 segmentos × 3 estilos. Os textos, cores e seções mudam conforme o segmento, e os dados reais da empresa entram ao publicar.</p></div><div class="kpi mcount" style="padding:12px 18px;box-shadow:none;flex:0 0 auto"><b style="font-size:26px;margin:0" id="mCount">42</b><small>modelos</small></div></div>
+    <div class="hd"><div><h1>Modelos de sites</h1><p class="sub">6 famílias de layout × 14 segmentos. As combinações adaptam cores, textos e fotos; não são 84 layouts exclusivos.</p></div><div class="kpi mcount" style="padding:12px 18px;box-shadow:none;flex:0 0 auto"><b style="font-size:26px;margin:0" id="mCount">42</b><small>combinações</small></div></div>
     <div class="mtools"><input id="mq" placeholder="Buscar segmento: clínica, barbearia, pet shop…"><select id="mStyle"><option value="">Todos os estilos</option><option value="1">Corporativo Sofisticado</option><option value="2">Cinematográfico</option><option value="3">Alta Conversão</option><option value="4">Luxury Editorial</option><option value="5">Minimalista Premium</option><option value="6">Imersivo Interativo</option></select></div>
     <div class="mgrid" id="mgrid"></div>
   </section>
@@ -527,7 +529,7 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
 </nav>
 
 <div class="sheet" id="sheet"><div class="pn" id="sheetPn"></div></div>
-<div class="pv" id="pv"><div class="bar"><div class="chips" id="pvTabs" style="flex:1"></div><button class="x" data-act="pv-close" aria-label="Fechar">×</button></div><iframe id="pvFrame" title="Prévia"></iframe></div>
+<div class="pv" id="pv"><div class="bar"><div id="pvTabs" class="pv-controls"></div><button class="x" data-act="pv-close" aria-label="Fechar">×</button></div><iframe id="pvFrame" title="Prévia"></iframe></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="/engine/templates.js"></script>
@@ -593,7 +595,7 @@ const Scanner = (() => {
     el.innerHTML = `<div class="hb"><span><i></i><b>PROSPECT PRO</b><span class="hide-m"> · CENTRAL DE VARREDURA</span></span><span class="sp"></span><span class="hide-m" id="ccQ"></span><span id="ccT">T+00:00</span><button class="x" id="ccX" aria-label="Fechar">×</button></div>
     <div class="main">
       <div class="col l">
-        <div class="p r"><h6><span>Alertas críticos</span></h6><div class="al"><div><span>Sem site</span><b id="a0">0</b></div><div><span>Só rede social</span><b id="a1">0</b></div><div><span>Fora do ar</span><b id="a2">0</b></div><div><span>Site lento</span><b id="a3">0</b></div></div></div>
+        <div class="p r"><h6><span>Alertas críticos</span></h6><div class="al"><div><span>Sem site</span><b id="a0">0</b></div><div><span>Só rede social</span><b id="a1">0</b></div><div><span>Plataformas e links externos</span><b id="a4">0</b></div><div><span>Fora do ar</span><b id="a2">0</b></div><div><span>Site lento</span><b id="a3">0</b></div></div></div>
         <div class="p r"><div class="gz">${gauge('gR', R)}<p><b>Presença fraca</b>das empresas encontradas</p></div></div>
         <div class="p r hide-m" style="flex:1;min-height:0"><h6><span>Alvos quentes</span><span id="ccHN">0</span></h6><div class="lst" id="ccHot"></div></div>
       </div>
@@ -719,10 +721,10 @@ const Scanner = (() => {
   function stat(o) {
     Object.assign(stats, o);
     const set = (id, v) => { const e = el.querySelector('#' + id); if (e && v != null) e.textContent = v; };
-    set('a0', stats.none); set('a1', stats.social); set('a2', stats.offline); set('a3', stats.slow);
+    set('a0', stats.none); set('a1', stats.social); set('a2', stats.offline); set('a3', stats.slow); set('a4', stats.external);
     set('k0', stats.total); set('k2', stats.mobile); set('k3', stats.hot); set('ccHN', stats.hot);
     const tot = stats.total || 0;
-    setG('gR', tot ? ((stats.none || 0) + (stats.social || 0) + (stats.offline || 0)) / tot : 0);
+    setG('gR', tot ? ((stats.none || 0) + (stats.social || 0) + (stats.external || 0) + (stats.offline || 0)) / tot : 0);
     setG('gG', tot ? (stats.opp || 0) / tot : 0);
   }
   function retarget(name) { const n = nodes.find(x => x.name === name); if (n) target = n; }
@@ -731,7 +733,7 @@ const Scanner = (() => {
     nodes = []; target = null; stats = {}; hist = [0]; lastSec = -1; lines = 0; onDone = null;
     ['#ccLog', '#ccHot'].forEach(s => el.querySelector(s).innerHTML = '');
     const m1 = el.querySelector('#m1'), m2 = el.querySelector('#m2'); m1.textContent = m2.textContent = 'AGUARD.'; m1.className = m2.className = 'wait';
-    stat({ total: 0, none: 0, social: 0, offline: 0, slow: 0, mobile: 0, hot: 0, opp: 0 }); step(0);
+    stat({ total: 0, none: 0, social: 0, external: 0, offline: 0, slow: 0, mobile: 0, hot: 0, opp: 0 }); step(0);
     el.querySelector('#ccQ').textContent = query; el.querySelector('#ccE').classList.remove('on');
     el.classList.add('on'); document.body.style.overflow = 'hidden';
     size(); t0 = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
@@ -820,17 +822,88 @@ function cityOf(addr, fallback){
   for (let i = parts.length-1; i >= 0; i--) { const m = parts[i].match(/^(.+?)\s*-\s*([A-Z]{2})$/); if (m) return m[1].replace(/^.*-\s*/,''); }
   return (fallback||'').split(',')[0].trim();
 }
-const SOCIAL = /(instagram\.com|instagr\.am|facebook\.com|fb\.com|fb\.me|linktr\.ee|wa\.me|whatsapp\.com|tiktok\.com|ifood\.com|linkedin\.com|youtube\.com|beacons\.ai|bio\.link|taplink|linkbio|biolink|anota\.ai|goomer|cardapio|menudino|aiqfome|rappi|booksy|trinks|agendor|doctoralia)/i;
-const BUILDER = /(wixsite\.com|blogspot\.|sites\.google\.com|webnode|godaddysites|weebly|jimdo|carrd\.co|ueniweb|site123|wordpress\.com|negocio\.site|business\.site|my\.canva\.site|netlify\.app|vercel\.app)/i;
-function siteKind(url){
-  if (!url) return 'none';
-  if (SOCIAL.test(url)) return 'social';
-  if (/(business\.site|negocio\.site)/i.test(url)) return 'offline';
-  if (BUILDER.test(url)) return 'builder';
-  return 'own';
+const domains = {
+  "social": [
+    "instagram.com",
+    "instagr.am",
+    "facebook.com",
+    "fb.com",
+    "fb.me",
+    "tiktok.com",
+    "linkedin.com",
+    "youtube.com",
+    "youtu.be"
+  ],
+  "orders": [
+    "anota.ai",
+    "ifood.com.br",
+    "ifood.com",
+    "goomer.com.br",
+    "goomer.app",
+    "cardapio.menu",
+    "cardapio.digital",
+    "menudino.com",
+    "aiqfome.com",
+    "rappi.com.br",
+    "rappi.com"
+  ],
+  "links": [
+    "linktr.ee",
+    "beacons.ai",
+    "bio.link",
+    "taplink.cc",
+    "taplink.at",
+    "linkbio.co",
+    "biolink.com.br"
+  ],
+  "contact": [
+    "wa.me",
+    "whatsapp.com"
+  ],
+  "platform": [
+    "booksy.com",
+    "trinks.com",
+    "agendor.com.br",
+    "doctoralia.com.br",
+    "doctoralia.com"
+  ],
+  "offline": [
+    "business.site",
+    "negocio.site"
+  ],
+  "builder": [
+    "wixsite.com",
+    "blogspot.com",
+    "blogspot.com.br",
+    "sites.google.com",
+    "webnode.com",
+    "webnode.com.br",
+    "webnode.page",
+    "godaddysites.com",
+    "weebly.com",
+    "jimdo.com",
+    "jimdosite.com",
+    "carrd.co",
+    "ueniweb.com",
+    "site123.me",
+    "site123.com",
+    "wordpress.com",
+    "my.canva.site",
+    "netlify.app",
+    "vercel.app"
+  ]
+};
+function siteHost(url){
+ const raw=String(url||'').trim();
+ const m=raw.match(/^(?:https?:\/\/)?((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.?)(?::\d{1,5})?(?:[/?#][^\s]*)?$/i);
+ return m ? m[1].toLowerCase().replace(/\.$/,'') : '';
 }
-const KIND = { none:['Sem site','hot'], social:['Só rede social','hot'], offline:['Site fora do ar','hot'], builder:['Site gratuito','warm'], own:['Tem site','cold'] };
-function socialName(url){ const m = String(url).match(/(instagram|facebook|linktr|tiktok|ifood|whatsapp|wa\.me|linkedin|youtube)/i); if(!m) return 'uma rede social'; const k = m[1].toLowerCase(); return ({instagram:'Instagram',facebook:'Facebook',linktr:'Linktree',tiktok:'TikTok',ifood:'iFood',whatsapp:'WhatsApp','wa.me':'WhatsApp',linkedin:'LinkedIn',youtube:'YouTube'})[k] || 'uma rede social'; }
+function matchesHost(host,domain){return host===domain || host.endsWith('.'+domain);}
+function siteKind(url){if(!String(url||'').trim())return 'none';const host=siteHost(url);if(!host)return 'unknown';for(const [kind,list] of Object.entries(domains))if(list.some(d=>matchesHost(host,d)))return kind;return 'own';}
+const KIND = { none:['Sem site','hot'], social:['Só rede social','hot'], orders:['Plataforma de pedidos','hot'], links:['Agregador de links','hot'], contact:['Só canal de contato','hot'], platform:['Plataforma de serviços','hot'], unknown:['Aguardando verificação','warm'], offline:['Site fora do ar','hot'], builder:['Site em plataforma de criação','warm'], own:['Tem site','cold'] };
+const EXTERNAL_KINDS = ['social','orders','links','contact','platform'];
+const NO_OWN_KINDS = ['none',...EXTERNAL_KINDS,'offline'];
+function providerName(url){ const h=siteHost(url); const names={'anota.ai':'Anota.ai','ifood.com.br':'iFood','ifood.com':'iFood','instagram.com':'Instagram','instagr.am':'Instagram','facebook.com':'Facebook','fb.com':'Facebook','fb.me':'Facebook','tiktok.com':'TikTok','linkedin.com':'LinkedIn','youtube.com':'YouTube','youtu.be':'YouTube','wa.me':'WhatsApp','whatsapp.com':'WhatsApp','linktr.ee':'Linktree','goomer.com.br':'Goomer','goomer.app':'Goomer','menudino.com':'Menudino','aiqfome.com':'aiqfome','rappi.com.br':'Rappi','rappi.com':'Rappi','booksy.com':'Booksy','trinks.com':'Trinks','doctoralia.com.br':'Doctoralia','doctoralia.com':'Doctoralia'}; return Object.entries(names).find(([d])=>matchesHost(h,d))?.[1] || h || 'plataforma externa'; }
 
 function score(l){
   let s;
@@ -838,7 +911,8 @@ function score(l){
   switch (l.siteKind) {
     case 'none': s = 100; break;
     case 'offline': s = 95; break;
-    case 'social': s = 85; break;
+    case 'social': case 'orders': case 'links': case 'contact': case 'platform': s = 85; break;
+    case 'unknown': s = 40; break;
     case 'builder': s = 70; break;
     default:
       if (!a) s = 40;
@@ -853,15 +927,21 @@ function score(l){
   return Math.max(0, Math.min(100, s));
 }
 const temp = s => s >= 80 ? ['hot','Quente'] : s >= 55 ? ['warm','Morno'] : ['cold','Frio'];
-function refresh(l){ if (l.audit && l.audit.error && l.siteKind==='own') l.siteKind = 'offline'; l.score = score(l); return l; }
+function refresh(l){ l.siteKind = siteKind(l.website); if (l.audit && l.audit.error && l.siteKind==='own') l.siteKind = 'offline'; l.score = score(l); return l; }
+function reclassifySavedLeads(){ let changed = false; for(const l of S.leads){ const prev=l.siteKind, prevScore=l.score; refresh(l); if(prev!==l.siteKind || prevScore!==l.score) changed=true; } return changed; }
 
 function diagnosis(l){
   const a = l.audit;
   switch (l.siteKind) {
     case 'none': return 'vocês ainda não têm um site próprio aparecendo no Google';
-    case 'social': return `o link do Google de vocês leva só para o ${socialName(l.website)}`;
+    case 'social': return `o link do Google de vocês leva a uma rede social (${providerName(l.website)}), sem indicar um site institucional`;
+    case 'orders': return `o link do Google de vocês leva a uma plataforma de pedidos (${providerName(l.website)}). Um site institucional pode complementar o canal de pedidos existente`;
+    case 'links': return `o link do Google de vocês leva a um agregador de links (${providerName(l.website)}), sem indicar um site institucional`;
+    case 'contact': return `o link do Google de vocês leva a um canal de contato (${providerName(l.website)}), sem indicar um site institucional`;
+    case 'platform': return `o link do Google de vocês leva a uma plataforma de serviços (${providerName(l.website)}), sem indicar um site institucional`;
+    case 'unknown': return 'o endereço digital informado no Google precisa ser verificado';
     case 'offline': return 'o site que aparece no Google de vocês não está abrindo';
-    case 'builder': return 'o site atual é de uma plataforma gratuita, com recursos e aparência limitados';
+    case 'builder': return 'o link do Google aponta para um site hospedado em uma plataforma de criação; podemos avaliar possibilidades de melhoria';
     default:
       if (a && !a.error) {
         if (a.perf < 50) return `o site atual demora para abrir no celular (nota ${a.perf} de 100 no teste de velocidade do Google)`;
@@ -912,22 +992,23 @@ async function enrichBrand(l, force){
   if (l.brand && l.brand.at && !force) return l;
   const b = { ...(l.brand || {}), socials: { ...((l.brand||{}).socials || {}) } };
   const urls = [];
-  if (l.website && !/instagram|facebook|fb\.com|wa\.me|whatsapp|linktr|ifood/i.test(l.website)) urls.push(l.website);
-  const ig = l.instagram || (/instagram\.com/i.test(l.website||'') ? l.website : '');
+  if (l.website && ['own','builder'].includes(siteKind(l.website))) urls.push(l.website);
+  const ig = l.instagramManual === true ? TPL.instagramProfile(l.instagram) : [l.instagram,b.socials.instagram,l.website].map(TPL.instagramProfile).find(Boolean)||'';
+  if (!TPL.instagramProfile(b.socials.instagram)) delete b.socials.instagram;
   const fb = l.facebook || (/facebook\.com/i.test(l.website||'') ? l.website : '');
   for (const u of urls) {
     const r = await api('/api/enrich?url=' + encodeURIComponent(u)).catch(() => ({}));
     if (r.error || !r.source) continue;
     if (r.logo && !b.logoLocked) b.logo = r.logo; if (r.about) b.about = r.about; if (r.image) b.image = r.image;
     if (r.services) b.services = r.services; if (r.video) b.video = r.video;
-    Object.entries(r.socials || {}).forEach(([k,v]) => { if (v && !b.socials[k]) b.socials[k] = v; });
+    Object.entries(r.socials || {}).forEach(([k,v]) => { if(k==='instagram'){const profile=TPL.instagramProfile(v);if(profile && l.instagramManual!==true && !b.socials.instagram)b.socials.instagram=profile;}else if(v&&!b.socials[k])b.socials[k]=v; });
   }
   // Instagram oficial (Business Discovery): bio, logo, fotos e reels autorizados pela Meta
-  const igLink = ig || b.socials.instagram;
+  const igLink = ig || (l.instagramManual===true?'':TPL.instagramProfile(b.socials.instagram));
   if (igLink && META_ST.connected) {
     try {
       const r = await api('/api/instagram?u=' + encodeURIComponent(igLink) + (force ? '&force=1' : ''));
-      b.igUser = r.username; b.socials.instagram = 'https://www.instagram.com/' + r.username + '/';
+      b.igUser = r.username; const profile=TPL.instagramProfile('@'+r.username); if(profile)b.socials.instagram=profile;
       if (r.logo && !b.logoLocked) b.logo = r.logo;
       if (r.bio && r.bio.length >= 30) b.about = r.bio.replace(/\s+/g, ' ').slice(0, 280);
       if (r.followers) b.followers = r.followers >= 1000 ? (r.followers / 1000).toFixed(1).replace('.0','').replace('.', ',') + ' mil' : String(r.followers);
@@ -935,10 +1016,10 @@ async function enrichBrand(l, force){
       if (r.website && !l.website) l.website = r.website;
     } catch(e) { b.igErr = e.message; }
   }
-  for (const u of [b.igUser ? '' : (ig || b.socials.instagram), fb || b.socials.facebook].filter(Boolean)) {
+  for (const u of [b.igUser ? '' : igLink, fb || b.socials.facebook].filter(Boolean)) {
     const r = await api('/api/enrich?url=' + encodeURIComponent(u)).catch(() => ({}));
     if (r.error || !r.source) continue;
-    b.socials[r.kind] = u.split('?')[0];
+    if(r.kind==='instagram'){const profile=TPL.instagramProfile(u);if(profile)b.socials.instagram=profile;}else b.socials[r.kind] = u.split('?')[0];
     if (r.logo && !b.logo) b.logo = r.logo; if (r.about && !b.about) b.about = r.about; if (r.followers) b.followers = r.followers;
   }
   if (b.logo && !b.colorLocked) { const c = await logoColor(b.logo).catch(() => ''); if (c) b.color = c; }
@@ -1049,7 +1130,7 @@ function tagsHtml(l){
   if (l.rating) t.push(`<span class="tg">★ ${l.rating.toFixed(1).replace('.',',')} (${l.reviewsCount})</span>`);
   t.push(l.wa ? `<span class="tg ${l.mobile?'ok':'warm'}">${l.mobile?'Celular':'Fixo'}</span>` : `<span class="tg bad">Sem telefone</span>`);
   if (l.closed) t.push('<span class="tg bad">Fechado</span>');
-  const ps = l.slug && PSTATS[l.slug]; if (ps && ps.views) t.push(`<span class="tg a">Abriu ${ps.views}×</span>`); if (l.chosenModel) t.push(`<span class="tg ok">Escolheu: ${MODELS[l.chosenModel-1]}</span>`); if (l.status==='perdido') t.push(`<span class="tg bad">${esc(l.lostReason||'Recusado')}</span>`);
+  const ps = l.slug && PSTATS[l.slug]; if (ps && ps.views) t.push(`<span class="tg a">Abriu ${ps.views}×</span>`); if (l.chosenModel) t.push(`<span class="tg ok">Escolheu: ${(TPL.FAMILIES[l.chosenModel]||{}).name}</span>`); if (l.status==='perdido') t.push(`<span class="tg bad">${esc(l.lostReason||'Recusado')}</span>`);
   return t.join('');
 }
 function scoreHtml(l){ const [c, n] = temp(l.score||0); return `<div class="score ${c}">${l.score||0}<small>${n}</small></div>`; }
@@ -1133,7 +1214,7 @@ function renderPainel(){
   const kpiIcons = ["<path d=\"M3 21h18M5 21V8l7-4 7 4v13M9 21v-4h6v4M9 11h.01M15 11h.01M9 14h.01M15 14h.01\"/>","<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9h18m-11 3-3 3 3 3m4-6 3 3-3 3\"/>","<path d=\"m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13\"/>","<path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","<path d=\"m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5\"/>","<path d=\"M20 11.5a7.5 7.5 0 0 1-7.5 7.5H4l1.5-4A7.5 7.5 0 1 1 20 11.5Z\"/><path d=\"M8 11h8m-8 4h5\"/>","<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8 12 3 3 5-6\"/>","<path d=\"m3 17 6-6 4 4 8-9m-6 0h6v6\"/>"];
   $('#kpis').innerHTML = k.map(([n,v,d],i) => `<div class="kpi"><div class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${kpiIcons[i]}</svg></div><span>${n}</span><b>${v}</b><small>${d}</small></div>`).join('');
   const tot = Math.max(1, L.length), cnt = f => L.filter(f).length;
-  const pres = [['Sem site', cnt(l => l.siteKind==='none')],['Só rede social', cnt(l => l.siteKind==='social')],['Site fora do ar', cnt(l => l.siteKind==='offline')],['Site gratuito', cnt(l => l.siteKind==='builder')],['Site próprio', cnt(l => l.siteKind==='own')]];
+  const pres = Object.entries(KIND).map(([kind,[label]]) => [label, cnt(l => l.siteKind===kind)]);
   $('#presence').innerHTML = pres.map(([n,v]) => `<div><p><span>${n}</span><b>${v}</b></p><i style="--w:${v/tot*100}%"></i></div>`).join('');
   const max = Math.max(1, ...STATUS.map(([k]) => c(k)));
   $('#funnel').innerHTML = L.length ? STATUS.map(([k,n]) => `<div><span>${n}</span><i style="width:${c(k)/max*100}%"></i><b>${c(k)}</b></div>`).join('') : '<p class="sub">Nenhuma empresa no funil.</p>';
@@ -1181,7 +1262,7 @@ function renderSheet(){
     <span>Segmento</span><b>${esc(l.category||'—')}</b>
     <span>Endereço</span><b>${esc(l.address||'—')}</b>
     <span>Telefone</span><b>${esc(l.phone||'—')}${l.wa && !l.mobile ? ' <span style="color:var(--warm)">(fixo: confirme se tem WhatsApp)</span>':''}</b>
-    <span>Site atual</span>${l.website ? `<a href="${esc(l.website)}" target="_blank" rel="noopener">${esc(l.website)}</a>` : '<b>Não tem</b>'}
+    <span>Endereço online atual</span>${l.website ? `<a href="${esc(l.website)}" target="_blank" rel="noopener">${esc(l.website)}</a>` : '<b>Não tem</b>'}
     ${l.mapsUrl ? `<span>Google</span><a href="${esc(l.mapsUrl)}" target="_blank" rel="noopener">Ver no Google Maps</a>` : ''}
   </div></div>
   <div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Diagnóstico</h2>${l.website ? `<button class="btn sm" data-act="audit">${a ? 'Refazer teste' : 'Testar site'}</button>` : ''}</div>
@@ -1203,7 +1284,7 @@ function renderSheet(){
     <div class="row" style="margin-top:10px">${l.wa ? `<a class="btn wa" id="waBtn" href="${esc(waLink(l, msg))}" target="_blank" rel="noopener">Abrir no WhatsApp</a>` : '<span class="hint">Sem telefone: copie a mensagem e envie por outro canal.</span>'}<button class="btn" data-act="copy-msg">Copiar</button></div>
     ${!l.publishedAt ? '<p class="hint" style="color:var(--warm)">Publique a prévia antes de enviar, para o link funcionar.</p>' : ''}
   </div>
-  ${l.chosenModel ? `<div class="card blk" style="border-color:#c6f0d6;background:#f3fdf6"><h2 style="margin:0">✓ Escolheu o Modelo ${l.chosenModel} · ${MODELS[l.chosenModel-1]}</h2><p class="hint">Pela página da prévia em ${new Date(l.chosenAt).toLocaleString('pt-BR')}.</p></div>` : ''}
+  ${l.chosenModel ? `<div class="card blk" style="border-color:#c6f0d6;background:#f3fdf6"><h2 style="margin:0">✓ Escolheu o Modelo ${l.chosenModel} · ${(TPL.FAMILIES[l.chosenModel]||{}).name}</h2><p class="hint">Pela página da prévia em ${new Date(l.chosenAt).toLocaleString('pt-BR')}.</p></div>` : ''}
   ${l.status==='perdido' ? `<div class="card blk" style="border-color:#fbd5d5;background:#fff6f6"><h2 style="margin:0">Proposta recusada</h2><p class="hint">${esc(l.lostReason||'Marcado como recusado')}${l.declinedAt ? ' em '+new Date(l.declinedAt).toLocaleString('pt-BR') : ''}. Este lead fica arquivado e não volta nas buscas.</p><div class="row" style="margin-top:10px"><button class="btn sm" data-act="reopen">Reabrir lead</button></div></div>` : ''}
   <div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Dados da empresa</h2><button class="btn sm s" data-act="edit">${editing ? 'Cancelar' : 'Editar'}</button></div>
     ${editing ? `<form id="fEdit" style="margin-top:14px">
@@ -1221,7 +1302,7 @@ function renderSheet(){
   ${(() => { const b = l.brand || {}, so = b.socials || {}; return `<div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Marca e redes</h2><button class="btn sm s" data-act="brand">${b.at ? 'Ler de novo' : 'Ler site e redes'}</button></div>
     <div class="row" style="margin-top:12px;gap:14px">${b.logo ? `<img src="${/^\//.test(b.logo) ? esc(b.logo) : '/api/img?u=' + encodeURIComponent(b.logo)}" alt="Logo" style="height:48px;max-width:140px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--ln);padding:4px" onerror="this.replaceWith(document.createTextNode('Logo não carregou'))">` : '<span class="hint" style="margin:0">Sem logo encontrado</span>'}
       <label style="display:flex;align-items:center;gap:8px;margin:0">Cor <input type="color" id="bColor" value="${esc(b.color || TPL.GROUPS[l.group||'default'].color)}" style="width:44px;height:36px;padding:2px"></label></div>
-    <div class="grid2" style="margin-top:12px"><div class="f"><label for="bIg">Instagram</label><input id="bIg" placeholder="https://instagram.com/empresa" value="${esc(l.instagram || so.instagram || '')}"></div><div class="f"><label for="bFb">Facebook</label><input id="bFb" placeholder="https://facebook.com/empresa" value="${esc(l.facebook || so.facebook || '')}"></div></div>
+    <div class="grid2" style="margin-top:12px"><div class="f"><label for="bIg">Instagram</label><input id="bIg" placeholder="https://instagram.com/empresa" value="${esc(l.instagramManual===true?TPL.instagramProfile(l.instagram):[l.instagram,so.instagram,l.website].map(TPL.instagramProfile).find(Boolean)||'')}"></div><div class="f"><label for="bFb">Facebook</label><input id="bFb" placeholder="https://facebook.com/empresa" value="${esc(l.facebook || so.facebook || '')}"></div></div>
     <div class="f"><label for="bLogo">Logo (link da imagem, opcional)</label><input id="bLogo" placeholder="https://…/logo.png" value="${esc(b.logo||'')}"></div>
     <p class="hint" style="margin-top:0">${[b.services?.length ? `${b.services.length} serviços do site` : '', b.video ? 'vídeo do YouTube' : '', (l.details?.highlights||[]).length ? `${l.details.highlights.length} diferenciais do Google` : '', b.followers ? `${esc(b.followers)} seguidores` : '', b.igPhotos?.length ? `${b.igPhotos.length} fotos e ${(b.igReels||[]).length} reels do Instagram oficial` : '', b.igErr ? `Instagram: ${esc(b.igErr)}` : ''].filter(Boolean).join(' · ') || 'Toque em “Ler site e redes” para trazer logo, cor, serviços e redes da empresa.'}. Só entra na prévia o que for encontrado.</p></div>`; })()}
   <div class="card blk"><h2>Acompanhamento</h2>
@@ -1249,11 +1330,11 @@ async function openPreview(l, n = 1){
 let pvDev = 'd';
 function pvTabs(l){
   const rk = TPL.rank(pvLead), sel = l ? TPL.modelsOf(l) : [];
-  $('#pvTabs').innerHTML = rk.map(r => `<button data-pv="${r.n}" title="${esc(r.blurb)}">${sel.includes(r.n) ? '✓ ' : ''}${esc(r.name)} <small style="opacity:.7">${String(r.score).replace('.', ',')}</small></button>`).join('')
-    + `<span style="flex:none;display:inline-flex;gap:4px;margin-left:8px">${[['d','Computador'],['t','Tablet'],['m','Celular']].map(([k,n]) => `<button data-dev="${k}" class="${pvDev===k?'on':''}">${n}</button>`).join('')}</span>`;
+  $('#pvTabs').innerHTML = `<button class="pv-dir" data-pv-step="-1" type="button" aria-label="Modelo anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><select id="pvModel" aria-label="Escolher modelo">${rk.map(r=>`<option value="${r.n}">${sel.includes(r.n)?'✓ ':''}${esc(r.name)} · afinidade ${String(r.score).replace('.',',')}</option>`).join('')}</select><button class="pv-dir" data-pv-step="1" type="button" aria-label="Próximo modelo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><span class="pv-dev">${[['d','Computador'],['t','Tablet'],['m','Celular']].map(([k,n])=>`<button data-dev="${k}" class="${pvDev===k?'on':''}" aria-pressed="${pvDev===k}">${n}</button>`).join('')}</span>`;
+  $('#pvModel').addEventListener('change', e=>showPv(+e.target.value));
 }
 function showPv(n){
-  document.querySelectorAll('#pvTabs [data-pv]').forEach(b => b.classList.toggle('on', +b.dataset.pv === n));
+  const select=$('#pvModel'); if(select)select.value=String(n);
   const f = $('#pvFrame'); f.style.maxWidth = pvDev === 'm' ? '390px' : pvDev === 't' ? '820px' : ''; f.style.margin = pvDev === 'd' ? '' : '0 auto'; f.dataset.n = n;
   f.srcdoc = TPL.render(pvLead, n);
 }
@@ -1278,7 +1359,7 @@ $('#fSearch').addEventListener('submit', async e => {
   const deep = $('#sDeep').checked, f = $('#sFilter').value, mob = $('#sMobile').checked;
   const btn = $('#bSearch'); btn.disabled = true; results = []; selRes.clear(); renderResults();
   const seen = new Map(), H = Scanner, known = new Set(S.leads.map(l => l.id));
-  const cnt = () => { const v = [...seen.values()].filter(l => !l.closed), k = x => v.filter(l => l.siteKind === x).length; H.stat({ total:v.length, none:k('none'), social:k('social'), offline:k('offline'), slow:v.filter(l => l.audit && !l.audit.error && l.audit.perf < 50).length, mobile:v.filter(l => l.mobile).length, hot:v.filter(l => l.score >= 80).length, opp:v.filter(l => l.score >= 55 && l.mobile).length }); };
+  const cnt = () => { const v = [...seen.values()].filter(l => !l.closed), k = x => v.filter(l => l.siteKind === x).length; H.stat({ total:v.length, none:k('none'), social:k('social'), external:EXTERNAL_KINDS.filter(x=>x!=='social').reduce((n,x)=>n+k(x),0), offline:k('offline'), slow:v.filter(l => l.audit && !l.audit.error && l.audit.perf < 50).length, mobile:v.filter(l => l.mobile).length, hot:v.filter(l => l.score >= 80).length, opp:v.filter(l => l.score >= 55 && l.mobile).length }); };
   H.open(`${seg.toUpperCase()} · ${city.toUpperCase()}`);
   H.log('places.connect  regiao=BR  idioma=pt-BR', 'd');
   H.log(`alvo: "${seg}" em ${city}${bairros.length ? ` · ${bairros.length} bairros` : ''}`, 'h');
@@ -1295,7 +1376,7 @@ $('#fSearch').addEventListener('submit', async e => {
         for (const pl of r.places) {
           if (seen.has(pl.id)) continue;
           const l = placeToLead(pl, city); seen.set(pl.id, l); H.step(1);
-          const hot = ['none','social','offline'].includes(l.siteKind);
+          const hot = NO_OWN_KINDS.includes(l.siteKind);
           H.node(l, hot, (KIND[l.siteKind]||KIND.own)[0].toUpperCase()); if (hot) H.log(`ALERTA ${l.name.slice(0,30)}: ${(KIND[l.siteKind]||KIND.own)[0].toLowerCase()}`, 'w');
           if (!hot) H.log(`${l.name.slice(0,34)} · ${(KIND[l.siteKind]||KIND.own)[0].toLowerCase()}${l.mobile ? ' · celular' : ''}`);
           cnt(); await sleep(70);
@@ -1314,7 +1395,7 @@ $('#fSearch').addEventListener('submit', async e => {
       await Promise.all([work(), work(), work()]);
     }
     const total = all.length;
-    if (f === 'none') all = all.filter(l => ['none','social','offline'].includes(l.siteKind));
+    if (f === 'none') all = all.filter(l => NO_OWN_KINDS.includes(l.siteKind));
     if (mob) all = all.filter(l => l.mobile);
     all.sort((a,b) => b.score - a.score);
     results = all;
@@ -1356,7 +1437,8 @@ document.addEventListener('click', async e => {
     if (mf) { const f = new Set(l.favModels || []); f.has(+mf.dataset.mfav) ? f.delete(+mf.dataset.mfav) : f.add(+mf.dataset.mfav); l.favModels = [...f]; save(); renderSheet(); return; }
     if (mv) { mv.disabled = true; mv.textContent = 'Carregando…'; openPreview(l, +mv.dataset.mview).catch(err => toast(err.message, true)).finally(() => { if (mv.isConnected) { mv.disabled = false; mv.textContent = 'Ver'; } }); return; } }
   if (pvb) { showPv(+pvb.dataset.pv); return; }
-  const dv = t.closest('[data-dev]'); if (dv) { pvDev = dv.dataset.dev; document.querySelectorAll('[data-dev]').forEach(b => b.classList.toggle('on', b === dv)); showPv(+$('#pvFrame').dataset.n || 1); return; }
+  const step=t.closest('[data-pv-step]'); if(step){const list=$('#pvModel'); if(list){const pos=(list.selectedIndex+Number(step.dataset.pvStep)+list.options.length)%list.options.length; showPv(+list.options[pos].value);}return;}
+  const dv = t.closest('[data-dev]'); if (dv) { pvDev = dv.dataset.dev; document.querySelectorAll('[data-dev]').forEach(b => {b.classList.toggle('on', b === dv);b.setAttribute('aria-pressed',String(b===dv));}); showPv(+$('#pvFrame').dataset.n || 1); return; }
   if (mb) { const l = S.leads.find(x => x.id === openId); l._which = +mb.dataset.msg; l._draft = buildMsg(l, l._which); renderSheet(); return; }
   if (t === $('#sheet')) { closeSheet(); return; }
   if (!act) return;
@@ -1447,7 +1529,7 @@ document.addEventListener('change', async e => {
   if (!['bColor','bIg','bFb','bLogo'].includes(id)) return;
   l.brand = l.brand || { socials:{} }; l.brand.socials = l.brand.socials || {};
   if (id === 'bColor') { l.brand.color = v; l.brand.colorLocked = true; }
-  if (id === 'bIg') { l.instagram = v; if (v) l.brand.socials.instagram = v; else delete l.brand.socials.instagram; }
+  if (id === 'bIg') { const profile=TPL.instagramProfile(v); if(v&&!profile){e.target.value=l.instagram||l.brand.socials.instagram||'';toast('Informe o link do perfil da empresa ou @usuario; não use a página inicial ou um reel.',true);return;} l.instagramManual=true; l.instagram=profile; e.target.value=profile; delete l.brand.igUser; if(profile) l.brand.socials.instagram=profile; else delete l.brand.socials.instagram; }
   if (id === 'bFb') { l.facebook = v; if (v) l.brand.socials.facebook = v; else delete l.brand.socials.facebook; }
   if (id === 'bLogo') { l.brand.logo = v; l.brand.logoLocked = !!v; }
   save(); toast(l.publishedAt ? 'Salvo. Toque em Republicar para atualizar a prévia.' : 'Salvo.');
@@ -1468,7 +1550,7 @@ function renderHealth(){
   const box = $('#healthBox'); if (!box) return;
   box.innerHTML = `<span>Google Places</span>${ok(h.google)}<span>Banco de dados</span>${h.db === 'postgres' ? ok(true) : '<b style="color:var(--warm)">Temporário (some ao reiniciar)</b>'}<span>Prévias em</span><b>${h.domain ? esc('nome-da-empresa.' + h.domain) : esc(location.host + '/p/nome-da-empresa')}</b>`;
 }
-async function checkHealth(){ try { HEALTH = await api('/api/health'); } catch(e) { HEALTH = {}; } dots(); loadMeta(); }
+async function checkHealth(){ try { HEALTH = await api('/api/health'); } catch(e) { HEALTH = {}; } document.querySelectorAll('[data-homolog-demo]').forEach(el=>el.hidden=!HEALTH.homolog); dots(); loadMeta(); }
 let META_ST = {};
 async function loadMeta(){
   try { META_ST = await api('/api/meta/status'); } catch(e) { META_ST = {}; }
@@ -1497,15 +1579,16 @@ async function boot(){
   if (HEALTH.auth && !TOKEN) return showLogin();
   try {
     const st = await api('/api/state');
-    if (st && Array.isArray(st.leads)) { S.leads = st.leads.filter(l => !pendingDeletes.has(l.id)); S.settings = { ...DEF, ...S.settings, ...(st.settings||{}) }; persistLocal(); }
+    if (st && Array.isArray(st.leads)) { S.leads = st.leads.filter(l => !pendingDeletes.has(l.id)); S.settings = { ...DEF, ...S.settings, ...(st.settings||{}) }; }
     else if (S.leads.length) { S.leads = S.leads.filter(l => !pendingDeletes.has(l.id)); persistLocal(); }
+    const reclassified = reclassifySavedLeads(); persistLocal();
     stateReady = true;
-    if (pendingDeletes.size || (!Array.isArray(st?.leads) && S.leads.length)) syncUp();
+    if (reclassified || pendingDeletes.size || (!Array.isArray(st?.leads) && S.leads.length)) syncUp();
   } catch(e) { if (/senha/i.test(e.message)) return; }
   fillSettings(); render(); loadStats();
 }
 window.CIA = { get S(){ return S; }, save, syncUp, publish, loadStats, openSheet, goTab };
-fillSettings(); goTab('painel'); boot();
+reclassifySavedLeads(); fillSettings(); goTab('painel'); boot();
 setInterval(() => { if ((!HEALTH.auth || TOKEN) && document.visibilityState === 'visible') { loadStats(); if (stateReady && pendingDeletes.size && !syncing) syncUp(); } }, 60000);
 window.addEventListener('online', () => { if (stateReady && pendingDeletes.size) syncUp(); });
 }

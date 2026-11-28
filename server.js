@@ -393,7 +393,7 @@ async function servePreview(req, res, slug, rest, host) {
     // Prévias antigas ou incompletas ganham o manifesto de imagens na primeira visita (sem mudar mais depois)
     try { lead.imgs = await imagesFor(lead, 12000); delete lead.stockPhotos; await store.prevSetLead(slug, { ...p.lead, imgs: lead.imgs }); } catch (e) { console.error('manifesto', slug, e.message); }
   }
-  const n0 = (rest.match(/^\/?(\d{1,3})\/?$/) || [])[1], n = n0 && TPL.has(+n0) ? n0 : undefined;
+  const n0 = (rest.match(/^\/?(\d{1,3})\/?$/) || [])[1], n = n0 && TPL.has(+n0) && (+n0 <= 6 || TPL.applicable(lead).includes(+n0) || TPL.modelsOf(lead).includes(+n0)) ? n0 : undefined; // layout de outro segmento não abre
   let html;
   if (n) html = TPL.render(lead, +n);
   else if (!rest || rest === '/') { html = TPL.chooser(lead, p.seller || {}); if (!/[?&]preview=1/.test(req.url) && !/bot|crawl|spider|preview|facebookexternalhit|whatsapp/i.test(req.headers['user-agent'] || '')) store.prevView(slug).catch(() => {}); }
@@ -447,6 +447,8 @@ http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
   try {
+    // Motor compartilhado entre painel e servidor, sem depender de CDN.
+    if (p === '/assets/prospect-templates.js' && req.method === 'GET') return send(res, 200, fs.readFileSync(path.join(__dirname, 'templates.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
     // Arquivos de imagem valem em qualquer endereço (painel, /p/ e subdomínio da prévia)
     const mm = p.match(/^\/m\/([a-f0-9]{24})\.(jpg|png|webp)$/);
     if (mm) { const m = await store.mediaGet(mm[1]); if (!m) return send(res, 404, 'not found', 'text/plain'); return send(res, 200, m.buf, m.type, { 'Cache-Control': 'public, max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*' }); }
