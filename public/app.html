@@ -311,6 +311,65 @@ label,.fun div,.t th,.sty{color:#435875}
 details.guide li{color:#435875}
 @media(prefers-reduced-motion:reduce){main .card,main .kpi,main .it,main .mc,main details.guide,.sheet .card,.sheet .aud div,.login .card{--glass-flare:0!important}}
 @media(prefers-reduced-transparency:reduce){main .card,main .kpi,main .it,main .mc,main details.guide,.sheet .card,.sheet .aud div,.login .card{background:#fff;backdrop-filter:none}}
+
+/* Executive CRM — navy, royal blue, ice and champagne. */
+:root{--bg:#f5f7fa;--c1:#fff;--c2:#f0f4f9;--ln:#dfe6ef;--ink:#14243b;--mut:#53657d;--a:#2563eb;--a2:#1d4ed8;--soft:#edf3ff;--nav:#14243b;--r:16px;--sh:0 2px 5px #14243b05,0 12px 26px -19px #14243b42;--ok:#087c57;--bad:#bc3042}
+body{background:radial-gradient(ellipse at 92% 0%,#e4edff 0%,transparent 42%),linear-gradient(145deg,#f9fafc,#f2f5f9 65%,#edf2f8) fixed}
+.side{background:radial-gradient(ellipse at 12% 0%,#284c78 0%,transparent 48%),linear-gradient(160deg,#172c48,#14243b 70%,#101e32);border-right:1px solid #304967;box-shadow:6px 0 22px #14243b10}
+.side .brand{padding-bottom:32px}.side .brand b{color:#e8c98c}.side .brand small{color:#c0cee0}
+.top .brand b,.login .brand b{color:#795c29}
+.side button[data-tab]{min-height:47px;padding:7px 11px;gap:10px;font-weight:600;color:#d1dceb;border-radius:9px}
+.side button[data-tab].on{background:linear-gradient(105deg,#315e9a,#26476e);border-color:#6c9ae349;color:#fff;box-shadow:inset 0 1px 0 #ffffff12,0 5px 12px #07142624}
+.side button[data-tab].on::before{background:#9cc6ff;box-shadow:0 0 8px #9cc6ff6b}
+.side .nav-symbol{color:#b0c5e1}.side button[data-tab].on .nav-symbol{color:#fff}
+.top,.tabs{background:#ffffffef;border-color:#e1e7ef;backdrop-filter:blur(14px)}
+.tabs button[data-tab].on,.tabs button[data-tab].on .nav-symbol{color:#1d4ed8}
+main .hd h1{font-size:clamp(30px,4vw,42px);line-height:1.12;letter-spacing:-.045em}
+main .hd .sub{font-size:14px;line-height:1.6}
+main .hd>div:first-child::after{height:2px;width:44px;margin-top:12px;background:linear-gradient(90deg,#2563eb,#a9c7ff,transparent)}
+main .card,main .kpi,main .it,main .mc,main details.guide,.sheet .card,.sheet .aud div,.login .card{
+ background:radial-gradient(ellipse at var(--glass-x,18%) var(--glass-y,0%),rgb(157 191 255 / var(--glass-flare,0)),transparent 65%),linear-gradient(145deg,#fff,#fcfdff 90%);border-color:#e0e7f0;box-shadow:var(--sh)
+}
+main .kpi{min-height:150px;padding:16px 18px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:5px}
+main .kpi .kpi-icon{width:31px;height:31px;border-radius:8px;display:grid;place-items:center;background:#edf3ff;color:#2558bb;flex:none;margin-bottom:1px}
+main .kpi .kpi-icon svg{width:18px;height:18px}
+main .kpi:nth-child(1){background:radial-gradient(ellipse at 100% 0%,#6795f063,transparent 65%),linear-gradient(135deg,#173d82,#2563eb);border-color:#2960cc;box-shadow:0 10px 22px -13px #1d4ed8b0}
+main .kpi:nth-child(1) .kpi-icon{background:#ffffff24;color:#fff}
+main .kpi:nth-child(1) b,main .kpi:nth-child(1) span{color:#fff}
+main .kpi:nth-child(1) small{color:#e0ebff}
+main .kpi:nth-child(5) .kpi-icon,main .kpi:nth-child(6) .kpi-icon{background:#fff4e0;color:#8a5e17}
+main .kpi:nth-child(7) .kpi-icon,main .kpi:nth-child(8) .kpi-icon{background:#e5f7ee;color:#087c57}
+main .kpi b{font-size:34px;line-height:1.05;margin:1px 0;color:#14243b}
+main .kpi span{font-size:13px;font-weight:700;color:#435771;line-height:1.35}
+main .kpi small{font-size:11.5px;line-height:1.45;color:#53657d;margin-top:auto}
+main .kpi::before{opacity:0}
+main .kpi::after,main .mc::after{background:linear-gradient(120deg,transparent 25%,#c4d8fc1f 46%,#ffffff60 50%,transparent 70%);background-size:240% 100%;background-position:100% 0}
+main .card h2{font-size:16px;letter-spacing:-.02em;color:#14243b}
+main .card:focus-within,main details.guide:focus-within,.sheet .card:focus-within,.login .card:focus-within{border-color:#9cbcf1;box-shadow:0 0 0 2px #b9d1fc40,var(--sh)}
+@media(hover:hover) and (pointer:fine){
+ main .card:hover,main .kpi:hover,main .it:hover,main .mc:hover,main details.guide:hover,.sheet .card:hover,.sheet .aud div:hover,.login .card:hover{--glass-flare:.14;border-color:#a2bff0;box-shadow:0 0 0 1px #a8c6ff2e,0 10px 30px -15px #2563eb49,0 0 20px #b6d1ff35}
+ main .kpi:nth-child(1):hover{border-color:#8eb8ff;box-shadow:0 0 0 1px #9bc0ff42,0 12px 27px -12px #1d4ed8aa}
+ main .kpi:nth-child(1):hover b{color:#fff}
+ main .kpi:not(:first-child):hover b,main .it:hover .nm,main .mc:hover h3{color:#1d4ed8;text-shadow:none}
+ .btn:not(:disabled):hover{border-color:#9cbbef;box-shadow:0 5px 16px -9px #2563eb55}
+ .btn.p:not(:disabled):hover{box-shadow:0 7px 20px -7px #2563eb80}
+}
+.btn{border-radius:10px;font-weight:700}
+.btn.p,.batch .btn.p{background:linear-gradient(115deg,#2358d7,#2563eb 65%,#3476f1);border-color:#245cda;color:#fff;box-shadow:0 5px 13px -7px #2563eb88}
+.btn.p:hover{background:linear-gradient(115deg,#1d4ed8,#3476f1)}
+.btn.s,.linkbox{background:#edf3ff;border-color:#d7e4fa;color:#214eb0}
+.btn.d{color:var(--bad)}
+.chips button.on{background:#e5edff;color:#1d4ed8;border-color:#c4d6fa}
+input,select,textarea{border-color:#d7e1ed;background:#fff}
+input:focus,select:focus,textarea:focus{border-color:#83a8ef;box-shadow:0 0 0 3px #2563eb14}
+.fun i,.bars i::after,.prog i{background:linear-gradient(90deg,#3062c5,#5585ec,#8fb7ff);box-shadow:none}
+.fun div{grid-template-columns:110px minmax(0,1fr) 36px}
+.bars i,.prog{background:#eaf0f7}
+.t th{background:#f5f7fb;color:#53657d;font-size:12px}.t td{border-bottom-color:#e9eef5}.t tr[data-lead]:hover td{background:#f0f5ff}
+@media(min-width:980px){main{padding:36px 36px 56px}.kpis{gap:14px}.two{gap:16px}.side .brand{padding-left:5px}}
+@media(max-width:600px){main .kpi{min-height:146px;padding:13px 12px}main .kpi b{font-size:29px}main .kpi .kpi-icon{width:29px;height:29px}.fun div{grid-template-columns:92px minmax(0,1fr) 30px}}
+@media(prefers-reduced-motion:reduce){main .kpi,main .card,main .it,main .mc{--glass-flare:0!important}}
+
 </style>
 </head>
 <body>
@@ -1168,7 +1227,8 @@ function renderPainel(){
     ['Vendas realizadas', won, 'Empresas na etapa Fechado.'],
     ['Taxa de conversão', sent ? Math.round(won/sent*100)+'%' : '—', 'Fechados entre os que receberam proposta.'],
   ];
-  $('#kpis').innerHTML = k.map(([n,v,d]) => `<div class="kpi"><span>${n}</span><b>${v}</b><small>${d}</small></div>`).join('');
+  const kpiIcons = ["<path d=\"M3 21h18M5 21V8l7-4 7 4v13M9 21v-4h6v4M9 11h.01M15 11h.01M9 14h.01M15 14h.01\"/>","<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9h18m-11 3-3 3 3 3m4-6 3 3-3 3\"/>","<path d=\"m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13\"/>","<path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","<path d=\"m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5\"/>","<path d=\"M20 11.5a7.5 7.5 0 0 1-7.5 7.5H4l1.5-4A7.5 7.5 0 1 1 20 11.5Z\"/><path d=\"M8 11h8m-8 4h5\"/>","<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8 12 3 3 5-6\"/>","<path d=\"m3 17 6-6 4 4 8-9m-6 0h6v6\"/>"];
+  $('#kpis').innerHTML = k.map(([n,v,d],i) => `<div class="kpi"><div class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${kpiIcons[i]}</svg></div><span>${n}</span><b>${v}</b><small>${d}</small></div>`).join('');
   const tot = Math.max(1, L.length), cnt = f => L.filter(f).length;
   const pres = [['Sem site', cnt(l => l.siteKind==='none')],['Só rede social', cnt(l => l.siteKind==='social')],['Site fora do ar', cnt(l => l.siteKind==='offline')],['Site gratuito', cnt(l => l.siteKind==='builder')],['Site próprio', cnt(l => l.siteKind==='own')]];
   $('#presence').innerHTML = pres.map(([n,v]) => `<div><p><span>${n}</span><b>${v}</b></p><i style="--w:${v/tot*100}%"></i></div>`).join('');
