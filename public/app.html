@@ -111,7 +111,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}.t th{text-align:left
 .pv{position:fixed;inset:0;z-index:80;background:var(--nav);display:none;flex-direction:column}
 .pv.on{display:flex}
 .pv .bar{display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:#17181d;border-bottom:1px solid var(--ln)}
-.pv iframe{flex:1;width:100%;border:0;background:#17181d}
+.pv iframe{flex:1;width:100%;border:0;background:#17181d;min-height:0}.pv-controls{display:flex;align-items:center;gap:8px;flex:1;min-width:0;flex-wrap:wrap}.pv-controls select{flex:1;min-width:0;max-width:100%;width:auto;padding:8px 12px;font-weight:600;background:#fff;color:#172039}.pv-controls button{background:#fff;color:#172039;border:1px solid #dce0e7;border-radius:8px;min-height:36px;padding:7px 10px;cursor:pointer;font:600 13px system-ui}.pv-controls button.on{background:#dbeafe;border-color:#7298d5}.pv-controls .pv-dev{display:flex;gap:4px;flex:none}.pv-controls .pv-dir{flex:none;width:38px;display:grid;place-items:center}.pv-dir svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}@media(max-width:650px){.pv-controls .pv-dev{flex-basis:100%;justify-content:center}.pv-controls select{font-size:13px}.pv .bar{align-items:flex-start}}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-140%);z-index:99;background:var(--nav);color:#17181d;padding:12px 16px;border-radius:12px;font-weight:700;font-size:14px;max-width:min(92vw,520px);transition:transform .3s cubic-bezier(.23,1,.32,1);box-shadow:0 12px 30px -10px #15203980}
 .toast{visibility:hidden}.toast.on{transform:translateX(-50%) translateY(0);visibility:visible}.toast.err{background:var(--bad)}
 details.guide{background:#17181d;border:1px solid var(--ln);border-radius:var(--r);padding:4px 20px;margin-bottom:14px;box-shadow:var(--sh)}
@@ -527,7 +527,7 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
 </nav>
 
 <div class="sheet" id="sheet"><div class="pn" id="sheetPn"></div></div>
-<div class="pv" id="pv"><div class="bar"><div class="chips" id="pvTabs" style="flex:1"></div><button class="x" data-act="pv-close" aria-label="Fechar">×</button></div><iframe id="pvFrame" title="Prévia"></iframe></div>
+<div class="pv" id="pv"><div class="bar"><div id="pvTabs" class="pv-controls"></div><button class="x" data-act="pv-close" aria-label="Fechar">×</button></div><iframe id="pvFrame" title="Prévia"></iframe></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -619,14 +619,9 @@ const TPL = (() => {
     return out;
   }
 
-  // Ícones simples (linhas)
-  const IC = [
-    '<path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6L3.3 9.2l6.1-.6z"/>',
-    '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    '<path d="M4 12.5l5 5L20 6.5"/>',
-    '<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/>'
-  ];
-  const icon = (i, cls='') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[i%4]}</svg>`;
+  // Ícones vetoriais próprios, por função; quando não houver correspondência, não decorar.
+  const IC = { pizza:'<path d="M3 3a23 23 0 0 1 18 0L12 22 3 3Z"/><circle cx="10" cy="8" r="1"/><circle cx="15" cy="10" r="1"/>', cut:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 13 13M8 16 21 3"/>', tools:'<path d="m14 6 4-4 4 4-4 4h-4l-9 10-3-3 10-10V3"/>', calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>', home:'<path d="m3 11 9-8 9 8v10H3zM9 21v-7h6v7"/>', document:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>', bag:'<path d="M4 8h16l1 13H3zM9 9V6a3 3 0 0 1 6 0v3"/>', car:'<path d="m4 11 2-5h12l2 5v7H4zM4 18v2m16-2v2M8 14h1m6 0h1"/>', paw:'<circle cx="5" cy="8" r="2"/><circle cx="10" cy="5" r="2"/><circle cx="15" cy="5" r="2"/><circle cx="19" cy="9" r="2"/><path d="M5 18c0-3 4-6 7-6s7 3 7 6c0 4-5 3-7 2-2 1-7 2-7-2Z"/>' };
+  const icon = text => { const t=String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); const k=/pizza|esfiha/.test(t)?'pizza':/corte|barba|cabelo|tosa|mecha|escova/.test(t)?'cut':/oficina|freio|suspensao|oleo|motor|reparo/.test(t)?'tools':/carro|veiculo/.test(t)?'car':/consulta|agenda|horario/.test(t)?'calendar':/imovel|locacao|casa/.test(t)?'home':/imposto|contab|folha|documento|direito/.test(t)?'document':/entrega|delivery|pedido|produto/.test(t)?'bag':/pet|racao|veterin/.test(t)?'paw':'';return k?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`:''; };
   const chatSvg = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/><path d="M9 10.5c.5 2 2 3.5 4 4l1.3-1.2 2 .8"/></svg>';
   const stars = r => { const n = Math.round(r||0); return '★★★★★'.slice(0,n) + '<span style="opacity:.25">' + '★★★★★'.slice(0,5-n) + '</span>'; };
   const fmtRating = r => (r||0).toFixed(1).replace('.', ',');
@@ -657,6 +652,7 @@ const TPL = (() => {
     const man = lead.imgs && lead.imgs.m && lead.imgs.m[model || 1];
     let meta = {}, credits = [];
     if (man && man.length) { photos.length = 0; man.forEach(e => { photos.push(e.src); meta[e.src] = e; }); credits = (lead.imgs.credits || []).filter((c, i) => man.some(e => e.c === i)); }
+    const unique = [...new Set(photos.filter(Boolean))]; photos.length=0; photos.push(...unique);
     META = meta;
     const waText = encodeURIComponent(`Olá! Vim pelo site da ${lead.name} e gostaria de mais informações.`);
     const wa = lead.wa ? `https://wa.me/${lead.wa}?text=${waText}` : (lead.phone ? `tel:${(lead.phone||'').replace(/\D/g,'')}` : '#contato');
@@ -666,7 +662,7 @@ const TPL = (() => {
       // ContentValidator: só informação confirmada; nada de serviços ou textos inventados
       about: clean((b.about && b.about.length > 50 ? b.about : '') || det.summary || '') || factual(lead, city),
       services: (b.services && b.services.length >= 2 ? b.services.slice(0,8).map(t => [clean(t), '']) : []),
-      logo: proxied(b.logo), highlights: (det.highlights || []).slice(0,6), video: /^[A-Za-z0-9_-]{11}$/.test(b.video||'') ? b.video : '', igReel: ((b.igReels||[])[0]||{}).permalink && /^https:\/\/www\.instagram\.com\/(reel|p)\/[A-Za-z0-9_-]+\/?$/.test(b.igReels[0].permalink) ? b.igReels[0].permalink.replace(/\/?$/,'/') : '',
+      logo: proxied(b.logo), highlights: (det.highlights || []).slice(0,6), order: orderUrl(lead),
       socials: socialsOf(lead),
       rating: lead.rating, count: lead.reviewsCount || 0, reviews, photos, meta, credits, seg: lead.imgs?.seg || '', hours: det.hours || [],
       wa, waLabel: lead.wa ? 'WhatsApp' : 'Ligar',
@@ -691,18 +687,24 @@ const TPL = (() => {
 .js [data-r]{opacity:0;transform:translateY(22px);transition:opacity .8s cubic-bezier(.23,1,.32,1),transform .8s cubic-bezier(.23,1,.32,1)}.js [data-r].in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.js [data-r]{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
 ${css}
-${EXTRA_CSS}</style></head>`;
+${EXTRA_CSS}
+
+.pc-gallery{position:relative;margin:36px auto 0;max-width:100%;min-width:0;color:inherit}.pc-viewport{overflow:hidden;border-radius:12px;position:relative;background:color-mix(in srgb,currentColor 6%,transparent)}.pc-strip{display:flex;transition:transform .7s cubic-bezier(.22,.61,.36,1);will-change:transform}.pc-slide{flex:0 0 100%;min-width:0;aspect-ratio:16/10;display:grid;place-items:center;overflow:hidden}.pc-slide img{width:100%;height:100%;object-fit:contain;max-height:650px}.pc-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px}.pc-controls button{background:transparent;color:inherit;border:1px solid currentColor;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;opacity:.85}.pc-controls button:hover{opacity:1;background:color-mix(in srgb,currentColor 10%,transparent)}.pc-controls svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.pc-count{font:500 13px/1 system-ui;letter-spacing:.12em;font-variant-numeric:tabular-nums}.pc-controls button:focus-visible,.btn:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:4px}.pc-gallery[data-single] .pc-controls{display:none}.pc-gallery [data-pause]{border-color:transparent}.pc-gallery [data-paused] .pc-pause,.pc-gallery [data-pause]:not([data-paused]) .pc-play{display:none}.pc-viewport:focus-visible{outline:2px solid currentColor;outline-offset:4px}nav .nm span,nav .logo span,nav .brand span{overflow-wrap:anywhere;white-space:normal}.sv>div svg{width:24px;height:24px;padding:0;border-radius:0;background:none}.sv>div{box-shadow:none}.pc-hero-bg{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}.pc-hero-bg img{width:100%;height:100%;object-fit:cover;animation:pc-ken 16s ease-out both}.pc-hero-bg:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0b0b0d 3%,#0b0b0d91 48%,#0b0b0d40)}.hero>.w{position:relative;z-index:1}@keyframes pc-ken{from{transform:scale(1.08)}to{transform:scale(1)}}.pc-order{margin:0 auto 36px;text-align:center}.pc-order a{text-decoration:none;display:inline-flex;align-items:center;gap:12px;border:1px solid currentColor;padding:12px 24px;border-radius:6px;font-weight:600}.pc-order svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}.pc-note{font:12px/1.5 system-ui;color:inherit;opacity:.75;text-align:center;padding:12px 24px 28px;margin:0}@media(max-width:600px){.pc-slide{aspect-ratio:4/3}.pc-gallery{margin-top:24px}.pc-controls{gap:10px}.fab{right:12px;bottom:12px}.fab span{display:none}.fab{padding:12px}}@media(prefers-reduced-motion:reduce){.pc-strip,.pc-hero-bg img{transition:none;animation:none}}
+</style></head>`;
   }
   const ribbon = (d, n) => `<div class="rib" id="top"><span>Prévia exclusiva para <b>${esc(d.name)}</b> · ${esc((FAMILIES[n]||{}).name||'Modelo '+n)}</span><a href="../">Ver os ${d.nModels} modelos →</a></div>`;
-  const tail = d => credits(d) + `<a class="fab" href="${esc(d.wa)}" target="_blank" rel="noopener">${chatSvg}<span>${esc(d.waLabel)}</span></a>
-<script>(function(){var els=document.querySelectorAll('[data-r]');if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return}var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});els.forEach(function(e){io.observe(e)})})()<\/script></body></html>`;
+  const tail = d => orderLink(d) + credits(d) + `<p class="pc-note">Prévia demonstrativa. Fotografias sujeitas à confirmação de autorização antes da publicação final.</p>` + `<a class="fab" href="${esc(d.wa)}" target="_blank" rel="noopener">${chatSvg}<span>${esc(d.waLabel)}</span></a>
+<script>(function(){var els=document.querySelectorAll('[data-r]');if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return}var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});els.forEach(function(e){io.observe(e)})})()<\/script><script>(function(){var reduced=matchMedia('(prefers-reduced-motion: reduce)');document.querySelectorAll('.pc-gallery').forEach(function(g){var v=g.querySelector('.pc-viewport'),strip=g.querySelector('.pc-strip'),slides=Array.from(strip.children),count=g.querySelector('.pc-count'),pause=g.querySelector('[data-pause]'),n=slides.length,i=0,t=null,visible=false,hover=false,focused=false,stopped=reduced.matches,x=null;if(n<2)return;function stop(){clearInterval(t);t=null}function schedule(){stop();if(visible&&!stopped&&!hover&&!focused&&!document.hidden&&!reduced.matches)t=setInterval(function(){go(i+1)},5000)}function go(next){i=(next+n)%n;strip.style.transform='translate3d('+(-i*100)+'%,0,0)';slides.forEach(function(el,j){el.setAttribute('aria-hidden',j===i?'false':'true')});count.textContent=String(i+1).padStart(2,'0')+' / '+String(n).padStart(2,'0')}function manual(next){go(next);schedule()}function label(){pause.toggleAttribute('data-paused',stopped);pause.setAttribute('aria-label',stopped?'Reproduzir slides':'Pausar slides');pause.title=stopped?'Reproduzir':'Pausar'}g.querySelector('[data-prev]').addEventListener('click',function(){manual(i-1)});g.querySelector('[data-next]').addEventListener('click',function(){manual(i+1)});pause.addEventListener('click',function(){stopped=!stopped;label();schedule()});g.addEventListener('mouseenter',function(){hover=true;schedule()});g.addEventListener('mouseleave',function(){hover=false;schedule()});g.addEventListener('focusin',function(){focused=true;schedule()});g.addEventListener('focusout',function(e){if(!g.contains(e.relatedTarget)){focused=false;schedule()}});v.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();manual(i+(e.key==='ArrowRight'?1:-1))}});v.addEventListener('touchstart',function(e){x=e.touches[0].clientX},{passive:true});v.addEventListener('touchend',function(e){if(x!==null){var d=e.changedTouches[0].clientX-x;if(Math.abs(d)>45)manual(i+(d<0?1:-1));x=null}},{passive:true});document.addEventListener('visibilitychange',schedule);if('IntersectionObserver' in window)new IntersectionObserver(function(es){visible=es[0].isIntersecting;schedule()},{threshold:.25}).observe(g);else{visible=true;schedule()}if(reduced.addEventListener)reduced.addEventListener('change',function(){if(reduced.matches)stopped=true;label();schedule()});go(0);label()})})()<\/script></body></html>`;
   const hoursList = d => d.hours.length ? `<ul class="hrs">${d.hours.map(h => { const i = h.indexOf(':'); return `<li><span>${esc(h.slice(0,i))}</span><b>${esc(h.slice(i+1).trim())}</b></li>`; }).join('')}</ul>` : `<p>Consulte nossos horários pelo WhatsApp.</p>`;
   const ratingBadge = (d, cls='rate') => d.rating && d.count ? `<a class="${cls}" href="${esc(d.mapsUrl)}" target="_blank" rel="noopener"><span class="st">${stars(d.rating)}</span> <b>${fmtRating(d.rating)}</b> · ${d.count} avaliações no Google</a>` : '';
   const SOC = { instagram:'Instagram', facebook:'Facebook', tiktok:'TikTok', youtube:'YouTube' };
   const logoImg = (d, h=40) => d.logo ? `<img src="${esc(d.logo)}" alt="Logo ${esc(d.name)}" style="height:${h}px;width:auto;max-width:${h*3}px;object-fit:contain;border-radius:8px" onerror="this.remove()">` : '';
-  const chips = d => d.highlights.length ? `<div class="hl">${d.highlights.map(h => `<span>✓ ${esc(h)}</span>`).join('')}</div>` : '';
+  const chips = d => d.highlights.length ? `<div class="hl">${d.highlights.map(h => `<span>${esc(h)}</span>`).join('')}</div>` : '';
   const socialRow = d => d.socials.length ? `<div class="soc">${d.socials.map(([k,v]) => `<a href="${esc(v)}" target="_blank" rel="noopener">${SOC[k]||k}</a>`).join('')}</div>` : '';
-  const videoBox = d => !d.video && d.igReel ? `<div class="vid" data-r style="max-width:420px;margin:0 auto;aspect-ratio:9/15;padding:0;height:auto"><iframe src="${esc(d.igReel)}embed" title="Vídeo de ${esc(d.name)} no Instagram" loading="lazy" style="position:static;width:100%;height:100%;border:0" allowtransparency="true"></iframe></div>` : d.video ? `<div class="vid" data-r><iframe src="https://www.youtube-nocookie.com/embed/${esc(d.video)}" title="Vídeo de ${esc(d.name)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>` : '';
+  const arrowSvg = dir => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dir<0?'m14 5-7 7 7 7':'m10 5 7 7-7 7'}"/></svg>`;
+  const gallery = (d, list) => { const photos=[...new Set(list.filter(Boolean))]; if(!photos.length)return ''; return `<div class="pc-gallery" role="region" aria-label="Galeria de fotografias"${photos.length===1?' data-single':''}><div class="pc-viewport" tabindex="0" aria-label="Use as setas do teclado para navegar"><div class="pc-strip">${photos.map((src,i)=>`<div class="pc-slide" aria-hidden="${i!==0}" role="group" aria-label="${i+1} de ${photos.length}">${img(src,d.name)}</div>`).join('')}</div></div><div class="pc-controls"><button type="button" data-prev aria-label="Imagem anterior">${arrowSvg(-1)}</button><span class="pc-count">01 / ${String(photos.length).padStart(2,'0')}</span><button type="button" data-next aria-label="Próxima imagem">${arrowSvg(1)}</button><button type="button" data-pause aria-label="Pausar slides"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pc-pause" d="M9 5v14m6-14v14"/><path class="pc-play" d="m8 5 11 7-11 7z"/></svg></button></div></div>`; };
+  const orderUrl = lead => { try { const u=new URL(lead.website||''); const h=u.hostname.toLowerCase(); return u.protocol==='https:'&&['anota.ai','ifood.com.br','ifood.com','aiqfome.com','rappi.com.br','goomer.app','goomer.com.br'].some(x=>h===x||h.endsWith('.'+x))?u.href:''; }catch(e){return ''} };
+  const orderLink = d => d.order ? `<div class="pc-order"><a href="${esc(d.order)}" target="_blank" rel="noopener noreferrer">Ver cardápio e fazer pedido <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>` : '';
   const EXTRA_CSS = `.hl{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}.hl span{font-size:14px;font-weight:600;padding:7px 12px;border-radius:999px;background:color-mix(in srgb,var(--a) 12%,transparent);color:inherit;border:1px solid color-mix(in srgb,var(--a) 30%,transparent)}
 .soc{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.soc a{font-weight:700;font-size:14px;text-decoration:none;padding:9px 14px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--a) 45%,transparent)}
 .cred{font:13px/1.5 system-ui,sans-serif;color:#6b7280;background:#f8fafc;padding:14px 20px 70px;border-top:1px solid #e5e7eb}.cred summary{cursor:pointer;max-width:1100px;margin:0 auto}.cred ul{max-width:1100px;margin:10px auto 0;padding-left:18px}.cred a{color:#475569}
@@ -722,7 +724,7 @@ body{font:17px/1.65 'DM Sans',system-ui,sans-serif;color:var(--ink);background:#
 h1,h2,h3{font-family:'DM Serif Display',Georgia,serif;font-weight:400;line-height:1.08;margin:0 0 .4em;text-wrap:balance}
 h1{font-size:clamp(40px,6vw,68px)}h2{font-size:clamp(32px,4vw,46px)}
 .w{max-width:1160px;margin:auto;padding:0 22px}
-nav{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav{position:relative;z-index:5;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 nav .w{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
 .logo{font:400 24px 'DM Serif Display',serif;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .links{display:flex;gap:26px;font-size:15px}.links a{text-decoration:none;color:var(--mut)}
@@ -758,10 +760,10 @@ footer{padding:48px 0 100px;color:var(--mut);font-size:14px}footer .w{display:fl
 <nav><div class="w"><a class="logo" href="#top" style="display:flex;align-items:center;gap:10px">${logoImg(d,38)}<span>${esc(d.name)}</span></a><div class="links">${d.services.length?'<a href="#servicos">Serviços</a>':''}<a href="#sobre">Sobre</a>${d.reviews.length?'<a href="#avaliacoes">Avaliações</a>':''}<a href="#contato">Contato</a></div><a class="btn sm" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.waLabel)}</a></div></nav>
 <header class="hero"><div class="w"><div data-r><span class="pill">${esc(d.category || 'Atendimento')} · ${esc(d.city)}</span><h1>${esc(d.hero)}</h1><p class="lead">${esc(d.sub)}</p><div class="acts"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a><a class="btn g" href="#contato">Como chegar</a></div>${ratingBadge(d)}</div>
 <div class="ph" data-r>${p[0]?img(p[0], d.name, '', true):'<div class="ph0"></div>'}</div></div></header>
-${d.services.length?`<section id="servicos"><div class="w"><div class="kick">O que oferecemos</div><h2>Serviços</h2><div class="sv">${d.services.map(([t,x],i)=>`<div data-r>${icon(i)}<h3>${esc(t)}</h3>${x?`<p>${esc(x)}</p>`:''}</div>`).join('')}</div></div></section>`:''}
-<section class="ab" id="sobre"><div class="w g2"><div data-r><div class="kick">Sobre nós</div><h2>Conheça a ${esc(d.name)}</h2><p class="lead">${esc(d.about)}</p>${chips(d)}<p style="margin-top:22px"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">Fale com a gente</a></p></div><div data-r>${p[1]?img(p[1], d.name):(p[0]?img(p[0], d.name):'')}</div></div>
-${d.video||d.igReel?`<div class="w">${videoBox(d)}</div>`:''}
-${p.length>3?`<div class="w"><div class="gal">${p.slice(2,8).map(s=>`<div data-r>${img(s, d.name)}</div>`).join('')}</div></div>`:''}</section>
+${d.services.length?`<section id="servicos"><div class="w"><div class="kick">O que oferecemos</div><h2>Serviços</h2><div class="sv">${d.services.map(([t,x],i)=>`<div data-r>${icon(t)}<h3>${esc(t)}</h3>${x?`<p>${esc(x)}</p>`:''}</div>`).join('')}</div></div></section>`:''}
+<section class="ab" id="sobre"><div class="w g2"><div data-r><h2>Conheça a ${esc(d.name)}</h2><p class="lead">${esc(d.about)}</p>${chips(d)}<p style="margin-top:22px"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">Fale com a gente</a></p></div><div data-r>${p[1]?img(p[1], d.name):(p[0]?img(p[0], d.name):'')}</div></div>
+
+${p.length>3?`<div class="w">${gallery(d,p.slice(2,8))}</div>`:''}</section>
 ${d.reviews.length?`<section id="avaliacoes"><div class="w"><div class="kick">Avaliações reais do Google</div><h2>Quem conhece, recomenda</h2>${ratingBadge(d)}<div class="rvs">${reviewCards(d)}</div></div></section>`:''}
 <section class="inf" id="contato"><div class="w"><div data-r><div class="kick">Visite-nos</div><h2>Horários e localização</h2>${hoursList(d)}<div class="ct">${d.address?`<span>${esc(d.address)}</span>`:''}${d.phone?`<span>${esc(d.phone)}</span>`:''}</div>${socialRow(d)}</div><div data-r><iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></section>
 <div class="cta" data-r><h2>Vamos conversar?</h2><p>Atendimento rápido pelo WhatsApp.</p><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a></div>
@@ -791,8 +793,6 @@ nav{position:absolute;top:0;left:0;right:0;z-index:40}nav .w{display:flex;justif
 section{padding:100px 0}.kick{font-size:14px;color:var(--hi);font-weight:700;margin-bottom:12px}
 .sv{margin-top:40px;border-top:1px solid var(--line)}.sv>div{display:grid;grid-template-columns:56px 1fr 1.2fr;gap:24px;align-items:center;padding:30px 0;border-bottom:1px solid var(--line);transition:padding .3s cubic-bezier(.23,1,.32,1)}.sv>div:hover{padding-left:10px}
 .sv svg{width:30px;height:30px;color:var(--a)}.sv h3{font-size:clamp(22px,2.6vw,30px);margin:0;text-transform:uppercase}.sv p{margin:0;color:var(--mut)}
-.gal{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 22px 18px;margin-top:36px;scrollbar-width:thin}
-.gal img{flex:none;width:min(78vw,420px);aspect-ratio:4/5;object-fit:cover;border-radius:18px;scroll-snap-align:start}
 .ab{background:var(--c)}.ab .w{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}.ab p{color:#cfcfd4;font-size:19px}
 .big{font:800 clamp(64px,10vw,120px)/1 'Archivo',sans-serif;color:var(--a)}
 .rvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:36px}
@@ -805,14 +805,12 @@ iframe{width:100%;height:440px;border:0;border-radius:20px;filter:grayscale(1) i
 footer{border-top:1px solid var(--line);padding:40px 0 100px;color:var(--mut);font-size:14px}footer .w{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 @media(max-width:860px){.ab .w,.inf .w{grid-template-columns:1fr}.sv>div{grid-template-columns:40px 1fr}.sv p{grid-column:2}section{padding:72px 0}.hero{padding-bottom:56px}}
 @media(prefers-reduced-motion:reduce){.bar div{animation:none}}`;
-    const mq = Array(2).fill(Array(4).fill(`${esc(d.name)}<b>✦</b>${esc(d.category||d.city)}<b>✦</b>`).join('')).join('');
     return head(d, 'Cinematográfico', 'family=Archivo:wght@800&family=Inter:wght@400;500;600;700', css) + `<body>${ribbon(d,2)}
-<header class="hero"><nav><div class="w"><a class="logo" href="#top" style="display:flex;align-items:center;gap:10px">${logoImg(d,36)}<span>${esc(d.name)}</span></a><a class="btn sm" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.waLabel)}</a></div></nav>
+<header class="hero">${p[0]?`<div class="pc-hero-bg">${img(p[0], d.name, '', true)}</div>`:''}<nav><div class="w"><a class="logo" href="#top" style="display:flex;align-items:center;gap:10px">${logoImg(d,36)}<span>${esc(d.name)}</span></a><a class="btn sm" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.waLabel)}</a></div></nav>
 <div class="w" data-r><div class="tag">${esc(d.category || 'Bem-vindo')} em ${esc(d.city)}</div><h1>${esc(d.hero)}</h1><p class="lead">${esc(d.sub)}</p><div class="acts"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a><a class="btn o" href="#servicos">${d.services.length?'Serviços':'Ver fotos'}</a></div>${ratingBadge(d)}</div></header>
-<div class="bar" aria-hidden="true"><div>${mq}</div></div>
-<section id="servicos"><div class="w">${d.services.length?`<div class="kick">O que fazemos</div><h2>Serviços</h2><div class="sv">${d.services.map(([t,x],i)=>`<div data-r>${icon(i)}<h3>${esc(t)}</h3>${x?`<p>${esc(x)}</p>`:''}</div>`).join('')}</div>`:`<div class="kick">Fotos</div><h2>${esc(d.name)}</h2>`}</div>
-${p.length>1?`<div class="gal">${p.slice(1,9).map(s=>img(s, d.name)).join('')}</div>`:''}</section>
-<section class="ab"><div class="w"><div data-r>${d.rating&&d.count?`<div class="big">${fmtRating(d.rating)}<span style="font-size:.35em;color:var(--mut)"> /5</span></div><p>Nota média em ${d.count} avaliações no Google.</p>`:`<h2>Sobre</h2>`}</div><div data-r><div class="kick">Sobre nós</div><p>${esc(d.about)}</p>${chips(d)}<p style="margin-top:22px"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">Fale com a gente</a></p></div></div>${d.video||d.igReel?`<div class="w">${videoBox(d)}</div>`:''}</section>
+<section id="servicos"><div class="w">${d.services.length?`<div class="kick">O que fazemos</div><h2>Serviços</h2><div class="sv">${d.services.map(([t,x],i)=>`<div data-r>${icon(t)}<h3>${esc(t)}</h3>${x?`<p>${esc(x)}</p>`:''}</div>`).join('')}</div>`:``}</div>
+${p.length>1?`<div class="w">${gallery(d,p.slice(1,9))}</div>`:''}</section>
+<section class="ab"><div class="w"><div data-r>${d.rating&&d.count?`<div class="big">${fmtRating(d.rating)}<span style="font-size:.35em;color:var(--mut)"> /5</span></div><p>Nota média em ${d.count} avaliações no Google.</p>`:`<h2>${esc(d.name)}</h2>`}</div><div data-r><p>${esc(d.about)}</p>${chips(d)}<p style="margin-top:22px"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">Fale com a gente</a></p></div></div></section>
 ${d.reviews.length?`<section><div class="w"><div class="kick">Avaliações reais do Google</div><h2>Palavra de cliente</h2><div class="rvs">${reviewCards(d)}</div></div></section>`:''}
 <section class="inf" id="contato"><div class="w"><div data-r><div class="kick">Onde estamos</div><h2>Venha nos ver</h2>${hoursList(d)}<div class="ct">${d.address?`<span>${esc(d.address)}</span>`:''}${d.phone?`<span>${esc(d.phone)}</span>`:''}</div>${socialRow(d)}</div><div data-r><iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></section>
 <div class="cta"><div class="w" data-r><h2>Bora começar?</h2><p class="lead" style="margin-inline:auto">Chame no WhatsApp e fale direto com a nossa equipe.</p><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a></div></div>
@@ -866,8 +864,8 @@ footer{padding:40px 0 100px;text-align:center;color:var(--mut);font-size:14px}
 <nav><div class="w"><a class="logo" href="#top">${d.logo ? logoImg(d,38) : `<i>${esc((d.name||'?').trim()[0].toUpperCase())}</i>`}<span>${esc(d.name)}</span></a><a class="btn sm" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.waLabel)}</a></div></nav>
 <header class="hero"><div class="w"><div data-r><span class="chip">${esc(d.category || 'Bem-vindo')} · ${esc(d.city)}</span><h1>${esc(d.hero)}</h1><p class="lead">${esc(d.sub)}</p><div class="acts"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a><a class="btn l" href="#contato">Ver endereço</a></div>${ratingBadge(d)}</div>
 <div class="mo" data-r>${mo}</div></div></header>
-${d.services.length?`<section id="servicos"><div class="w ctr"><span class="kick">Nossos serviços</span><h2>Como podemos ajudar</h2><div class="sv">${d.services.map(([t,x],i)=>`<div data-r style="text-align:left">${icon(i)}<h3>${esc(t)}</h3>${x?`<p>${esc(x)}</p>`:''}</div>`).join('')}</div></div></section>`:''}
-<section class="ab"><div class="w"><div data-r>${p[3]?img(p[3], d.name):(p[0]?img(p[0], d.name):'<div class="f" style="aspect-ratio:1;border-radius:30px;background:var(--soft)"></div>')}</div><div data-r><span class="kick">Quem somos</span><h2>Prazer, ${esc(d.name)}</h2><p class="lead" style="margin-left:0">${esc(d.about)}</p>${chips(d)}<p style="margin-top:22px"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">Fale com a gente</a></p></div></div>${d.video||d.igReel?`<div class="w">${videoBox(d)}</div>`:''}</section>
+${d.services.length?`<section id="servicos"><div class="w ctr"><span class="kick">Nossos serviços</span><h2>Como podemos ajudar</h2><div class="sv">${d.services.map(([t,x],i)=>`<div data-r style="text-align:left">${icon(t)}<h3>${esc(t)}</h3>${x?`<p>${esc(x)}</p>`:''}</div>`).join('')}</div></div></section>`:''}
+<section class="ab"><div class="w"><div data-r>${p[3]?img(p[3], d.name):(p[0]?img(p[0], d.name):'<div class="f" style="aspect-ratio:1;border-radius:30px;background:var(--soft)"></div>')}</div><div data-r><h2>Prazer, ${esc(d.name)}</h2><p class="lead" style="margin-left:0">${esc(d.about)}</p>${chips(d)}<p style="margin-top:22px"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">Fale com a gente</a></p></div></div></section>
 ${d.reviews.length?`<section><div class="w ctr"><span class="kick">Avaliações do Google</span><h2>O carinho de quem já veio</h2>${ratingBadge(d)}<div class="rvs">${reviewCards(d)}</div></div></section>`:''}
 <section style="padding-top:${d.reviews.length?0:88}px"><div class="w ctr"><span class="kick">Dúvidas</span><h2>Perguntas frequentes</h2><div class="faq">${faq.map(([q,r])=>`<details data-r><summary>${esc(q)}</summary><p>${esc(r)}</p></details>`).join('')}</div></div></section>
 <section class="inf" id="contato" style="padding-top:0"><div class="w"><div class="card" data-r><span class="kick">Visite-nos</span><h2>Estamos te esperando</h2>${hoursList(d)}<div class="ct">${d.address?`<span>${esc(d.address)}</span>`:''}${d.phone?`<span>${esc(d.phone)}</span>`:''}</div>${socialRow(d)}</div><div data-r style="height:100%"><iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></section>
@@ -890,11 +888,10 @@ ${d.reviews.length?`<section><div class="w ctr"><span class="kick">Avaliações 
   function rank(lead){
     const g = lead.group || groupOf(lead), order = AFFINITY[g] || AFFINITY.default;
     const ph = (lead.imgs && lead.imgs.real) || ((lead.details||{}).photos||[]).length + ((lead.brand||{}).igPhotos||[]).length + (lead.extraPhotos||[]).length;
-    const vid = !!((lead.brand||{}).video || ((lead.brand||{}).igReels||[]).length);
     return [1,2,3,4,5,6].map(n => {
       let sc = 10 - order.indexOf(n) * 0.9;                         // afinidade com o segmento
       if ([2,4,6].includes(n) && ph < 3) sc -= 1.5;                   // modelos de imagem pedem fotos reais
-      if (n === 2 && vid) sc += 0.6;                                  // vídeo combina com o cinematográfico
+
       if (n === 5 && ph < 2) sc += 0.5;                               // minimalista sofre menos sem fotos
       return { n, score: Math.max(1, Math.min(10, +sc.toFixed(1))), ...FAMILIES[n] };
     }).sort((a, b) => b.score - a.score);
@@ -940,10 +937,10 @@ footer .w>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px
 <header class="hero"><div class="bg">${p[0]?img(p[0], d.name, '', true):''}</div>
 <nav><div class="w"><div class="l">${d.services.length?'<a href="#servicos">Serviços</a>':''}<a href="#sobre">Sobre</a></div><a class="brand" href="#top">${logoImg(d,34)}<span>${esc(d.name)}</span></a><div class="r"><a href="#visite">Visite</a><a href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.waLabel)}</a></div></div></nav>
 <div class="cap"><div class="w" data-r><div class="lab">${esc(d.category||'')}${d.category?' · ':''}${esc(d.city)}</div><h1>${esc(d.name)}</h1><p>${esc(d.hero)}.</p><a class="line" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a></div></div></header>
-<section id="sobre"><div class="w split"><div data-r><div class="lab">Sobre</div><h2>${esc(d.hero)}</h2><p class="drop">${esc(d.about)}</p>${chips(d)}${ratingBadge(d)}</div>${p[1]?`<div class="tall" data-r><div class="reveal" data-r>${img(p[1], d.name)}</div><span class="lab">${esc(d.city)}</span></div>`:''}</div></section>
+<section id="sobre"><div class="w split"><div data-r><h2>${esc(d.hero)}</h2><p class="drop">${esc(d.about)}</p>${chips(d)}${ratingBadge(d)}</div>${p[1]?`<div class="tall" data-r><div class="reveal" data-r>${img(p[1], d.name)}</div><span class="lab">${esc(d.city)}</span></div>`:''}</div></section>
 ${d.services.length?`<section id="servicos" style="padding-top:0"><div class="w"><div class="lab" data-r>Serviços</div><ul class="svc">${d.services.map(([t],i)=>`<li data-r><b>${roman[i]}</b><h3>${esc(t)}</h3></li>`).join('')}</ul></div></section>`:''}
-${p.length>3?`<section style="padding-top:0"><div class="w"><div class="lab" data-r>Imagens</div><div class="ed">${p.slice(2,5).map(s=>`<div class="reveal" data-r>${img(s, d.name)}</div>`).join('')}</div></div></section>`:''}
-${d.video||d.igReel?`<section style="padding-top:0"><div class="w">${videoBox(d)}</div></section>`:''}
+${p.length>3?`<section style="padding-top:0"><div class="w">${gallery(d,p.slice(2,9))}</div></section>`:''}
+
 ${rv?`<section class="quote"><div class="w" data-r><div class="st">${stars(rv.rating)}</div><blockquote>“${esc(rv.text)}”</blockquote><div class="lab">${esc(rv.author||'Cliente')} · avaliação no Google</div></div></section>`:''}
 <section id="visite"><div class="w visit"><div data-r><div class="lab">Visite</div><h2>${esc(d.address ? d.city : 'Contato')}</h2>${hoursList(d)}<p style="color:var(--mut)">${esc(d.address)}${d.phone?`<br>${esc(d.phone)}`:''}</p>${socialRow(d)}<p style="margin-top:30px"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a></p></div><div data-r><iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></section>
 <footer><div class="w"><p class="big">${esc(d.name)}</p><div><span>© ${d.year}</span><span>${esc(d.address||d.city)}</span></div></div></footer>` + tail(d);
@@ -978,10 +975,10 @@ footer{border-top:1px solid var(--ink);padding:26px 0 110px;font-size:14px}foote
 <nav><div class="w"><a class="nm" href="#top">${logoImg(d,30)}<span><span class="dot"></span>${esc(d.name)}</span></a><a class="arrow" href="#contato">Contato →</a></div></nav>
 <header class="hero"><div class="w" data-r><h1>${esc(d.name)}</h1><div class="meta">${meta.map(([l,v])=>`<div><small>${l}</small><b>${esc(v)}</b></div>`).join('')}</div></div>${p[0]?`<div class="w wide" data-r>${img(p[0], d.name, '', true)}</div>`:''}</header>
 <div class="w">
-<div class="row" data-r><small>${num()} — Sobre</small><div><p>${esc(d.about)}</p>${chips(d)}</div></div>
+<div class="row" data-r><small aria-hidden="true"></small><div><p>${esc(d.about)}</p>${chips(d)}</div></div>
 ${d.services.length?`<div class="row" data-r id="servicos"><small>${num()} — Serviços</small><ul class="list">${d.services.map(([t],i)=>`<li>${esc(t)}<span>${String(i+1).padStart(2,'0')}</span></li>`).join('')}</ul></div>`:''}
-${p.length>2?`<div class="row" data-r><small>${num()} — Imagens</small><div class="g2">${p.slice(1,5).map(s=>`<div>${img(s, d.name)}</div>`).join('')}</div></div>`:''}
-${d.video||d.igReel?`<div class="row" data-r><small>${num()} — Vídeo</small><div>${videoBox(d)}</div></div>`:''}
+${p.length>2?`<div style="padding:32px 0">${gallery(d,p.slice(1,9))}</div>`:''}
+
 ${d.reviews.length?`<div class="row" data-r><small>${num()} — Avaliações do Google</small><div>${d.reviews.map(r=>`<figure class="rv"><div class="st">${stars(r.rating)}</div><blockquote>“${esc(r.text)}”</blockquote><figcaption>${esc(r.author||'Cliente')}</figcaption></figure>`).join('')}</div></div>`:''}
 <div class="row" data-r id="contato"><small>${num()} — Contato</small><div><a class="big" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)} →</a><div style="margin-top:40px">${hoursList(d)}</div><p style="font-size:16px;color:var(--mut);margin-top:20px">${esc(d.address)}${d.phone?` · ${esc(d.phone)}`:''}</p>${socialRow(d)}<iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div>
 </div>
@@ -995,7 +992,7 @@ ${d.reviews.length?`<div class="row" data-r><small>${num()} — Avaliações do 
 body{font:17px/1.65 'DM Sans',system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 h1,h2,h3{font-family:'Syne',system-ui,sans-serif;font-weight:700;line-height:.98;letter-spacing:-.025em;margin:0 0 .35em;text-wrap:balance}h1{font-size:clamp(46px,8vw,118px)}h2{font-size:clamp(34px,5vw,68px)}
 .w{max-width:1240px;margin:auto;padding:0 24px}
-nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:45;width:min(1180px,calc(100% - 24px));display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 12px 10px 20px;border-radius:999px;background:var(--glass);border:1px solid var(--gl);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
+nav{position:relative;margin:18px auto 0;z-index:5;width:min(1180px,calc(100% - 24px));display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 12px 10px 20px;border-radius:999px;background:var(--glass);border:1px solid var(--gl);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
 nav a{text-decoration:none}.nm{font:700 16px 'Syne';display:flex;align-items:center;gap:10px;white-space:nowrap;overflow:hidden}.navl{display:flex;gap:22px;font-size:14px;color:var(--mut)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 24px;border-radius:999px;background:var(--a);color:#fff;font-weight:700;text-decoration:none;box-shadow:0 0 0 1px rgba(255,255,255,.12) inset,0 14px 40px -12px var(--a);transition:transform .25s cubic-bezier(.23,1,.32,1)}.btn:active{transform:scale(.97)}.btn.sm{min-height:40px;padding:0 16px;font-size:14px}
 .hero{position:relative;height:100svh;min-height:680px;overflow:hidden;perspective:1200px}
@@ -1012,8 +1009,6 @@ section{padding:120px 0;position:relative}.kick{color:var(--mut);font-size:14px;
 .spot>div{position:relative;padding:30px;border-radius:24px;background:var(--glass);border:1px solid var(--gl);overflow:hidden}
 .spot>div::before{content:"";position:absolute;inset:0;background:radial-gradient(240px circle at var(--x,50%) var(--y,50%),color-mix(in srgb,var(--a) 35%,transparent),transparent 70%);opacity:0;transition:opacity .3s}.spot>div:hover::before{opacity:1}
 .spot h3{font-size:24px;position:relative}.spot small{color:var(--mut);position:relative}
-.hs{position:relative}.track{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 24px 24px;scrollbar-width:none}.track::-webkit-scrollbar{display:none}
-.track>div{flex:none;width:min(70vw,460px);aspect-ratio:4/5;border-radius:26px;overflow:hidden;scroll-snap-align:center;border:1px solid var(--gl)}.track img{width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.22,.61,.36,1)}.track>div:hover img{transform:scale(1.05)}
 .about{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}.about p{color:#cfd2d8;font-size:19px}
 .rate{display:inline-flex;gap:6px;align-items:center;margin-top:18px;font-size:15px;color:#d3d6dc;text-decoration:none}.st{color:#fcd34d;letter-spacing:1px}
 .rvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:36px}.rv{margin:0;padding:28px;border-radius:24px;background:var(--glass);border:1px solid var(--gl)}.rv blockquote{margin:12px 0 16px;color:#e4e6ea}.rv figcaption{color:var(--mut);font-size:14px}
@@ -1029,10 +1024,10 @@ footer{padding:40px 0 110px;color:var(--mut);font-size:14px;text-align:center}
 <header class="hero"><div class="layer l0" data-depth="-0.6">${p[0]?img(p[0], d.name, '', true):''}</div><div class="glow" data-depth="0.3"></div>
 ${p[1]?`<div class="fl f1" data-depth="1.2">${img(p[1], d.name)}</div>`:''}${p[2]?`<div class="fl f2" data-depth="2">${img(p[2], d.name)}</div>`:''}
 <div class="hc"><div class="w"><div class="card" data-r><div class="tag"><i></i>${esc(d.category||'Atendimento')} · ${esc(d.city)}</div><h1>${esc(d.name)}</h1><p>${esc(d.hero)}.</p><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a></div></div></div></header>
-<section id="sobre"><div class="w about"><div data-r><div class="kick">Sobre</div><h2>${esc(d.hero)}</h2></div><div data-r><p>${esc(d.about)}</p>${chips(d)}${ratingBadge(d)}</div></div></section>
+<section id="sobre"><div class="w about"><div data-r><h2>${esc(d.hero)}</h2></div><div data-r><p>${esc(d.about)}</p>${chips(d)}${ratingBadge(d)}</div></div></section>
 ${d.services.length?`<section style="padding-top:0"><div class="w"><div class="kick" data-r>Serviços</div><div class="spot">${d.services.map(([t],i)=>`<div data-r><small>${String(i+1).padStart(2,'0')}</small><h3>${esc(t)}</h3></div>`).join('')}</div></div></section>`:''}
-${p.length>3?`<section class="hs" id="fotos" style="padding-top:0"><div class="w"><div class="kick" data-r>Fotos</div></div><div class="track">${p.slice(3,9).map(s=>`<div>${img(s, d.name)}</div>`).join('')}</div></section>`:''}
-${d.video||d.igReel?`<section style="padding-top:0"><div class="w">${videoBox(d)}</div></section>`:''}
+${p.length>3?`<section class="hs" id="fotos" style="padding-top:0"><div class="w">${gallery(d,p.slice(3,9))}</div></section>`:''}
+
 ${d.reviews.length?`<section style="padding-top:0"><div class="w"><div class="kick" data-r>Avaliações do Google</div><div class="rvs">${reviewCards(d)}</div></div></section>`:''}
 <section id="contato" style="padding-top:0"><div class="w inf"><div class="panel" data-r><div class="kick">Contato</div><h2>${esc(d.city)}</h2>${hoursList(d)}<p style="color:var(--mut)">${esc(d.address)}${d.phone?`<br>${esc(d.phone)}`:''}</p>${socialRow(d)}<p style="margin-top:22px"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a></p></div><div data-r><iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></section>
 <footer>© ${d.year} ${esc(d.name)} · ${esc(d.city)}</footer>${js}` + tail(d);
@@ -1862,11 +1857,11 @@ async function openPreview(l, n = 1){
 let pvDev = 'd';
 function pvTabs(l){
   const rk = TPL.rank(pvLead), sel = l ? TPL.modelsOf(l) : [];
-  $('#pvTabs').innerHTML = rk.map(r => `<button data-pv="${r.n}" title="${esc(r.blurb)}">${sel.includes(r.n) ? '✓ ' : ''}${esc(r.name)} <small style="opacity:.7">${String(r.score).replace('.', ',')}</small></button>`).join('')
-    + `<span style="flex:none;display:inline-flex;gap:4px;margin-left:8px">${[['d','Computador'],['t','Tablet'],['m','Celular']].map(([k,n]) => `<button data-dev="${k}" class="${pvDev===k?'on':''}">${n}</button>`).join('')}</span>`;
+  $('#pvTabs').innerHTML = `<button class="pv-dir" data-pv-step="-1" type="button" aria-label="Modelo anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><select id="pvModel" aria-label="Escolher modelo">${rk.map(r=>`<option value="${r.n}">${sel.includes(r.n)?'✓ ':''}${esc(r.name)} · afinidade ${String(r.score).replace('.',',')}</option>`).join('')}</select><button class="pv-dir" data-pv-step="1" type="button" aria-label="Próximo modelo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><span class="pv-dev">${[['d','Computador'],['t','Tablet'],['m','Celular']].map(([k,n])=>`<button data-dev="${k}" class="${pvDev===k?'on':''}" aria-pressed="${pvDev===k}">${n}</button>`).join('')}</span>`;
+  $('#pvModel').addEventListener('change', e=>showPv(+e.target.value));
 }
 function showPv(n){
-  document.querySelectorAll('#pvTabs [data-pv]').forEach(b => b.classList.toggle('on', +b.dataset.pv === n));
+  const select=$('#pvModel'); if(select)select.value=String(n);
   const f = $('#pvFrame'); f.style.maxWidth = pvDev === 'm' ? '390px' : pvDev === 't' ? '820px' : ''; f.style.margin = pvDev === 'd' ? '' : '0 auto'; f.dataset.n = n;
   f.srcdoc = TPL.render(pvLead, n);
 }
@@ -1969,7 +1964,8 @@ document.addEventListener('click', async e => {
     if (mf) { const f = new Set(l.favModels || []); f.has(+mf.dataset.mfav) ? f.delete(+mf.dataset.mfav) : f.add(+mf.dataset.mfav); l.favModels = [...f]; save(); renderSheet(); return; }
     if (mv) { mv.disabled = true; mv.textContent = 'Carregando…'; openPreview(l, +mv.dataset.mview).catch(err => toast(err.message, true)).finally(() => { if (mv.isConnected) { mv.disabled = false; mv.textContent = 'Ver'; } }); return; } }
   if (pvb) { showPv(+pvb.dataset.pv); return; }
-  const dv = t.closest('[data-dev]'); if (dv) { pvDev = dv.dataset.dev; document.querySelectorAll('[data-dev]').forEach(b => b.classList.toggle('on', b === dv)); showPv(+$('#pvFrame').dataset.n || 1); return; }
+  const step=t.closest('[data-pv-step]'); if(step){const list=$('#pvModel'); if(list){const pos=(list.selectedIndex+Number(step.dataset.pvStep)+list.options.length)%list.options.length; showPv(+list.options[pos].value);}return;}
+  const dv = t.closest('[data-dev]'); if (dv) { pvDev = dv.dataset.dev; document.querySelectorAll('[data-dev]').forEach(b => {b.classList.toggle('on', b === dv);b.setAttribute('aria-pressed',String(b===dv));}); showPv(+$('#pvFrame').dataset.n || 1); return; }
   if (mb) { const l = S.leads.find(x => x.id === openId); l._which = +mb.dataset.msg; l._draft = buildMsg(l, l._which); renderSheet(); return; }
   if (t === $('#sheet')) { closeSheet(); return; }
   if (!act) return;
