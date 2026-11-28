@@ -81,20 +81,33 @@ const TPL = (() => {
   const stars = r => { const n = Math.round(r||0); return '★★★★★'.slice(0,n) + '<span style="opacity:.25">' + '★★★★★'.slice(0,5-n) + '</span>'; };
   const fmtRating = r => (r||0).toFixed(1).replace('.', ',');
 
+  const proxied = u => u ? (/^\/api\//.test(u) ? u : '/api/img?u=' + encodeURIComponent(u)) : '';
+  const okHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
+  function socialsOf(lead){
+    const b = lead.brand || {}, so = { ...(b.socials || {}) };
+    if (lead.instagram) so.instagram = lead.instagram; if (lead.facebook) so.facebook = lead.facebook;
+    if (/instagram\.com/i.test(lead.website||'') && !so.instagram) so.instagram = lead.website;
+    if (/facebook\.com/i.test(lead.website||'') && !so.facebook) so.facebook = lead.website;
+    return Object.entries(so).filter(([k,v]) => v && /^https?:\/\//.test(v)).slice(0, 4);
+  }
   function data(lead){
-    const g = GROUPS[lead.group || groupOf(lead)] || GROUPS.default;
+    const g0 = GROUPS[lead.group || groupOf(lead)] || GROUPS.default, b = lead.brand || {};
+    const g = okHex(b.color) ? { ...g0, color: b.color } : g0;
     const city = lead.city || 'sua região';
     const d0 = { name: lead.name, city };
     const det = lead.details || {};
     const reviews = (det.reviews||[]).filter(r => (r.rating||0) >= 4 && (r.text||'').trim().length > 25).slice(0,3)
       .map(r => ({...r, text: r.text.length > 280 ? r.text.slice(0,277).trim()+'…' : r.text}));
-    const photos = (det.photos||[]).slice(0,9);
+    const photos = (det.photos||[]).slice(0,9); if (photos.length < 2 && b.image) photos.push(proxied(b.image));
     const waText = encodeURIComponent(`Olá! Vim pelo site da ${lead.name} e gostaria de mais informações.`);
     const wa = lead.wa ? `https://wa.me/${lead.wa}?text=${waText}` : (lead.phone ? `tel:${(lead.phone||'').replace(/\D/g,'')}` : '#contato');
     return {
       g, city, name: lead.name, category: lead.category || '', phone: lead.phone || '', address: lead.address || '',
-      hero: fill(g.hero, d0), sub: fill(g.sub, d0), cta: g.cta, about: det.summary || fill(g.about, d0),
-      services: g.services.map(([t,x]) => [fill(t,d0), fill(x,d0)]),
+      hero: fill(g.hero, d0), sub: fill(g.sub, d0), cta: g.cta,
+      about: (b.about && b.about.length > 50 ? b.about : '') || det.summary || fill(g.about, d0),
+      services: (b.services && b.services.length >= 3 ? b.services.slice(0,6).map(t => [t, '']) : g.services.map(([t,x]) => [fill(t,d0), fill(x,d0)])),
+      logo: proxied(b.logo), highlights: (det.highlights || []).slice(0,6), video: /^[A-Za-z0-9_-]{11}$/.test(b.video||'') ? b.video : '',
+      socials: socialsOf(lead),
       rating: lead.rating, count: lead.reviewsCount || 0, reviews, photos, hours: det.hours || [],
       wa, waLabel: lead.wa ? 'WhatsApp' : 'Ligar',
       map: `https://maps.google.com/maps?q=${encodeURIComponent(lead.name + ', ' + (lead.address||city))}&z=16&output=embed`,
@@ -116,13 +129,22 @@ const TPL = (() => {
 .fab{position:fixed;right:18px;bottom:18px;z-index:50;display:flex;align-items:center;gap:8px;background:#16a34a;color:#fff;text-decoration:none;font:700 15px system-ui,sans-serif;padding:13px 18px 13px 14px;border-radius:999px;box-shadow:0 10px 30px -8px rgba(0,0,0,.45);transition:transform .2s cubic-bezier(.23,1,.32,1)}.fab:active{transform:scale(.96)}
 .js [data-r]{opacity:0;transform:translateY(22px);transition:opacity .8s cubic-bezier(.23,1,.32,1),transform .8s cubic-bezier(.23,1,.32,1)}.js [data-r].in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.js [data-r]{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
-${css}</style></head>`;
+${css}
+${EXTRA_CSS}</style></head>`;
   }
   const ribbon = (d, n) => `<div class="rib"><span>Prévia exclusiva para <b>${esc(d.name)}</b> · Modelo ${n} de 3</span><a href="../">Ver os 3 modelos →</a></div>`;
   const tail = d => `<a class="fab" href="${esc(d.wa)}" target="_blank" rel="noopener">${chatSvg}<span>${esc(d.waLabel)}</span></a>
 <script>(function(){var els=document.querySelectorAll('[data-r]');if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return}var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});els.forEach(function(e){io.observe(e)})})()</script></body></html>`;
   const hoursList = d => d.hours.length ? `<ul class="hrs">${d.hours.map(h => { const i = h.indexOf(':'); return `<li><span>${esc(h.slice(0,i))}</span><b>${esc(h.slice(i+1).trim())}</b></li>`; }).join('')}</ul>` : `<p>Consulte nossos horários pelo WhatsApp.</p>`;
   const ratingBadge = (d, cls='rate') => d.rating && d.count ? `<a class="${cls}" href="${esc(d.mapsUrl)}" target="_blank" rel="noopener"><span class="st">${stars(d.rating)}</span> <b>${fmtRating(d.rating)}</b> · ${d.count} avaliações no Google</a>` : '';
+  const SOC = { instagram:'Instagram', facebook:'Facebook', tiktok:'TikTok', youtube:'YouTube' };
+  const logoImg = (d, h=40) => d.logo ? `<img src="${esc(d.logo)}" alt="Logo ${esc(d.name)}" style="height:${h}px;width:auto;max-width:${h*3}px;object-fit:contain;border-radius:8px" onerror="this.remove()">` : '';
+  const chips = d => d.highlights.length ? `<div class="hl">${d.highlights.map(h => `<span>✓ ${esc(h)}</span>`).join('')}</div>` : '';
+  const socialRow = d => d.socials.length ? `<div class="soc">${d.socials.map(([k,v]) => `<a href="${esc(v)}" target="_blank" rel="noopener">${SOC[k]||k}</a>`).join('')}</div>` : '';
+  const videoBox = d => d.video ? `<div class="vid" data-r><iframe src="https://www.youtube-nocookie.com/embed/${esc(d.video)}" title="Vídeo de ${esc(d.name)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>` : '';
+  const EXTRA_CSS = `.hl{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}.hl span{font-size:14px;font-weight:600;padding:7px 12px;border-radius:999px;background:color-mix(in srgb,var(--a) 12%,transparent);color:inherit;border:1px solid color-mix(in srgb,var(--a) 30%,transparent)}
+.soc{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.soc a{font-weight:700;font-size:14px;text-decoration:none;padding:9px 14px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--a) 45%,transparent)}
+.vid{position:relative;aspect-ratio:16/9;border-radius:22px;overflow:hidden;margin-top:28px;box-shadow:0 30px 60px -30px rgba(0,0,0,.45)}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}`;
   const reviewCards = (d, cls='rv') => d.reviews.map(r => `<figure class="${cls}" data-r><div class="st">${stars(r.rating)}</div><blockquote>“${esc(r.text)}”</blockquote><figcaption><b>${esc(r.author||'Cliente')}</b>${r.time?` · ${esc(r.time)}`:''}</figcaption></figure>`).join('');
   const img = (src, alt, cls='', eager=false) => src ? `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" ${eager?'fetchpriority="high"':'loading="lazy"'} referrerpolicy="strict-origin-when-cross-origin">` : '';
 
@@ -167,14 +189,15 @@ iframe{width:100%;height:420px;border:0;border-radius:24px;background:#eee}
 footer{padding:48px 0 100px;color:var(--mut);font-size:14px}footer .w{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 @media(max-width:860px){.hero .w,.ab .w.g2,.inf .w{grid-template-columns:1fr;gap:36px}.links{display:none}.hero{padding-top:36px}section{padding:68px 0}.gal{grid-template-columns:repeat(2,1fr)}.ph::before{inset:18px -10px -10px 18px}}`;
     return head(d, 'Modelo Clássico', 'family=DM+Serif+Display&family=DM+Sans:wght@400;500;700', css) + `<body>${ribbon(d,1)}
-<nav><div class="w"><a class="logo" href="#">${esc(d.name)}</a><div class="links"><a href="#servicos">Serviços</a><a href="#sobre">Sobre</a>${d.reviews.length?'<a href="#avaliacoes">Avaliações</a>':''}<a href="#contato">Contato</a></div><a class="btn sm" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.waLabel)}</a></div></nav>
+<nav><div class="w"><a class="logo" href="#" style="display:flex;align-items:center;gap:10px">${logoImg(d,38)}<span>${esc(d.name)}</span></a><div class="links"><a href="#servicos">Serviços</a><a href="#sobre">Sobre</a>${d.reviews.length?'<a href="#avaliacoes">Avaliações</a>':''}<a href="#contato">Contato</a></div><a class="btn sm" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.waLabel)}</a></div></nav>
 <header class="hero"><div class="w"><div data-r><span class="pill">${esc(d.category || 'Atendimento')} · ${esc(d.city)}</span><h1>${esc(d.hero)}</h1><p class="lead">${esc(d.sub)}</p><div class="acts"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a><a class="btn g" href="#contato">Como chegar</a></div>${ratingBadge(d)}</div>
 <div class="ph" data-r>${p[0]?img(p[0], d.name, '', true):'<div class="ph0"></div>'}</div></div></header>
-<section id="servicos"><div class="w"><div class="kick">O que oferecemos</div><h2>Feito para você</h2><div class="sv">${d.services.map(([t,x],i)=>`<div data-r>${icon(i)}<h3>${esc(t)}</h3><p>${esc(x)}</p></div>`).join('')}</div></div></section>
-<section class="ab" id="sobre"><div class="w g2"><div data-r><div class="kick">Sobre nós</div><h2>Conheça a ${esc(d.name)}</h2><p class="lead">${esc(d.about)}</p><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">Fale com a gente</a></div><div data-r>${p[1]?img(p[1], d.name):(p[0]?img(p[0], d.name):'')}</div></div>
+<section id="servicos"><div class="w"><div class="kick">O que oferecemos</div><h2>Feito para você</h2><div class="sv">${d.services.map(([t,x],i)=>`<div data-r>${icon(i)}<h3>${esc(t)}</h3>${x?`<p>${esc(x)}</p>`:''}</div>`).join('')}</div></div></section>
+<section class="ab" id="sobre"><div class="w g2"><div data-r><div class="kick">Sobre nós</div><h2>Conheça a ${esc(d.name)}</h2><p class="lead">${esc(d.about)}</p>${chips(d)}<p style="margin-top:22px"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">Fale com a gente</a></p></div><div data-r>${p[1]?img(p[1], d.name):(p[0]?img(p[0], d.name):'')}</div></div>
+${d.video?`<div class="w">${videoBox(d)}</div>`:''}
 ${p.length>3?`<div class="w"><div class="gal">${p.slice(2,8).map(s=>`<div data-r>${img(s, d.name)}</div>`).join('')}</div></div>`:''}</section>
 ${d.reviews.length?`<section id="avaliacoes"><div class="w"><div class="kick">Avaliações reais do Google</div><h2>Quem conhece, recomenda</h2>${ratingBadge(d)}<div class="rvs">${reviewCards(d)}</div></div></section>`:''}
-<section class="inf" id="contato"><div class="w"><div data-r><div class="kick">Visite-nos</div><h2>Horários e localização</h2>${hoursList(d)}<div class="ct">${d.address?`<span>${esc(d.address)}</span>`:''}${d.phone?`<span>${esc(d.phone)}</span>`:''}</div></div><div data-r><iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></section>
+<section class="inf" id="contato"><div class="w"><div data-r><div class="kick">Visite-nos</div><h2>Horários e localização</h2>${hoursList(d)}<div class="ct">${d.address?`<span>${esc(d.address)}</span>`:''}${d.phone?`<span>${esc(d.phone)}</span>`:''}</div>${socialRow(d)}</div><div data-r><iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></section>
 <div class="cta" data-r><h2>Vamos conversar?</h2><p>Atendimento rápido pelo WhatsApp.</p><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a></div>
 <footer><div class="w"><span>© ${d.year} ${esc(d.name)}</span><span>${esc(d.city)}</span></div></footer>` + tail(d);
   }
@@ -218,14 +241,14 @@ footer{border-top:1px solid var(--line);padding:40px 0 100px;color:var(--mut);fo
 @media(prefers-reduced-motion:reduce){.bar div{animation:none}}`;
     const mq = Array(2).fill(Array(4).fill(`${esc(d.name)}<b>✦</b>${esc(d.category||d.city)}<b>✦</b>`).join('')).join('');
     return head(d, 'Modelo Impacto', 'family=Archivo:wght@800&family=Inter:wght@400;500;600;700', css) + `<body>${ribbon(d,2)}
-<header class="hero"><nav><div class="w"><a class="logo" href="#">${esc(d.name)}</a><a class="btn sm" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.waLabel)}</a></div></nav>
+<header class="hero"><nav><div class="w"><a class="logo" href="#" style="display:flex;align-items:center;gap:10px">${logoImg(d,36)}<span>${esc(d.name)}</span></a><a class="btn sm" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.waLabel)}</a></div></nav>
 <div class="w" data-r><div class="tag">${esc(d.category || 'Bem-vindo')} em ${esc(d.city)}</div><h1>${esc(d.hero)}</h1><p class="lead">${esc(d.sub)}</p><div class="acts"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a><a class="btn o" href="#servicos">Conheça</a></div>${ratingBadge(d)}</div></header>
 <div class="bar" aria-hidden="true"><div>${mq}</div></div>
-<section id="servicos"><div class="w"><div class="kick">O que fazemos</div><h2>Por que a ${esc(d.name)}</h2><div class="sv">${d.services.map(([t,x],i)=>`<div data-r>${icon(i)}<h3>${esc(t)}</h3><p>${esc(x)}</p></div>`).join('')}</div></div>
+<section id="servicos"><div class="w"><div class="kick">O que fazemos</div><h2>Por que a ${esc(d.name)}</h2><div class="sv">${d.services.map(([t,x],i)=>`<div data-r>${icon(i)}<h3>${esc(t)}</h3>${x?`<p>${esc(x)}</p>`:''}</div>`).join('')}</div></div>
 ${p.length>1?`<div class="gal">${p.slice(1,9).map(s=>img(s, d.name)).join('')}</div>`:''}</section>
-<section class="ab"><div class="w"><div data-r>${d.rating&&d.count?`<div class="big">${fmtRating(d.rating)}<span style="font-size:.35em;color:var(--mut)"> /5</span></div><p>Nota média em ${d.count} avaliações no Google.</p>`:`<h2>Sobre</h2>`}</div><div data-r><div class="kick">Sobre nós</div><p>${esc(d.about)}</p><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">Fale com a gente</a></div></div></section>
+<section class="ab"><div class="w"><div data-r>${d.rating&&d.count?`<div class="big">${fmtRating(d.rating)}<span style="font-size:.35em;color:var(--mut)"> /5</span></div><p>Nota média em ${d.count} avaliações no Google.</p>`:`<h2>Sobre</h2>`}</div><div data-r><div class="kick">Sobre nós</div><p>${esc(d.about)}</p>${chips(d)}<p style="margin-top:22px"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">Fale com a gente</a></p></div></div>${d.video?`<div class="w">${videoBox(d)}</div>`:''}</section>
 ${d.reviews.length?`<section><div class="w"><div class="kick">Avaliações reais do Google</div><h2>Palavra de cliente</h2><div class="rvs">${reviewCards(d)}</div></div></section>`:''}
-<section class="inf" id="contato"><div class="w"><div data-r><div class="kick">Onde estamos</div><h2>Venha nos ver</h2>${hoursList(d)}<div class="ct">${d.address?`<span>${esc(d.address)}</span>`:''}${d.phone?`<span>${esc(d.phone)}</span>`:''}</div></div><div data-r><iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></section>
+<section class="inf" id="contato"><div class="w"><div data-r><div class="kick">Onde estamos</div><h2>Venha nos ver</h2>${hoursList(d)}<div class="ct">${d.address?`<span>${esc(d.address)}</span>`:''}${d.phone?`<span>${esc(d.phone)}</span>`:''}</div>${socialRow(d)}</div><div data-r><iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></section>
 <div class="cta"><div class="w" data-r><h2>Bora começar?</h2><p class="lead" style="margin-inline:auto">Chame no WhatsApp e fale direto com a nossa equipe.</p><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a></div></div>
 <footer><div class="w"><span>© ${d.year} ${esc(d.name)}</span><span>${esc(d.address||d.city)}</span></div></footer>` + tail(d);
   }
@@ -274,14 +297,14 @@ footer{padding:40px 0 100px;text-align:center;color:var(--mut);font-size:14px}
 @media(max-width:860px){.ab .w,.inf .w{grid-template-columns:1fr}.mo{grid-template-columns:1fr 1fr}.mo>:nth-child(3){display:none}section{padding:64px 0}.ab,.cta{border-radius:28px}}`;
     const mo = [p[1], p[0], p[2]].map((s,i) => s ? img(s, d.name, '', i===1) : '<div class="f"></div>').join('');
     return head(d, 'Modelo Acolhedor', 'family=Outfit:wght@400;500;600;700', css) + `<body>${ribbon(d,3)}
-<nav><div class="w"><a class="logo" href="#"><i>${esc((d.name||'?').trim()[0].toUpperCase())}</i><span>${esc(d.name)}</span></a><a class="btn sm" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.waLabel)}</a></div></nav>
+<nav><div class="w"><a class="logo" href="#">${d.logo ? logoImg(d,38) : `<i>${esc((d.name||'?').trim()[0].toUpperCase())}</i>`}<span>${esc(d.name)}</span></a><a class="btn sm" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.waLabel)}</a></div></nav>
 <header class="hero"><div class="w"><div data-r><span class="chip">${esc(d.category || 'Bem-vindo')} · ${esc(d.city)}</span><h1>${esc(d.hero)}</h1><p class="lead">${esc(d.sub)}</p><div class="acts"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a><a class="btn l" href="#contato">Ver endereço</a></div>${ratingBadge(d)}</div>
 <div class="mo" data-r>${mo}</div></div></header>
-<section id="servicos"><div class="w ctr"><span class="kick">Nossos serviços</span><h2>Como podemos ajudar</h2><div class="sv">${d.services.map(([t,x],i)=>`<div data-r style="text-align:left">${icon(i)}<h3>${esc(t)}</h3><p>${esc(x)}</p></div>`).join('')}</div></div></section>
-<section class="ab"><div class="w"><div data-r>${p[3]?img(p[3], d.name):(p[0]?img(p[0], d.name):'<div class="f" style="aspect-ratio:1;border-radius:30px;background:var(--soft)"></div>')}</div><div data-r><span class="kick">Quem somos</span><h2>Prazer, ${esc(d.name)}</h2><p class="lead" style="margin-left:0">${esc(d.about)}</p><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">Fale com a gente</a></div></div></section>
+<section id="servicos"><div class="w ctr"><span class="kick">Nossos serviços</span><h2>Como podemos ajudar</h2><div class="sv">${d.services.map(([t,x],i)=>`<div data-r style="text-align:left">${icon(i)}<h3>${esc(t)}</h3>${x?`<p>${esc(x)}</p>`:''}</div>`).join('')}</div></div></section>
+<section class="ab"><div class="w"><div data-r>${p[3]?img(p[3], d.name):(p[0]?img(p[0], d.name):'<div class="f" style="aspect-ratio:1;border-radius:30px;background:var(--soft)"></div>')}</div><div data-r><span class="kick">Quem somos</span><h2>Prazer, ${esc(d.name)}</h2><p class="lead" style="margin-left:0">${esc(d.about)}</p>${chips(d)}<p style="margin-top:22px"><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">Fale com a gente</a></p></div></div>${d.video?`<div class="w">${videoBox(d)}</div>`:''}</section>
 ${d.reviews.length?`<section><div class="w ctr"><span class="kick">Avaliações do Google</span><h2>O carinho de quem já veio</h2>${ratingBadge(d)}<div class="rvs">${reviewCards(d)}</div></div></section>`:''}
 <section style="padding-top:${d.reviews.length?0:88}px"><div class="w ctr"><span class="kick">Dúvidas</span><h2>Perguntas frequentes</h2><div class="faq">${faq.map(([q,r])=>`<details data-r><summary>${esc(q)}</summary><p>${esc(r)}</p></details>`).join('')}</div></div></section>
-<section class="inf" id="contato" style="padding-top:0"><div class="w"><div class="card" data-r><span class="kick">Visite-nos</span><h2>Estamos te esperando</h2>${hoursList(d)}<div class="ct">${d.address?`<span>${esc(d.address)}</span>`:''}${d.phone?`<span>${esc(d.phone)}</span>`:''}</div></div><div data-r style="height:100%"><iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></section>
+<section class="inf" id="contato" style="padding-top:0"><div class="w"><div class="card" data-r><span class="kick">Visite-nos</span><h2>Estamos te esperando</h2>${hoursList(d)}<div class="ct">${d.address?`<span>${esc(d.address)}</span>`:''}${d.phone?`<span>${esc(d.phone)}</span>`:''}</div>${socialRow(d)}</div><div data-r style="height:100%"><iframe src="${esc(d.map)}" loading="lazy" title="Mapa" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></section>
 <div class="cta" data-r><h2>Vamos conversar?</h2><p>Mande uma mensagem e fale com a gente agora.</p><a class="btn" href="${esc(d.wa)}" target="_blank" rel="noopener">${esc(d.cta)}</a></div>
 <footer>© ${d.year} ${esc(d.name)} · ${esc(d.city)}</footer>` + tail(d);
   }
@@ -310,7 +333,7 @@ h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:0 0 12px;letter-spacin
 <main class="w"><div class="g">${names.map(([n,x],i)=>`<article class="c"><div class="th"><iframe src="${i+1}/" loading="lazy" tabindex="-1" title="Modelo ${i+1}"></iframe></div><div class="b"><h2>Modelo ${i+1} · ${n}</h2><p>${x}</p><div class="a"><a class="btn o" href="${i+1}/">Ver em tela cheia</a><a class="btn" data-n="${i+1}" href="${esc(pick(i+1))}" target="_blank" rel="noopener">Quero este</a></div></div></article>`).join('')}</div>
 <div class="dec" id="dec"><button type="button" id="decBtn">Não tenho interesse</button><p id="decMsg" hidden>Tudo bem, obrigado pelo seu tempo! Registramos sua resposta e não enviaremos novas mensagens sobre esta proposta.</p></div>
 <p class="note">Fotos, textos e cores são uma prévia e podem ser ajustados com você antes de o site ir ao ar.${s.myWa?` Contato: ${esc(s.myWa)}.`:''}</p></main>
-<script>(function(){var slug=${JSON.stringify(lead.slug||'')};document.querySelectorAll('a[data-n]').forEach(function(a){a.addEventListener('click',function(){try{if(slug&&navigator.sendBeacon)navigator.sendBeacon('/api/pick',new Blob([JSON.stringify({slug:slug,n:+a.dataset.n})],{type:'application/json'}))}catch(e){}})});var db=document.getElementById('decBtn');if(db)db.addEventListener('click',function(){try{if(slug&&navigator.sendBeacon)navigator.sendBeacon('/api/decline',new Blob([JSON.stringify({slug:slug})],{type:'application/json'}))}catch(e){}db.hidden=true;document.getElementById('decMsg').hidden=false;var w=${JSON.stringify(declineWa)};if(w)setTimeout(function(){location.href=w},1400)})})();(function(){function f(){document.querySelectorAll('.th').forEach(function(t){var i=t.querySelector('iframe');i.style.transform='scale('+(t.clientWidth/1280)+')'})}f();addEventListener('resize',f)})()</script></body></html>`;
+<script>(function(){var slug=${JSON.stringify(lead.slug||'')},nm=${JSON.stringify(names.map(n=>n[0]))},seller=${JSON.stringify(sellerWa)},co=${JSON.stringify(lead.name)},me=${JSON.stringify(s.myName||'')};document.querySelectorAll('a[data-n]').forEach(function(a){a.addEventListener('click',function(ev){var n=+a.dataset.n,base=location.href.split('?')[0].split('#')[0];if(base.slice(-1)!=='/')base+='/';var link=base+n+'/';if(seller){a.href='https://wa.me/'+seller+'?text='+encodeURIComponent('Olá'+(me?' '+me:'')+'! Vi os modelos de site da '+co+' e escolhi o *Modelo '+n+' · '+nm[n-1]+'*: '+link+' Como seguimos?')}else{ev.preventDefault();a.textContent='Escolha registrada ✓'}try{if(slug&&navigator.sendBeacon)navigator.sendBeacon('/api/pick',new Blob([JSON.stringify({slug:slug,n:+a.dataset.n})],{type:'application/json'}))}catch(e){}})});var db=document.getElementById('decBtn');if(db)db.addEventListener('click',function(){try{if(slug&&navigator.sendBeacon)navigator.sendBeacon('/api/decline',new Blob([JSON.stringify({slug:slug})],{type:'application/json'}))}catch(e){}db.hidden=true;document.getElementById('decMsg').hidden=false;var w=${JSON.stringify(declineWa)};if(w)setTimeout(function(){location.href=w},1400)})})();(function(){function f(){document.querySelectorAll('.th').forEach(function(t){var i=t.querySelector('iframe');i.style.transform='scale('+(t.clientWidth/1280)+')'})}f();addEventListener('resize',f)})()</script></body></html>`;
   }
 
   return { t1, t2, t3, chooser, groupOf, GROUPS, esc };

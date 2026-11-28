@@ -7,6 +7,8 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const TPL = require('./templates.js');
+const dns = require('dns').promises;
+const net = require('net');
 
 const PORT = process.env.PORT || 3000;
 const GKEY = process.env.GOOGLE_PLACES_API_KEY || '';
@@ -118,14 +120,24 @@ async function search(q, pageToken) {
   };
 }
 async function detailsNew(id, lang) {
-  const r = await gfetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}${lang ? '?languageCode=' + lang : ''}`, { headers: { 'X-Goog-FieldMask': 'photos,reviews,regularOpeningHours,editorialSummary' } });
+  const r = await gfetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}${lang ? '?languageCode=' + lang : ''}`, { headers: { 'X-Goog-FieldMask': 'photos,reviews,regularOpeningHours,editorialSummary,generativeSummary,paymentOptions,parkingOptions,accessibilityOptions,delivery,dineIn,takeout,reservable,outdoorSeating,goodForChildren,allowsDogs,servesBreakfast,servesVegetarianFood,priceRange' } });
   const p = await r.json();
   return {
+    highlights: highlightsOf(p),
     photos: (p.photos || []).slice(0, 10).map(ph => '/api/photo?n=' + encodeURIComponent(ph.name)),
     reviews: (p.reviews || []).map(rv => ({ author: rv.authorAttribution?.displayName || '', rating: rv.rating || 0, text: rv.text?.text || rv.originalText?.text || '', time: rv.relativePublishTimeDescription || '' })),
     hours: p.regularOpeningHours?.weekdayDescriptions || [],
-    summary: p.editorialSummary?.text || ''
+    summary: p.editorialSummary?.text || p.generativeSummary?.overview?.text || ''
   };
+}
+function highlightsOf(p) {
+  const h = [], po = p.paymentOptions || {}, pk = p.parkingOptions || {}, ac = p.accessibilityOptions || {};
+  if (p.delivery) h.push('Delivery'); if (p.takeout) h.push('Retirada no local'); if (p.reservable) h.push('Aceita reservas');
+  if (po.acceptsCreditCards || po.acceptsDebitCards) h.push('Aceita cartão'); if (po.acceptsNfc) h.push('Pagamento por aproximação');
+  if (pk.freeParkingLot || pk.freeStreetParking || pk.paidParkingLot) h.push('Estacionamento'); if (ac.wheelchairAccessibleEntrance) h.push('Acessível para cadeirantes');
+  if (p.outdoorSeating) h.push('Área externa'); if (p.goodForChildren) h.push('Ideal para crianças'); if (p.allowsDogs) h.push('Pet friendly');
+  if (p.servesBreakfast) h.push('Café da manhã'); if (p.servesVegetarianFood) h.push('Opções vegetarianas');
+  return h.slice(0, 6);
 }
 async function detailsLegacy(id) {
   const u = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${encodeURIComponent(id)}&fields=photos,reviews,opening_hours,editorial_summary&language=pt-BR&reviews_no_translations=true&key=${encodeURIComponent(GKEY)}`;
@@ -148,7 +160,7 @@ async function details(id) {
     try { const d2 = await detailsNew(id, ''); console.log('place', id.slice(0, 12), 'new', 'fotos', d2.photos.length, 'avaliacoes', d2.reviews.length); if (d2.photos.length || d2.reviews.length) d = { ...d2, hours: d.hours.length ? d.hours : d2.hours }; } catch (e) { console.log('new sem idioma', e.message); }
   }
   if (!d.photos.length && !d.reviews.length) {
-    try { const d3 = await detailsLegacy(id); if (d3) { console.log('place', id.slice(0, 12), 'legacy', 'fotos', d3.photos.length, 'avaliacoes', d3.reviews.length); if (d3.photos.length || d3.reviews.length) d = { photos: d3.photos, reviews: d3.reviews, hours: d.hours.length ? d.hours : d3.hours, summary: d.summary || d3.summary }; } } catch (e) { console.log('legacy erro', e.message); }
+    try { const d3 = await detailsLegacy(id); if (d3) { console.log('place', id.slice(0, 12), 'legacy', 'fotos', d3.photos.length, 'avaliacoes', d3.reviews.length); if (d3.photos.length || d3.reviews.length) d = { ...d, photos: d3.photos, reviews: d3.reviews, hours: d.hours.length ? d.hours : d3.hours, summary: d.summary || d3.summary }; } } catch (e) { console.log('legacy erro', e.message); }
   }
   return d;
 }
@@ -187,6 +199,63 @@ async function audit(url) {
   const pc = k => c[k] ? Math.round((c[k].score || 0) * 100) : null;
   const final = j.lighthouseResult?.finalUrl || j.lighthouseResult?.finalDisplayedUrl || url;
   return { perf: pc('performance'), seo: pc('seo'), acc: pc('accessibility'), bp: pc('best-practices'), https: /^https:/i.test(final) };
+}
+
+/* ---------------- Site e redes da empresa (leitura pública) ---------------- */
+function privateIp(ip) {
+  if (net.isIPv6(ip)) return /^(::1|fc|fd|fe80|::ffff:(10|127|192\.168|172\.(1[6-9]|2\d|3[01]))\.)/i.test(ip) || ip === '::';
+  const [a, b] = ip.split('.').map(Number);
+  return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+}
+async function safeFetch(url, { accept = 'text/html', max = 1.5e6, ua } = {}) {
+  let u = new URL(url);
+  for (let hop = 0; hop < 4; hop++) {
+    if (!/^https?:$/.test(u.protocol)) throw new Error('URL inválida');
+    const { address } = await dns.lookup(u.hostname);
+    if (privateIp(address) && process.env.ALLOW_PRIVATE_FETCH !== '1') throw new Error('Endereço bloqueado');
+    const r = await fetch(u, { redirect: 'manual', signal: AbortSignal.timeout(9000), headers: { 'User-Agent': ua || 'Mozilla/5.0 (compatible; PortalProspectPRO/2.0; +https://portalcentralia.com.br)', 'Accept': accept, 'Accept-Language': 'pt-BR,pt;q=0.9' } });
+    if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { u = new URL(r.headers.get('location'), u); continue; }
+    if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: 502 });
+    const len = Number(r.headers.get('content-length') || 0); if (len > max) throw new Error('Arquivo grande demais');
+    const chunks = []; let size = 0;
+    for await (const c of r.body) { size += c.length; if (size > max) break; chunks.push(c); }
+    return { url: u.href, type: r.headers.get('content-type') || '', buf: Buffer.concat(chunks) };
+  }
+  throw new Error('Redirecionamentos demais');
+}
+const decode = s => String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16))).replace(/\s+/g, ' ').trim();
+function meta(html, key) { const re = new RegExp(`<meta[^>]+(?:property|name)=["']${key}["'][^>]*>`, 'i'); const m = html.match(re); if (!m) return ''; const c = m[0].match(/content=["']([^"']*)["']/i); return c ? decode(c[1]) : ''; }
+function absol(base, u) { try { return new URL(decode(u), base).href; } catch (e) { return ''; } }
+async function enrich(url) {
+  const isSocial = /instagram\.com|facebook\.com|fb\.com/i.test(url);
+  const page = await safeFetch(url, { ua: isSocial ? 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)' : '' });
+  const html = page.buf.toString('utf8'), base = page.url, out = { source: base, kind: isSocial ? (/instagram/i.test(base) ? 'instagram' : 'facebook') : 'site' };
+  out.title = meta(html, 'og:title') || decode((html.match(/<title[^>]*>([^<]*)/i) || [])[1]);
+  let desc = meta(html, 'og:description') || meta(html, 'description');
+  if (isSocial) desc = desc.replace(/^[\d.,\skmKMil]+(Followers|seguidores)[^-–]*[-–]\s*/i, '').replace(/^See Instagram photos and videos from .*?\)\s*/i, '').replace(/Veja fotos e vídeos do Instagram de .*?\)\s*/i, '');
+  out.about = desc.slice(0, 280);
+  const ogi = meta(html, 'og:image'); if (ogi) out.image = absol(base, ogi);
+  if (isSocial) { out.logo = out.image; const f = (meta(html, 'og:description') || '').match(/([\d.,]+\s*[kKmM]?)\s*(Followers|seguidores)/i); if (f) out.followers = f[1].trim(); }
+  if (!isSocial) {
+    const icons = [...html.matchAll(/<link[^>]+rel=["'][^"']*(apple-touch-icon|icon)[^"']*["'][^>]*>/gi)].map(m => { const h = m[0].match(/href=["']([^"']+)["']/i); const sz = (m[0].match(/sizes=["'](\d+)/i) || [])[1]; return h ? { u: absol(base, h[1]), s: Number(sz || (m[1] === 'apple-touch-icon' ? 180 : 32)) } : null; }).filter(Boolean).sort((a, b) => b.s - a.s);
+    const logoImg = [...html.matchAll(/<img[^>]+>/gi)].map(m => m[0]).find(t => /logo|marca|brand/i.test(t));
+    const ld = [...html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map(m => { try { return JSON.parse(m[1]); } catch (e) { return null; } }).filter(Boolean).flatMap(x => Array.isArray(x) ? x : (x['@graph'] || [x]));
+    const org = ld.find(x => x && (x.logo || x.sameAs));
+    const ldLogo = org && (typeof org.logo === 'string' ? org.logo : org.logo?.url);
+    out.logo = ldLogo ? absol(base, ldLogo) : logoImg ? absol(base, (logoImg.match(/src=["']([^"']+)["']/i) || [])[1] || '') : (icons[0] && icons[0].s >= 120 ? icons[0].u : '');
+    const links = [...html.matchAll(/href=["']([^"']+)["']/gi)].map(m => decode(m[1])).concat(org?.sameAs ? [].concat(org.sameAs) : []);
+    const find = re => (links.find(l => re.test(l)) || '').split('?')[0];
+    out.socials = { instagram: find(/instagram\.com\/(?!p\/|reel|explore)[A-Za-z0-9_.]+/i), facebook: find(/facebook\.com\/(?!sharer|share|dialog|plugins)[A-Za-z0-9_.-]+/i), tiktok: find(/tiktok\.com\/@[A-Za-z0-9_.]+/i), youtube: find(/youtube\.com\/(@|channel\/|c\/)[A-Za-z0-9_.-]+/i) };
+    const yt = html.match(/(?:youtube(?:-nocookie)?\.com\/embed\/|youtu\.be\/|youtube\.com\/watch\?v=)([A-Za-z0-9_-]{11})/);
+    if (yt) out.video = yt[1];
+    // lista de serviços: itens logo após um título de serviços
+    const sec = html.match(/<h[1-4][^>]*>[^<]{0,40}(servi[cç]os|tratamentos|procedimentos|especialidades|card[aá]pio|o que fazemos|nossos produtos)[^<]{0,40}<\/h[1-4]>([\s\S]{0,6000})/i);
+    if (sec) {
+      const items = [...sec[2].matchAll(/<(?:h[3-5]|li|strong)[^>]*>([\s\S]*?)<\/(?:h[3-5]|li|strong)>/gi)].map(m => decode(m[1].replace(/<[^>]+>/g, ' '))).filter(t => t.length >= 3 && t.length <= 42 && !/http|@|©|\d{4,}/.test(t));
+      const uniq = [...new Set(items)].slice(0, 6); if (uniq.length >= 3) out.services = uniq;
+    }
+  }
+  return out;
 }
 
 /* ---------------- Prévias ---------------- */
@@ -254,6 +323,14 @@ http.createServer(async (req, res) => {
       }
       return send(res, 200, ph.buf, ph.type, { 'Cache-Control': 'public, max-age=604800, immutable' });
     }
+    if (p === '/api/img') {
+      const src = u.searchParams.get('u') || '';
+      if (!/^https?:\/\//i.test(src) || src.length > 2000) return json(res, 400, { error: 'Imagem inválida' });
+      const k = 'img:' + src;
+      let v = photoCache.get(k);
+      if (!v) { const f = await safeFetch(src, { accept: 'image/*', max: 6e6 }); if (!/^image\//.test(f.type)) return json(res, 415, { error: 'Não é imagem' }); v = { type: f.type, buf: f.buf }; photoCache.set(k, v); if (photoCache.size > 160) photoCache.delete(photoCache.keys().next().value); }
+      return send(res, 200, v.buf, v.type, { 'Cache-Control': 'public, max-age=604800' });
+    }
     if (p === '/api/pick' && req.method === 'POST') {
       const b = await readBody(req, 2e3);
       if (slugOk(String(b.slug || '')) && [1, 2, 3].includes(+b.n)) await store.prevPick(b.slug, +b.n);
@@ -276,6 +353,7 @@ http.createServer(async (req, res) => {
       }
       if (p === '/api/place') return json(res, 200, await details(u.searchParams.get('id') || ''));
       if (p === '/api/audit') return json(res, 200, await audit(u.searchParams.get('url') || ''));
+      if (p === '/api/enrich') { const t = u.searchParams.get('url') || ''; if (!/^https?:\/\//i.test(t)) return json(res, 400, { error: 'Informe um endereço completo (https://…)' }); try { return json(res, 200, await enrich(t)); } catch (e) { return json(res, 200, { error: e.message || 'Não foi possível ler' }); } }
       if (p === '/api/state' && req.method === 'GET') return json(res, 200, (await store.kvGet('state')) || {});
       if (p === '/api/state' && req.method === 'PUT') { const b = await readBody(req); await store.kvSet('state', { leads: b.leads || [], settings: b.settings || {}, savedAt: Date.now() }); return json(res, 200, { ok: true }); }
       if (p === '/api/publish' && req.method === 'POST') {
