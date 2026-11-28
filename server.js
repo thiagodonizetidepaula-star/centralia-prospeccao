@@ -13,6 +13,7 @@ const net = require('net');
 const PORT = process.env.PORT || 3000;
 const GKEY = process.env.GOOGLE_PLACES_API_KEY || '';
 const PASS = process.env.APP_PASSWORD || '';
+const PEXELS = process.env.PEXELS_API_KEY || '';
 const SECRET = process.env.APP_SECRET || crypto.createHash('sha256').update('cia:' + PASS + ':' + GKEY).digest('hex');
 const DOMAIN = String(process.env.PREVIEW_DOMAIN || '').toLowerCase().replace(/^\.+|\.+$/g, '');
 const APP_HTML = path.join(__dirname, 'public', 'app.html');
@@ -36,7 +37,8 @@ async function initDb() {
   await pool.query(`create table if not exists cia_kv(k text primary key, v jsonb not null, updated_at timestamptz default now());
     create table if not exists cia_previews(slug text primary key, lead jsonb not null, seller jsonb not null default '{}',
       created_at timestamptz default now(), updated_at timestamptz default now(), views int default 0, last_view timestamptz, picks jsonb default '[]');
-    alter table cia_previews add column if not exists declined_at timestamptz;`);
+    alter table cia_previews add column if not exists declined_at timestamptz;
+    create table if not exists cia_media(id text primary key, type text not null, data bytea not null, created_at timestamptz default now());`);
 }
 const store = {
   async kvGet(k) { if (pool) { const r = await pool.query('select v from cia_kv where k=$1', [k]); return r.rows[0]?.v ?? null; } return mem.kv[k] ?? null; },
@@ -59,6 +61,14 @@ const store = {
   async prevDecline(slug) {
     if (pool) { await pool.query('update cia_previews set declined_at=now() where slug=$1', [slug]); return; }
     const o = mem.previews[slug]; if (o) { o.declined_at = new Date().toISOString(); flush(); }
+  },
+  async mediaPut(id, type, buf) {
+    if (pool) { await pool.query('insert into cia_media(id,type,data) values($1,$2,$3) on conflict(id) do nothing', [id, type, buf]); return; }
+    (mem.media = mem.media || {})[id] = { type, data: buf.toString('base64') }; flush();
+  },
+  async mediaGet(id) {
+    if (pool) { const r = await pool.query('select type, data from cia_media where id=$1', [id]); return r.rows[0] ? { type: r.rows[0].type, buf: r.rows[0].data } : null; }
+    const m = (mem.media || {})[id]; return m ? { type: m.type, buf: Buffer.from(m.data, 'base64') } : null;
   },
   async prevStats() {
     if (pool) { const r = await pool.query('select slug, views, last_view, picks, declined_at, updated_at from cia_previews'); return r.rows; }
@@ -300,7 +310,7 @@ http.createServer(async (req, res) => {
     if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
 
     // API pública
-    if (p === '/api/health') return json(res, 200, { google: !!GKEY, db: pool ? 'postgres' : 'temporario', domain: DOMAIN, auth: !!PASS });
+    if (p === '/api/health') return json(res, 200, { stock: !!PEXELS, google: !!GKEY, db: pool ? 'postgres' : 'temporario', domain: DOMAIN, auth: !!PASS });
     if (p === '/api/login' && req.method === 'POST') {
       const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0];
       const t = tries.get(ip) || { n: 0, at: Date.now() };
@@ -333,6 +343,8 @@ http.createServer(async (req, res) => {
       if (!v) { const f = await safeFetch(src, { accept: 'image/*', max: 6e6 }); if (!/^image\//.test(f.type)) return json(res, 415, { error: 'Não é imagem' }); v = { type: f.type, buf: f.buf }; photoCache.set(k, v); if (photoCache.size > 160) photoCache.delete(photoCache.keys().next().value); }
       return send(res, 200, v.buf, v.type, { 'Cache-Control': 'public, max-age=604800' });
     }
+    const mm = p.match(/^\/m\/([a-f0-9]{24})\.(jpg|png|webp)$/);
+    if (mm) { const m = await store.mediaGet(mm[1]); if (!m) return send(res, 404, 'not found', 'text/plain'); return send(res, 200, m.buf, m.type, { 'Cache-Control': 'public, max-age=31536000, immutable' }); }
     if (p === '/api/pick' && req.method === 'POST') {
       const b = await readBody(req, 2e3);
       if (slugOk(String(b.slug || '')) && [1, 2, 3].includes(+b.n)) await store.prevPick(b.slug, +b.n);
@@ -367,6 +379,22 @@ http.createServer(async (req, res) => {
         return json(res, 200, { url: previewLink(host, slug) });
       }
       if (p === '/api/previews') return json(res, 200, await store.prevStats());
+      if (p === '/api/media' && req.method === 'POST') {
+        const b = await readBody(req, 4e6);
+        const m = String(b.data || '').match(/^data:(image\/(jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+        if (!m) return json(res, 400, { error: 'Imagem inválida' });
+        const buf = Buffer.from(m[3], 'base64'); if (buf.length > 2.5e6) return json(res, 413, { error: 'Imagem grande demais' });
+        const id = crypto.createHash('sha256').update(buf).digest('hex').slice(0, 24), ext = m[2] === 'jpeg' ? 'jpg' : m[2];
+        await store.mediaPut(id, m[1], buf);
+        return json(res, 200, { url: `/m/${id}.${ext}` });
+      }
+      if (p === '/api/stock') {
+        if (!PEXELS) return json(res, 200, { photos: [], off: true });
+        const q = (u.searchParams.get('q') || '').slice(0, 80);
+        const r = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(q)}&per_page=8&orientation=landscape`, { headers: { Authorization: PEXELS }, signal: AbortSignal.timeout(10000) });
+        const j = await r.json().catch(() => ({}));
+        return json(res, 200, { photos: (j.photos || []).map(ph => ph.src?.large2x || ph.src?.large).filter(Boolean) });
+      }
       return json(res, 404, { error: 'Rota não encontrada' });
     }
     return send(res, 404, notFound(), 'text/html; charset=utf-8');
@@ -377,5 +405,6 @@ http.createServer(async (req, res) => {
 }).listen(PORT, '0.0.0.0', () => {
   initDb().then(() => console.log('Banco pronto:', pool ? 'Postgres' : 'temporário')).catch(e => console.error('Banco:', e.message));
   console.log('Portal Prospect PRO na porta ' + PORT, DOMAIN ? '· prévias em *.' + DOMAIN : '');
+  console.log('Status · Pexels:', PEXELS ? 'configurado' : 'ausente');
   console.log('Status · Google Places:', GKEY ? 'configurado' : 'AUSENTE', '· Senha:', PASS ? 'ativa' : 'AUSENTE', '· Banco:', pool ? 'Postgres' : 'temporario (falta DATABASE_URL)');
 });

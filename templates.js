@@ -81,7 +81,7 @@ const TPL = (() => {
   const stars = r => { const n = Math.round(r||0); return '★★★★★'.slice(0,n) + '<span style="opacity:.25">' + '★★★★★'.slice(0,5-n) + '</span>'; };
   const fmtRating = r => (r||0).toFixed(1).replace('.', ',');
 
-  const proxied = u => u ? (/^\/api\//.test(u) ? u : '/api/img?u=' + encodeURIComponent(u)) : '';
+  const proxied = u => u ? (/^\//.test(u) ? u : /images\.pexels\.com/.test(u) ? u : '/api/img?u=' + encodeURIComponent(u)) : '';
   const okHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
   function socialsOf(lead){
     const b = lead.brand || {}, so = { ...(b.socials || {}) };
@@ -98,7 +98,10 @@ const TPL = (() => {
     const det = lead.details || {};
     const reviews = (det.reviews||[]).filter(r => (r.rating||0) >= 4 && (r.text||'').trim().length > 25).slice(0,3)
       .map(r => ({...r, text: r.text.length > 280 ? r.text.slice(0,277).trim()+'…' : r.text}));
-    const photos = (det.photos||[]).slice(0,9); if (photos.length < 2 && b.image) photos.push(proxied(b.image));
+    const photos = [...(lead.extraPhotos||[]).map(proxied), ...(det.photos||[])];
+    if (photos.length < 2 && b.image) photos.push(proxied(b.image));
+    if (photos.length < 4) photos.push(...(lead.stockPhotos||[]).slice(0, 6 - photos.length));
+    photos.splice(9);
     const waText = encodeURIComponent(`Olá! Vim pelo site da ${lead.name} e gostaria de mais informações.`);
     const wa = lead.wa ? `https://wa.me/${lead.wa}?text=${waText}` : (lead.phone ? `tel:${(lead.phone||'').replace(/\D/g,'')}` : '#contato');
     return {
