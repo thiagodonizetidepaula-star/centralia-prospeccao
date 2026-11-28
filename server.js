@@ -33,7 +33,8 @@ async function initDb() {
   if (!pool) return;
   await pool.query(`create table if not exists cia_kv(k text primary key, v jsonb not null, updated_at timestamptz default now());
     create table if not exists cia_previews(slug text primary key, lead jsonb not null, seller jsonb not null default '{}',
-      created_at timestamptz default now(), updated_at timestamptz default now(), views int default 0, last_view timestamptz, picks jsonb default '[]');`);
+      created_at timestamptz default now(), updated_at timestamptz default now(), views int default 0, last_view timestamptz, picks jsonb default '[]');
+    alter table cia_previews add column if not exists declined_at timestamptz;`);
 }
 const store = {
   async kvGet(k) { if (pool) { const r = await pool.query('select v from cia_kv where k=$1', [k]); return r.rows[0]?.v ?? null; } return mem.kv[k] ?? null; },
@@ -53,9 +54,13 @@ const store = {
     if (pool) { await pool.query(`update cia_previews set picks = coalesce(picks,'[]'::jsonb) || $2::jsonb where slug=$1`, [slug, JSON.stringify([item])]); return; }
     const o = mem.previews[slug]; if (o) { (o.picks = o.picks || []).push(item); flush(); }
   },
+  async prevDecline(slug) {
+    if (pool) { await pool.query('update cia_previews set declined_at=now() where slug=$1', [slug]); return; }
+    const o = mem.previews[slug]; if (o) { o.declined_at = new Date().toISOString(); flush(); }
+  },
   async prevStats() {
-    if (pool) { const r = await pool.query('select slug, views, last_view, picks, updated_at from cia_previews'); return r.rows; }
-    return Object.values(mem.previews).map(({ slug, views, last_view, picks, updated_at }) => ({ slug, views, last_view, picks, updated_at }));
+    if (pool) { const r = await pool.query('select slug, views, last_view, picks, declined_at, updated_at from cia_previews'); return r.rows; }
+    return Object.values(mem.previews).map(({ slug, views, last_view, picks, declined_at, updated_at }) => ({ slug, views, last_view, picks, declined_at, updated_at }));
   }
 };
 
@@ -213,6 +218,12 @@ http.createServer(async (req, res) => {
     if (p === '/api/pick' && req.method === 'POST') {
       const b = await readBody(req, 2e3);
       if (slugOk(String(b.slug || '')) && [1, 2, 3].includes(+b.n)) await store.prevPick(b.slug, +b.n);
+      return json(res, 200, { ok: true });
+    }
+
+    if (p === '/api/decline' && req.method === 'POST') {
+      const b = await readBody(req, 2e3);
+      if (slugOk(String(b.slug || ''))) await store.prevDecline(b.slug);
       return json(res, 200, { ok: true });
     }
 

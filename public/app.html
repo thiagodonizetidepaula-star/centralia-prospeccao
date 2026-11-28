@@ -571,9 +571,10 @@ ${d.reviews.length?`<section><div class="w ctr"><span class="kick">Avaliações 
   /* ---------- Página de escolha (link enviado ao cliente) ---------- */
   function chooser(lead, s){
     const d = data(lead);
-    const sellerWa = (s.myWa||'').replace(/\D/g,'');
-    const pick = n => sellerWa ? `https://wa.me/${sellerWa}?text=${encodeURIComponent(`Olá${s.myName?' '+s.myName:''}! Vi os modelos para a ${lead.name} e gostei do modelo ${n}. Como seguimos?`)}` : '#';
+    let sellerWa = (s.myWa||'').replace(/\D/g,'').replace(/^0+/,''); if (sellerWa.length === 10 || sellerWa.length === 11) sellerWa = '55' + sellerWa;
     const names = [['Clássico','Claro e elegante, transmite confiança.'],['Impacto','Escuro e marcante, com fotos em destaque.'],['Acolhedor','Leve e próximo, com perguntas frequentes.']];
+    const pick = n => sellerWa ? `https://wa.me/${sellerWa}?text=${encodeURIComponent(`Olá${s.myName?' '+s.myName:''}! Vi os modelos de site da ${lead.name} e escolhi o *Modelo ${n} · ${names[n-1][0]}*. Como seguimos?`)}` : '#';
+    const declineWa = sellerWa ? `https://wa.me/${sellerWa}?text=${encodeURIComponent(`Olá${s.myName?' '+s.myName:''}, vi os modelos para a ${lead.name}, mas no momento não tenho interesse. Obrigado!`)}` : '';
     return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>${esc(lead.name)} · 3 propostas de site</title><meta property="og:title" content="3 propostas de site para ${esc(lead.name)}"><meta property="og:description" content="Modelos criados com as informações do seu negócio no Google.">${d.photos[0]?`<meta property="og:image" content="${esc(d.photos[0])}">`:''}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
@@ -585,12 +586,13 @@ h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:0 0 12px;letter-spacin
 .th{position:relative;aspect-ratio:9/13;overflow:hidden;background:#fff}.th iframe{position:absolute;top:0;left:0;width:1280px;height:1849px;border:0;transform-origin:0 0;pointer-events:none}
 .b{padding:20px;display:grid;gap:12px}.b h2{margin:0;font-size:20px}.b p{font-size:15px}
 .a{display:flex;gap:10px;flex-wrap:wrap}.btn{flex:1;display:inline-flex;justify-content:center;align-items:center;min-height:48px;padding:0 16px;border-radius:12px;font-weight:700;text-decoration:none;color:#0e1013;background:#c8f560;white-space:nowrap;transition:transform .18s cubic-bezier(.23,1,.32,1)}.btn:active{transform:scale(.97)}.btn.o{background:transparent;color:#eef0f2;border:1.5px solid #333842}
-.note{font-size:14px;color:#8a909a;padding-bottom:60px}
+.note{font-size:14px;color:#8a909a;padding-bottom:60px}.dec{border-top:1px solid #262a31;padding:22px 0 8px;text-align:center}.dec button{background:none;border:1px solid #333842;color:#b8bdc5;border-radius:12px;min-height:46px;padding:0 20px;font:600 15px Manrope,sans-serif;cursor:pointer}.dec p{color:#c8f560;margin:12px auto 0}
 @media(max-width:900px){.g{grid-template-columns:1fr;max-width:520px}}</style></head><body>
 <header class="w"><div class="by"><i></i>${esc(s.myCompany||'Proposta de site')}${s.myName?` · ${esc(s.myName)}`:''}</div><h1>Olá, <span>${esc(lead.name)}</span>! Preparamos 3 propostas de site para vocês.</h1><p>Usamos as informações públicas do seu negócio no Google. Abra cada modelo em tela cheia e, se gostar de algum, toque em “Quero este”.</p></header>
 <main class="w"><div class="g">${names.map(([n,x],i)=>`<article class="c"><div class="th"><iframe src="${i+1}/" loading="lazy" tabindex="-1" title="Modelo ${i+1}"></iframe></div><div class="b"><h2>Modelo ${i+1} · ${n}</h2><p>${x}</p><div class="a"><a class="btn o" href="${i+1}/">Ver em tela cheia</a><a class="btn" data-n="${i+1}" href="${esc(pick(i+1))}" target="_blank" rel="noopener">Quero este</a></div></div></article>`).join('')}</div>
+<div class="dec" id="dec"><button type="button" id="decBtn">Não tenho interesse</button><p id="decMsg" hidden>Tudo bem, obrigado pelo seu tempo! Registramos sua resposta e não enviaremos novas mensagens sobre esta proposta.</p></div>
 <p class="note">Fotos, textos e cores são uma prévia e podem ser ajustados com você antes de o site ir ao ar.${s.myWa?` Contato: ${esc(s.myWa)}.`:''}</p></main>
-<script>(function(){var slug=${JSON.stringify(lead.slug||'')};document.querySelectorAll('a[data-n]').forEach(function(a){a.addEventListener('click',function(){try{if(slug&&navigator.sendBeacon)navigator.sendBeacon('/api/pick',new Blob([JSON.stringify({slug:slug,n:+a.dataset.n})],{type:'application/json'}))}catch(e){}})})})();(function(){function f(){document.querySelectorAll('.th').forEach(function(t){var i=t.querySelector('iframe');i.style.transform='scale('+(t.clientWidth/1280)+')'})}f();addEventListener('resize',f)})()<\/script></body></html>`;
+<script>(function(){var slug=${JSON.stringify(lead.slug||'')};document.querySelectorAll('a[data-n]').forEach(function(a){a.addEventListener('click',function(){try{if(slug&&navigator.sendBeacon)navigator.sendBeacon('/api/pick',new Blob([JSON.stringify({slug:slug,n:+a.dataset.n})],{type:'application/json'}))}catch(e){}})});var db=document.getElementById('decBtn');if(db)db.addEventListener('click',function(){try{if(slug&&navigator.sendBeacon)navigator.sendBeacon('/api/decline',new Blob([JSON.stringify({slug:slug})],{type:'application/json'}))}catch(e){}db.hidden=true;document.getElementById('decMsg').hidden=false;var w=${JSON.stringify(declineWa)};if(w)setTimeout(function(){location.href=w},1400)})})();(function(){function f(){document.querySelectorAll('.th').forEach(function(t){var i=t.querySelector('iframe');i.style.transform='scale('+(t.clientWidth/1280)+')'})}f();addEventListener('resize',f)})()<\/script></body></html>`;
   }
 
   return { t1, t2, t3, chooser, groupOf, GROUPS, esc };
@@ -771,7 +773,7 @@ const MSG2 = `Oi! Passando para saber se você conseguiu ver os modelos que prep
 
 Se quiser, ajusto cores, fotos e textos do jeito de vocês. Qual deles você mais gostou?`;
 const DEF = { myName:'', myCompany:'Central IA', myWa:'', price:'', msg1:MSG1, msg2:MSG2, followDays:3 };
-const STATUS = [['novo','Novo'],['previa','Prévia pronta'],['enviado','Enviado'],['respondeu','Respondeu'],['negociando','Negociando'],['fechado','Fechado'],['perdido','Perdido']];
+const STATUS = [['novo','Novo'],['previa','Prévia pronta'],['enviado','Enviado'],['respondeu','Respondeu'],['negociando','Negociando'],['fechado','Fechado'],['perdido','Recusado']];
 const STL = Object.fromEntries(STATUS);
 const SEGS = ['dentista','barbearia','salão de beleza','clínica de estética','restaurante','pizzaria','hamburgueria','padaria','academia','oficina mecânica','lava-jato','auto center','pet shop','clínica veterinária','advogado','contabilidade','imobiliária','pousada','escola de idiomas','autoescola','eletricista','encanador','marcenaria','vidraçaria','loja de roupas','ótica','floricultura','psicólogo','fisioterapia','nutricionista'];
 
@@ -784,7 +786,7 @@ const save = () => {
   clearTimeout(syncT); syncT = setTimeout(syncUp, 1200);
 };
 async function syncUp(){ if (!TOKEN) return; syncing = true; try { await api('/api/state', { method:'PUT', body: JSON.stringify(clean()) }); $('#dN')?.classList.add('on'); $('#dN2')?.classList.add('on'); } catch(e) { console.warn(e); } finally { syncing = false; } }
-let results = [], selRes = new Set(), selLeads = new Set(), lFilter = 'todos', openId = null;
+let results = [], selRes = new Set(), selLeads = new Set(), lFilter = 'ativos', openId = null, editing = false;
 let TOKEN = ''; try { TOKEN = localStorage.getItem('centralia.token') || ''; } catch(e) {}
 let HEALTH = {}, PSTATS = {};
 
@@ -924,7 +926,18 @@ async function publish(leads, onStep = t => toast(t)){
   }
   save(); render();
 }
-async function loadStats(){ try { const L = await api('/api/previews'); PSTATS = Object.fromEntries(L.map(x => [x.slug, x])); renderLeads(); renderPainel(); if (openId) renderSheet(); } catch(e) {} }
+const MODELS = ['Clássico','Impacto','Acolhedor'];
+function applyStats(){
+  let changed = 0;
+  for (const l of S.leads) {
+    const ps = l.slug && PSTATS[l.slug]; if (!ps) continue;
+    if (ps.declined_at && !l.declinedAt) { l.declinedAt = ps.declined_at; l.status = 'perdido'; l.lostReason = 'Recusou pela prévia'; changed++; }
+    const pk = ps.picks && ps.picks.length ? ps.picks[ps.picks.length-1] : null;
+    if (pk && (l.chosenModel !== pk.n || !l.chosenAt)) { l.chosenModel = pk.n; l.chosenAt = pk.at; if (['novo','previa','enviado','respondeu'].includes(l.status)) l.status = 'negociando'; changed++; }
+  }
+  if (changed) save();
+}
+async function loadStats(){ try { const L = await api('/api/previews'); PSTATS = Object.fromEntries(L.map(x => [x.slug, x])); applyStats(); renderLeads(); renderPainel(); if (openId) renderSheet(); } catch(e) {} }
 
 /* ZIP simples (sem compressão) para baixar a prévia */
 function zip(files){
@@ -952,7 +965,7 @@ function tagsHtml(l){
   if (l.rating) t.push(`<span class="tg">★ ${l.rating.toFixed(1).replace('.',',')} (${l.reviewsCount})</span>`);
   t.push(l.wa ? `<span class="tg ${l.mobile?'ok':'warm'}">${l.mobile?'Celular':'Fixo'}</span>` : `<span class="tg bad">Sem telefone</span>`);
   if (l.closed) t.push('<span class="tg bad">Fechado</span>');
-  const ps = l.slug && PSTATS[l.slug]; if (ps && ps.views) t.push(`<span class="tg a">Abriu ${ps.views}×</span>`); if (ps && ps.picks && ps.picks.length) t.push(`<span class="tg ok">Escolheu modelo ${ps.picks[ps.picks.length-1].n}</span>`);
+  const ps = l.slug && PSTATS[l.slug]; if (ps && ps.views) t.push(`<span class="tg a">Abriu ${ps.views}×</span>`); if (l.chosenModel) t.push(`<span class="tg ok">Escolheu: ${MODELS[l.chosenModel-1]}</span>`); if (l.status==='perdido') t.push(`<span class="tg bad">${esc(l.lostReason||'Recusado')}</span>`);
   return t.join('');
 }
 function scoreHtml(l){ const [c, n] = temp(l.score||0); return `<div class="score ${c}">${l.score||0}<small>${n}</small></div>`; }
@@ -969,8 +982,8 @@ function renderResults(){
 function renderLeads(){
   const q = ($('#lq').value||'').toLowerCase(), sort = $('#lsort').value;
   const counts = Object.fromEntries(STATUS.map(([k]) => [k, 0])); S.leads.forEach(l => counts[l.status] = (counts[l.status]||0) + 1);
-  $('#lchips').innerHTML = [['todos','Todos', S.leads.length], ...STATUS.map(([k,n]) => [k,n,counts[k]])].map(([k,n,c]) => `<button data-chip="${k}" class="${lFilter===k?'on':''}">${n} ${c}</button>`).join('');
-  let L = S.leads.filter(l => (lFilter==='todos' || l.status===lFilter) && (!q || (l.name+' '+l.city+' '+l.category).toLowerCase().includes(q)));
+  $('#lchips').innerHTML = [['ativos','Ativos', S.leads.filter(l => l.status !== 'perdido').length], ['todos','Todos', S.leads.length], ...STATUS.map(([k,n]) => [k,n,counts[k]])].map(([k,n,c]) => `<button data-chip="${k}" class="${lFilter===k?'on':''}">${n} ${c}</button>`).join('');
+  let L = S.leads.filter(l => (lFilter==='todos' || (lFilter==='ativos' ? l.status!=='perdido' : l.status===lFilter)) && (!q || (l.name+' '+l.city+' '+l.category).toLowerCase().includes(q)));
   L.sort(sort==='name' ? (a,b) => a.name.localeCompare(b.name) : sort==='new' ? (a,b) => b.created - a.created : (a,b) => b.score - a.score);
   $('#leadList').innerHTML = L.length ? L.map(l => `<div class="it" data-lead="${esc(l.id)}"><input type="checkbox" ${selLeads.has(l.id)?'checked':''} aria-label="Selecionar"><div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(STL[l.status])}${l.city?' · '+esc(l.city):''}${l.sentAt?' · enviado '+fmtDate(l.sentAt):''}</div><div class="tags">${tagsHtml(l)}${l.publishedAt?'<span class="tg a">Prévia no ar</span>':''}</div></div>${scoreHtml(l)}</div>`).join('')
     : `<div class="empty"><b>${S.leads.length ? 'Nada com esse filtro' : 'Nenhum lead ainda'}</b>${S.leads.length ? 'Troque o filtro ou a busca.' : 'Use a aba Buscar para encontrar empresas e salvar aqui.'}</div>`;
@@ -1065,14 +1078,24 @@ function renderSheet(){
     <div class="row" style="margin-top:10px">${l.wa ? `<a class="btn wa" id="waBtn" href="${esc(waLink(l, msg))}" target="_blank" rel="noopener">Abrir no WhatsApp</a>` : '<span class="hint">Sem telefone: copie a mensagem e envie por outro canal.</span>'}<button class="btn" data-act="copy-msg">Copiar</button></div>
     ${!l.publishedAt ? '<p class="hint" style="color:var(--warm)">Publique a prévia antes de enviar, para o link funcionar.</p>' : ''}
   </div>
+  ${l.chosenModel ? `<div class="card blk" style="border-color:#c6f0d6;background:#f3fdf6"><h2 style="margin:0">✓ Escolheu o Modelo ${l.chosenModel} · ${MODELS[l.chosenModel-1]}</h2><p class="hint">Pela página da prévia em ${new Date(l.chosenAt).toLocaleString('pt-BR')}.</p></div>` : ''}
+  ${l.status==='perdido' ? `<div class="card blk" style="border-color:#fbd5d5;background:#fff6f6"><h2 style="margin:0">Proposta recusada</h2><p class="hint">${esc(l.lostReason||'Marcado como recusado')}${l.declinedAt ? ' em '+new Date(l.declinedAt).toLocaleString('pt-BR') : ''}. Este lead fica arquivado e não volta nas buscas.</p><div class="row" style="margin-top:10px"><button class="btn sm" data-act="reopen">Reabrir lead</button></div></div>` : ''}
+  <div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Dados da empresa</h2><button class="btn sm s" data-act="edit">${editing ? 'Cancelar' : 'Editar'}</button></div>
+    ${editing ? `<form id="fEdit" style="margin-top:14px">
+      <div class="f"><label for="eName">Nome</label><input id="eName" value="${esc(l.name)}" required></div>
+      <div class="grid2"><div class="f"><label for="ePhone">WhatsApp / telefone</label><input id="ePhone" inputmode="tel" value="${esc(l.phone||'')}"></div><div class="f"><label for="eCat">Segmento</label><input id="eCat" value="${esc(l.category||'')}"></div></div>
+      <div class="grid2"><div class="f"><label for="eCity">Cidade</label><input id="eCity" value="${esc(l.city||'')}"></div><div class="f"><label for="eSite">Site atual</label><input id="eSite" value="${esc(l.website||'')}" placeholder="Deixe vazio se não tem"></div></div>
+      <div class="f"><label for="eAddr">Endereço</label><input id="eAddr" value="${esc(l.address||'')}"></div>
+      <button class="btn p">Salvar alterações</button></form>` : '<p class="hint" style="margin:8px 0 0">Corrija nome, WhatsApp, segmento, cidade, site ou endereço. As prévias publicadas são atualizadas ao republicar.</p>'}
+  </div>
   <div class="card blk"><h2>Acompanhamento</h2>
     <div class="grid2"><div class="f"><label for="stSel">Etapa</label><select id="stSel">${STATUS.map(([k,n]) => `<option value="${k}" ${l.status===k?'selected':''}>${n}</option>`).join('')}</select></div>
     <div class="f"><label for="fuDate">Lembrete de follow-up</label><input type="date" id="fuDate" value="${esc(l.followUp||'')}"></div></div>
     <div class="f"><label for="notes">Anotações</label><textarea id="notes" placeholder="Ex.: falei com a Ana, pediu valor do plano com domínio">${esc(l.notes||'')}</textarea></div>
-    <div class="row"><span class="sp hint">Criado em ${fmtDate(l.created)}${l.sentAt?' · enviado em '+fmtDate(l.sentAt):''}</span><button class="btn sm d" data-act="del">Excluir lead</button></div>
-  </div>`;
+    <div class="row"><span class="sp hint">Criado em ${fmtDate(l.created)}${l.sentAt?' · enviado em '+fmtDate(l.sentAt):''}</span>${l.status!=='perdido' ? '<button class="btn sm" data-act="decline">Recusou</button>' : ''}<button class="btn sm d" data-act="del">Excluir lead</button></div>
+  </div></div>`;
 }
-function openSheet(id){ openId = id; renderSheet(); $('#sheet').classList.add('on'); document.body.style.overflow = 'hidden'; }
+function openSheet(id){ openId = id; editing = false; renderSheet(); $('#sheet').classList.add('on'); document.body.style.overflow = 'hidden'; }
 function closeSheet(){ const l = S.leads.find(x => x.id === openId); if (l) { delete l._draft; delete l._which; } openId = null; $('#sheet').classList.remove('on'); document.body.style.overflow = ''; }
 
 let modelsDone = false;
@@ -1187,6 +1210,9 @@ document.addEventListener('click', async e => {
       toast(`${add.length} leads salvos no funil.`); break;
     }
     case 'close': closeSheet(); break;
+    case 'edit': editing = !editing; renderSheet(); break;
+    case 'decline': l.status = 'perdido'; l.lostReason = 'Recusou pelo WhatsApp'; l.declinedAt = new Date().toISOString(); save(); render(); toast('Lead marcado como recusado e arquivado.'); break;
+    case 'reopen': l.status = l.publishedAt ? 'previa' : 'novo'; delete l.lostReason; delete l.declinedAt; save(); render(); toast('Lead reaberto.'); break;
     case 'audit': await busy(async () => { await audit(l); save(); render(); toast('Teste concluído.'); }, 'Testando… (até 40s)'); break;
     case 'pv': await busy(() => openPreview(l), 'Carregando…'); break;
     case 'pv-close': $('#pv').classList.remove('on'); $('#pvFrame').srcdoc = ''; save(); render(); break;
@@ -1242,6 +1268,15 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#pv
 const SF = ['myName','myCompany','myWa','price','msg1','msg2','followDays'];
 function fillSettings(){ SF.forEach(k => { const el = document.getElementById(k); if (el) el.value = S.settings[k] ?? ''; }); }
 function readSettings(){ SF.forEach(k => { const el = document.getElementById(k); if (el) S.settings[k] = el.value.trim(); }); }
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'fEdit') return; e.preventDefault();
+  const l = S.leads.find(x => x.id === openId); if (!l) return;
+  l.name = $('#eName').value.trim() || l.name; l.phone = $('#ePhone').value.trim(); l.category = $('#eCat').value.trim();
+  l.city = $('#eCity').value.trim(); l.website = $('#eSite').value.trim(); l.address = $('#eAddr').value.trim();
+  const ph = parsePhone(l.phone, ''); l.wa = ph.wa; l.mobile = ph.mobile;
+  l.siteKind = siteKind(l.website); delete l.audit; l.group = TPL.groupOf(l); delete l._draft; refresh(l);
+  editing = false; save(); render(); toast('Lead atualizado.' + (l.publishedAt ? ' Toque em Republicar para atualizar a prévia.' : ''));
+});
 $('#fSet').addEventListener('submit', e => { e.preventDefault(); readSettings(); save(); dots(); toast('Ajustes salvos.'); });
 
 function renderHealth(){
@@ -1274,6 +1309,7 @@ async function boot(){
   } catch(e) { if (/senha/i.test(e.message)) return; }
   fillSettings(); render(); loadStats();
 }
+window.CIA = { get S(){ return S; }, save, syncUp, publish, loadStats, openSheet, goTab };
 fillSettings(); goTab('painel'); boot();
 setInterval(() => { if (TOKEN && document.visibilityState === 'visible') loadStats(); }, 60000);
 }
