@@ -121,6 +121,7 @@ async function details(id) {
   if (!/^[A-Za-z0-9_-]{5,300}$/.test(id)) throw Object.assign(new Error('Identificador inválido'), { status: 400 });
   const r = await gfetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}?languageCode=pt-BR`, { headers: { 'X-Goog-FieldMask': 'photos,reviews,regularOpeningHours,editorialSummary' } });
   const p = await r.json();
+  console.log('place', id.slice(0,12), 'fotos', (p.photos||[]).length, 'avaliacoes', (p.reviews||[]).length, 'horarios', (p.regularOpeningHours?.weekdayDescriptions||[]).length);
   return {
     photos: (p.photos || []).slice(0, 10).map(ph => '/api/photo?n=' + encodeURIComponent(ph.name)),
     reviews: (p.reviews || []).map(rv => ({ author: rv.authorAttribution?.displayName || '', rating: rv.rating || 0, text: rv.text?.text || rv.originalText?.text || '', time: rv.relativePublishTimeDescription || '' })),
@@ -143,7 +144,7 @@ async function audit(url) {
   u.searchParams.set('url', url); u.searchParams.set('strategy', 'mobile'); u.searchParams.set('locale', 'pt_BR');
   ['PERFORMANCE', 'SEO', 'ACCESSIBILITY', 'BEST_PRACTICES'].forEach(c => u.searchParams.append('category', c));
   let r = await fetch(u + (GKEY ? '&key=' + encodeURIComponent(GKEY) : ''), { signal: AbortSignal.timeout(60000) });
-  if (r.status === 403 && GKEY) r = await fetch(u, { signal: AbortSignal.timeout(60000) });
+  if ((r.status === 403 || r.status === 429) && GKEY) r = await fetch(u, { signal: AbortSignal.timeout(60000) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
     const m = j?.error?.message || '';
