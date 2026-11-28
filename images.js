@@ -12,7 +12,7 @@ const crypto = require('crypto');
 const { BY_ID, COMMON_EX, classify, servicesOf, norm } = require('./segments.js');
 let sharp = null; try { sharp = require('sharp'); } catch (e) {}
 
-const VER = 3;                       // versão do manifesto (mudou a regra → prévias antigas se atualizam sozinhas)
+const VER = 4;                       // versão do manifesto (mudou a regra → prévias antigas se atualizam sozinhas)
 const UA = 'PortalProspectPRO/2.0 (+https://portalcentralia.com.br)';
 const T = ms => AbortSignal.timeout(ms);
 
@@ -31,11 +31,17 @@ const PROVIDERS = {
     const j = await getJson(`https://pixabay.com/api/?key=${process.env.PIXABAY_API_KEY}&q=${encodeURIComponent(q)}&image_type=photo&orientation=horizontal&safesearch=true&min_width=1200&per_page=30`);
     return (j.hits || []).map(h => ({ url: h.largeImageURL, w: h.imageWidth, h: h.imageHeight, title: '', tags: String(h.tags || '').split(',').map(s => s.trim()), author: h.user, authorUrl: `https://pixabay.com/users/${h.user}-${h.user_id}/`, license: 'Licença Pixabay', licenseUrl: 'https://pixabay.com/service/license-summary/', source: 'Pixabay', sourceUrl: h.pageURL }));
   } },
-  openverse: { on: () => process.env.OPENVERSE_OFF !== '1', async search(q, wide) {
-    const j = await getJson(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license=by,by-sa,cc0,pdm&page_size=30&mature=false${wide ? '&aspect_ratio=wide' : ''}`);
+  // StockSnap (CC0, fotos de banco profissionais) via Openverse: não precisa de chave
+  stocksnap: { on: () => process.env.OPENVERSE_OFF !== '1', async search(q) {
+    const j = await getJson(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&source=stocksnap&page_size=20&mature=false`);
+    return (j.results || []).map(x => ({ url: x.url, w: x.width, h: x.height, title: x.title || '', tags: (x.tags || []).map(t => t.name), author: x.creator || 'StockSnap', authorUrl: x.creator_url || '', license: 'CC0', licenseUrl: x.license_url || 'https://creativecommons.org/publicdomain/zero/1.0/', source: 'StockSnap', sourceUrl: x.foreign_landing_url || '' }));
+  } },
+  // Acervos documentais (Openverse geral e Wikimedia): só com DOC_SOURCES=1, pois podem trazer placas e marcas de terceiros
+  openverse: { on: () => process.env.DOC_SOURCES === '1', async search(q, wide) {
+    const j = await getJson(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license=by,by-sa,cc0,pdm&page_size=20&mature=false${wide ? '&aspect_ratio=wide' : ''}`);
     return (j.results || []).map(x => ({ url: x.url, w: x.width, h: x.height, title: x.title || '', tags: (x.tags || []).map(t => t.name), author: x.creator || '', authorUrl: x.creator_url || '', license: `CC ${String(x.license || '').toUpperCase()} ${x.license_version || ''}`.replace('CC PDM', 'Domínio público').replace('CC CC0', 'CC0').trim(), licenseUrl: x.license_url || '', source: `Openverse/${x.provider || x.source || ''}`, sourceUrl: x.foreign_landing_url || '' }));
   } },
-  wikimedia: { on: () => process.env.WIKIMEDIA_OFF !== '1', async search(q) {
+  wikimedia: { on: () => process.env.DOC_SOURCES === '1', async search(q) {
     const j = await getJson(`https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch=${encodeURIComponent(q + ' filetype:bitmap')}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiextmetadatafilter=Artist|LicenseShortName|LicenseUrl&iiurlwidth=1600`);
     const strip = s => String(s || '').replace(/<[^>]+>/g, '').trim();
     return Object.values(j.query?.pages || {}).map(p => ({ p, i: p.imageinfo?.[0] })).filter(({ i }) => i && i.mime === 'image/jpeg').map(({ p, i }) => ({ url: i.thumburl || i.url, w: i.width, h: i.height, title: String(p.title || '').replace(/^File:|\.\w+$/g, ''), tags: [], author: strip(i.extmetadata?.Artist?.value), authorUrl: '', license: strip(i.extmetadata?.LicenseShortName?.value), licenseUrl: i.extmetadata?.LicenseUrl?.value || '', source: 'Wikimedia Commons', sourceUrl: i.descriptionurl || '' }));
@@ -47,7 +53,7 @@ PROVIDERS.fixtures = { on: () => !!process.env.TEST_FIXTURES, async search(q) {
   let h = 0; for (const ch of q) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return Array.from({ length: 8 }, (_, i) => files[(h + i * 7) % files.length]).map((f, i) => ({ url: `${process.env.TEST_FIXTURE_BASE}/__fx/${f}`, w: 1800, h: 1100, title: q + ' photo ' + i, tags: q.split(' '), author: 'Teste', license: 'CC0', source: 'Fixture' }));
 } };
-const ORDER = process.env.TEST_FIXTURES ? ['fixtures'] : ['pexels', 'pixabay', 'openverse', 'wikimedia'];
+const ORDER = process.env.TEST_FIXTURES ? ['fixtures'] : ['pexels', 'pixabay', 'stocksnap', 'openverse', 'wikimedia'];
 const activeProviders = () => ORDER.filter(k => PROVIDERS[k].on());
 
 /* ---------- ImageRankingService ---------- */
