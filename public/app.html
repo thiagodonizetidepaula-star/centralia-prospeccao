@@ -425,6 +425,7 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
   <!-- VISÃO GERAL -->
   <section class="view on" id="v-painel">
     <div class="hd"><div><h1>Visão geral</h1><p class="sub" id="pSub">Acompanhe suas oportunidades e prepare a próxima proposta.</p></div><button class="btn p" data-go="buscar">Nova prospecção</button></div>
+    <div class="card blk" data-homolog-demo hidden style="border:1px solid #90a9d4;background:#f4f7fd;color:#172039"><div class="row" style="flex-wrap:wrap;gap:12px"><div class="sp"><h2 style="margin:0">Cliente de demonstração · Navalha de Ouro Barbearia</h2><p class="sub" style="margin:6px 0 0;color:#40516d">Empresa fictícia para testar os seis modelos, sem enviar mensagens nem criar leads reais.</p></div><a class="btn p" href="/p/demo-barbearia/" target="_blank" rel="noopener">Testar os 6 sites</a><a class="btn" href="/homolog" target="_blank" rel="noopener">Outros clientes de teste</a></div></div>
     <h2>Indicadores comerciais</h2>
     <div class="kpis" id="kpis"></div>
     <div class="two">
@@ -462,6 +463,7 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
   <!-- OPORTUNIDADES -->
   <section class="view" id="v-leads">
     <div class="hd"><div><h1>Oportunidades</h1><p class="sub">Toque em uma empresa para testar o site, gerar os 6 modelos, escolher os melhores, publicar e enviar no WhatsApp.</p></div><button class="btn" data-act="add-manual">+ Adicionar manualmente</button></div>
+    <div class="card blk" data-homolog-demo hidden style="border:1px solid #90a9d4;background:#f4f7fd;color:#172039"><div class="row" style="flex-wrap:wrap;gap:12px"><div class="sp"><h2 style="margin:0">Cliente de demonstração · Navalha de Ouro Barbearia</h2><p class="sub" style="margin:6px 0 0;color:#40516d">Empresa fictícia para testar os seis modelos, sem enviar mensagens nem criar leads reais.</p></div><a class="btn p" href="/p/demo-barbearia/" target="_blank" rel="noopener">Testar os 6 sites</a><a class="btn" href="/homolog" target="_blank" rel="noopener">Outros clientes de teste</a></div></div>
     <div class="row" style="margin-bottom:12px"><input id="lq" placeholder="Buscar por nome, cidade ou segmento" style="flex:1 1 240px"><select id="lsort" style="width:auto;flex:0 0 auto"><option value="score">Mais quentes</option><option value="new">Mais recentes</option><option value="name">Nome</option></select></div>
     <div class="chips" id="lchips"></div>
     <div class="lead-toolbar" id="leadToolbar" hidden><span id="leadVisibleCount" class="hint"></span><button class="btn sm" data-act="lead-all">Selecionar visíveis</button><button class="btn sm d" data-act="batch-delete" id="leadDeleteSelected" disabled><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg> Excluir selecionados</button></div><div class="list" id="leadList"></div>
@@ -469,7 +471,7 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
 
   <!-- CRIAR SITES -->
   <section class="view" id="v-modelos">
-    <div class="hd"><div><h1>Modelos de sites</h1><p class="sub">14 segmentos × 3 estilos. Os textos, cores e seções mudam conforme o segmento, e os dados reais da empresa entram ao publicar.</p></div><div class="kpi mcount" style="padding:12px 18px;box-shadow:none;flex:0 0 auto"><b style="font-size:26px;margin:0" id="mCount">42</b><small>modelos</small></div></div>
+    <div class="hd"><div><h1>Modelos de sites</h1><p class="sub">6 famílias de layout × 14 segmentos. As combinações adaptam cores, textos e fotos; não são 84 layouts exclusivos.</p></div><div class="kpi mcount" style="padding:12px 18px;box-shadow:none;flex:0 0 auto"><b style="font-size:26px;margin:0" id="mCount">42</b><small>combinações</small></div></div>
     <div class="mtools"><input id="mq" placeholder="Buscar segmento: clínica, barbearia, pet shop…"><select id="mStyle"><option value="">Todos os estilos</option><option value="1">Corporativo Sofisticado</option><option value="2">Cinematográfico</option><option value="3">Alta Conversão</option><option value="4">Luxury Editorial</option><option value="5">Minimalista Premium</option><option value="6">Imersivo Interativo</option></select></div>
     <div class="mgrid" id="mgrid"></div>
   </section>
@@ -1545,7 +1547,7 @@ function renderHealth(){
   const box = $('#healthBox'); if (!box) return;
   box.innerHTML = `<span>Google Places</span>${ok(h.google)}<span>Banco de dados</span>${h.db === 'postgres' ? ok(true) : '<b style="color:var(--warm)">Temporário (some ao reiniciar)</b>'}<span>Prévias em</span><b>${h.domain ? esc('nome-da-empresa.' + h.domain) : esc(location.host + '/p/nome-da-empresa')}</b>`;
 }
-async function checkHealth(){ try { HEALTH = await api('/api/health'); } catch(e) { HEALTH = {}; } dots(); loadMeta(); }
+async function checkHealth(){ try { HEALTH = await api('/api/health'); } catch(e) { HEALTH = {}; } document.querySelectorAll('[data-homolog-demo]').forEach(el=>el.hidden=!HEALTH.homolog); dots(); loadMeta(); }
 let META_ST = {};
 async function loadMeta(){
   try { META_ST = await api('/api/meta/status'); } catch(e) { META_ST = {}; }
