@@ -5,14 +5,14 @@ Ferramenta particular do Thiago (Central IA) para achar empresas sem site, gerar
 ## Regras permanentes
 - **Sem IA na geração de sites.** Cada site sai de modelos, regras e bibliotecas do próprio código. Use o Claude só para construir/corrigir a ferramenta.
 - **Não reconstruir.** Preservar Google Places, Instagram/Meta, WhatsApp, banco, leads, funil, login, prévias e editor.
-- **Homologação para layouts novos** (ramo `homolog`, serviço `centralia-prospect-homolog`, página `/homolog`): pedido do Thiago em 28/11/2026 para o Engine 3.0. Produção (`main`) só depois da aprovação visual dele. Testar localmente antes.
+- **Trabalhar direto no app principal** (ramo `main`, serviço `centralia-prospect-pro`): decisão do Thiago em 28/11/2026, para não gastar créditos com homologação. Testar localmente antes de publicar.
 - **Nada inventado no site do cliente**: sem depoimentos, notas, números ou serviços que não vieram de dados reais. Sem informação → a seção some. Ver `rules/copy.md`.
 - **Imagens**: reais da empresa primeiro; banco ilustrativo só como reserva e com crédito. Ver `rules/images.md`.
 - Não instalar dependências nem contratar serviços pagos sem autorização. Ler `PROGRESS.md` antes de começar.
 
 ## Mapa do código
 - `templates.js` — motor dos sites: registro `LAYOUTS`/`register()`, `applicable()` (layouts do segmento), TemplateRanker `rank`, Template Diversity Engine `similarity/diversity`, ContentValidator `clean/contentIssues`, layouts gerais `t1…t6`, `chooser`. Auxiliares para layouts em `TPL.h`.
-- `layouts/<segmento>.js` — layouts exclusivos por segmento (pizzaria = ids 7–12). Novo segmento = novo arquivo + `<script src="/engine/layouts/<seg>.js">` no app.html + `require` no fim do templates.js.
+- `layouts/segmentos.js` — layouts exclusivos por segmento. 9 arquiteturas (brasa, trattoria, delivery, revista, fatia, camadas, agenda, indice, local) + `SEG_CATALOG`: cada segmento escolhe 6 arquiteturas diferentes e dá a elas pele própria (fontes, cores `v`, rótulos `L`). Ids fixos: pizzaria 7–12, advocacia 13, salão 19, barbearia 25, oficina 31, pet 37, restaurante 43, contabilidade 49, odonto 55, imobiliária 61, academia 67 (6 cada). Novo segmento = nova entrada no catálogo com `from` seguinte (73…).
 - **Fonte única:** o painel carrega `/engine/templates.js` e `/engine/layouts/*.js` do servidor (não copiar código para o app.html).
 - `images.js` — Smart Image Engine (busca, ranking, validação, biblioteca, manifesto por modelo 1–6, SafeImage). `segments.js` — catálogo de segmentos.
 - `meta.js` — Instagram oficial (Business Discovery). `server.js` — rotas, banco, prévias `/p/slug/1…6`.
@@ -29,4 +29,4 @@ Ferramenta particular do Thiago (Central IA) para achar empresas sem site, gerar
 - Proibido nos layouts: títulos decorativos "Imagens/Fotos/Sobre nós", reels incorporados, botão de Instagram sem perfil válido, dados inventados.
 
 ## Testes
-`/home/claude/centralia/test/sie_test.py` e `pizza_test.py` (Playwright) contra o servidor local com `DEMO_SEED=1 TEST_FIXTURES=/tmp/fx`.
+`/home/claude/centralia/test/sie_test.py` e `seg_test.py <demo-slug> <ids>` (Playwright) contra o servidor local com `DEMO_SEED=1 TEST_FIXTURES=/tmp/fx`.

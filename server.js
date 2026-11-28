@@ -428,7 +428,7 @@ async function seedDemo() {
   }
   for (const [slug] of DEMO) {
     const p = await store.prevGet(slug); if (!p || !IMG.manifestStale(p.lead.imgs, [...new Set([...TPL.modelsOf(p.lead), ...TPL.applicable(p.lead)])])) continue;
-    try { const imgs = await imagesFor({ ...p.lead, slug }, 240000); await store.prevSetLead(slug, { ...p.lead, imgs }); console.log('demo pronto', slug, imgs.seg, 'parcial:', imgs.partial, imgs.ms + 'ms'); } catch (e) { console.error('demo', slug, e.message); }
+    try { const imgs = await imagesFor({ ...p.lead, slug }, 240000); const own = TPL.applicable({ ...p.lead, imgs }); await store.prevSetLead(slug, { ...p.lead, imgs, models: own[0] > 6 ? own : p.lead.models }); console.log('demo pronto', slug, imgs.seg, 'parcial:', imgs.partial, imgs.ms + 'ms'); } catch (e) { console.error('demo', slug, e.message); }
   }
 }
 async function homologPage() {

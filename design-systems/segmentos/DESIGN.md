@@ -13,3 +13,7 @@ Regra: cada layout parece feito por um designer diferente. Diferença real de HT
 
 Dados: cardápio só de `brand.menu` ({cat, items:[{n,d,p}]}) ou categorias dos serviços confirmados. Sem reels do Instagram. Instagram só com perfil válido.
 Sem GSAP (CDN bloqueado ou movimento reduzido) todo conteúdo aparece; animações são acréscimo.
+
+## Demais segmentos (ids 13–72)
+Mesmas 9 arquiteturas + 3 novas: **Agenda** (cartão de agendamento na 1ª dobra → mensagem pronta no WhatsApp), **Índice** (coluna fixa com contato + índice de serviços que abre), **Local** (mapa em tela cheia + cartão: endereço, horário de hoje, ligar, rota, WhatsApp).
+Cada segmento usa 6 arquiteturas diferentes entre si, com fontes, cores e rótulos próprios (ver `SEG_CATALOG` em layouts/segmentos.js). Entre segmentos a arquitetura pode se repetir com outra pele; o cliente só vê os 6 do seu segmento.

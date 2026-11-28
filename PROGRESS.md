@@ -9,7 +9,8 @@
 - [x] Engine 3.0 (28/11): registro modular (`register`, metadados, licenças), Template Diversity Engine, painel carrega o motor do servidor (fonte única), 6 layouts exclusivos de pizzaria (7–12), sem reels, Instagram só com perfil válido, sem títulos decorativos. Aprovado pelo Thiago e publicado no main em 28/11 (commit 97f1bb0). Propostas antigas mantêm as fotos (manifesto v6).
 
 ## Próximas etapas
-- [ ] Repetir a metodologia (6 layouts próprios) para salão, barbearia, oficina, restaurante, pet shop, contabilidade.
+- [x] 28/11: 60 layouts exclusivos para 10 segmentos (advocacia, salão+estética+manicure, barbearia, oficina, pet shop+veterinária, restaurante, contabilidade, odontologia, imobiliária, academia), ids 13–72; 3 arquiteturas novas (agenda, índice, local). Publicado direto no main.
+- [ ] Próximos segmentos: os 33 restantes do catálogo (usam os modelos 1–6 por enquanto).
 - [ ] Editor de cardápio (brand.menu) no painel.
 - [ ] 4 — subsegmentos, identidade (fontes por marca), cardápio/catálogo quando houver dados.
 - [ ] 5 — biblioteca de animações reutilizável (GSAP opcional, carregada só quando o modelo usa).

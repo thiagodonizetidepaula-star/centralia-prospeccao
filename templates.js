@@ -576,4 +576,4 @@ h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:0 0 12px;letter-spacin
   const h = { data, head, tail, img, bgUrl, esc, logoImg, chips, socialRow, hoursList, stars, fmtRating, ratingBadge, reviewCards, ribbon, credits, clean };
   return { t1, t2, t3, t4, t5, t6, render, has, register, applicable, similarity, diversity, stats, LAYOUTS, h, chooser, groupOf, GROUPS, esc, FAMILIES, rank, modelsOf, contentIssues, instagramProfile };
 })();
-if (typeof module !== 'undefined') { module.exports = TPL; require('./layouts/pizzaria.js')(TPL); }
+if (typeof module !== 'undefined') { module.exports = TPL; require('./layouts/segmentos.js')(TPL); }
