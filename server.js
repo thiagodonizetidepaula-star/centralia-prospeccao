@@ -122,6 +122,8 @@ async function search(q, pageToken) {
 async function detailsNew(id, lang) {
   const r = await gfetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}${lang ? '?languageCode=' + lang : ''}`, { headers: { 'X-Goog-FieldMask': 'photos,reviews,regularOpeningHours,editorialSummary,generativeSummary,paymentOptions,parkingOptions,accessibilityOptions,delivery,dineIn,takeout,reservable,outdoorSeating,goodForChildren,allowsDogs,servesBreakfast,servesVegetarianFood,priceRange' } });
   const p = await r.json();
+  console.log('place campos', id.slice(0,12), Object.keys(p).join(','));
+  if (!p.photos) { try { const r2 = await gfetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}`, { headers: { 'X-Goog-FieldMask': 'photos,reviews,rating,userRatingCount' } }); const p2 = await r2.json(); console.log('place so-fotos', id.slice(0,12), Object.keys(p2).join(','), JSON.stringify(p2).slice(0,200)); if (p2.photos) p.photos = p2.photos; if (p2.reviews) p.reviews = p2.reviews; } catch (e) { console.log('place so-fotos erro', e.message); } }
   return {
     highlights: highlightsOf(p),
     photos: (p.photos || []).slice(0, 10).map(ph => '/api/photo?n=' + encodeURIComponent(ph.name)),
