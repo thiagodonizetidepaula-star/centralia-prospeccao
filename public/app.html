@@ -988,21 +988,22 @@ async function enrichBrand(l, force){
   const b = { ...(l.brand || {}), socials: { ...((l.brand||{}).socials || {}) } };
   const urls = [];
   if (l.website && ['own','builder'].includes(siteKind(l.website))) urls.push(l.website);
-  const ig = l.instagram || (/instagram\.com/i.test(l.website||'') ? l.website : '');
+  const ig = l.instagramManual === true ? TPL.instagramProfile(l.instagram) : [l.instagram,b.socials.instagram,l.website].map(TPL.instagramProfile).find(Boolean)||'';
+  if (!TPL.instagramProfile(b.socials.instagram)) delete b.socials.instagram;
   const fb = l.facebook || (/facebook\.com/i.test(l.website||'') ? l.website : '');
   for (const u of urls) {
     const r = await api('/api/enrich?url=' + encodeURIComponent(u)).catch(() => ({}));
     if (r.error || !r.source) continue;
     if (r.logo && !b.logoLocked) b.logo = r.logo; if (r.about) b.about = r.about; if (r.image) b.image = r.image;
     if (r.services) b.services = r.services; if (r.video) b.video = r.video;
-    Object.entries(r.socials || {}).forEach(([k,v]) => { if (v && !b.socials[k]) b.socials[k] = v; });
+    Object.entries(r.socials || {}).forEach(([k,v]) => { if(k==='instagram'){const profile=TPL.instagramProfile(v);if(profile && l.instagramManual!==true && !b.socials.instagram)b.socials.instagram=profile;}else if(v&&!b.socials[k])b.socials[k]=v; });
   }
   // Instagram oficial (Business Discovery): bio, logo, fotos e reels autorizados pela Meta
-  const igLink = ig || b.socials.instagram;
+  const igLink = ig || (l.instagramManual===true?'':TPL.instagramProfile(b.socials.instagram));
   if (igLink && META_ST.connected) {
     try {
       const r = await api('/api/instagram?u=' + encodeURIComponent(igLink) + (force ? '&force=1' : ''));
-      b.igUser = r.username; b.socials.instagram = 'https://www.instagram.com/' + r.username + '/';
+      b.igUser = r.username; const profile=TPL.instagramProfile('@'+r.username); if(profile)b.socials.instagram=profile;
       if (r.logo && !b.logoLocked) b.logo = r.logo;
       if (r.bio && r.bio.length >= 30) b.about = r.bio.replace(/\s+/g, ' ').slice(0, 280);
       if (r.followers) b.followers = r.followers >= 1000 ? (r.followers / 1000).toFixed(1).replace('.0','').replace('.', ',') + ' mil' : String(r.followers);
@@ -1010,10 +1011,10 @@ async function enrichBrand(l, force){
       if (r.website && !l.website) l.website = r.website;
     } catch(e) { b.igErr = e.message; }
   }
-  for (const u of [b.igUser ? '' : (ig || b.socials.instagram), fb || b.socials.facebook].filter(Boolean)) {
+  for (const u of [b.igUser ? '' : igLink, fb || b.socials.facebook].filter(Boolean)) {
     const r = await api('/api/enrich?url=' + encodeURIComponent(u)).catch(() => ({}));
     if (r.error || !r.source) continue;
-    b.socials[r.kind] = u.split('?')[0];
+    if(r.kind==='instagram'){const profile=TPL.instagramProfile(u);if(profile)b.socials.instagram=profile;}else b.socials[r.kind] = u.split('?')[0];
     if (r.logo && !b.logo) b.logo = r.logo; if (r.about && !b.about) b.about = r.about; if (r.followers) b.followers = r.followers;
   }
   if (b.logo && !b.colorLocked) { const c = await logoColor(b.logo).catch(() => ''); if (c) b.color = c; }
@@ -1296,7 +1297,7 @@ function renderSheet(){
   ${(() => { const b = l.brand || {}, so = b.socials || {}; return `<div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Marca e redes</h2><button class="btn sm s" data-act="brand">${b.at ? 'Ler de novo' : 'Ler site e redes'}</button></div>
     <div class="row" style="margin-top:12px;gap:14px">${b.logo ? `<img src="${/^\//.test(b.logo) ? esc(b.logo) : '/api/img?u=' + encodeURIComponent(b.logo)}" alt="Logo" style="height:48px;max-width:140px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--ln);padding:4px" onerror="this.replaceWith(document.createTextNode('Logo não carregou'))">` : '<span class="hint" style="margin:0">Sem logo encontrado</span>'}
       <label style="display:flex;align-items:center;gap:8px;margin:0">Cor <input type="color" id="bColor" value="${esc(b.color || TPL.GROUPS[l.group||'default'].color)}" style="width:44px;height:36px;padding:2px"></label></div>
-    <div class="grid2" style="margin-top:12px"><div class="f"><label for="bIg">Instagram</label><input id="bIg" placeholder="https://instagram.com/empresa" value="${esc(l.instagram || so.instagram || '')}"></div><div class="f"><label for="bFb">Facebook</label><input id="bFb" placeholder="https://facebook.com/empresa" value="${esc(l.facebook || so.facebook || '')}"></div></div>
+    <div class="grid2" style="margin-top:12px"><div class="f"><label for="bIg">Instagram</label><input id="bIg" placeholder="https://instagram.com/empresa" value="${esc(l.instagramManual===true?TPL.instagramProfile(l.instagram):[l.instagram,so.instagram,l.website].map(TPL.instagramProfile).find(Boolean)||'')}"></div><div class="f"><label for="bFb">Facebook</label><input id="bFb" placeholder="https://facebook.com/empresa" value="${esc(l.facebook || so.facebook || '')}"></div></div>
     <div class="f"><label for="bLogo">Logo (link da imagem, opcional)</label><input id="bLogo" placeholder="https://…/logo.png" value="${esc(b.logo||'')}"></div>
     <p class="hint" style="margin-top:0">${[b.services?.length ? `${b.services.length} serviços do site` : '', b.video ? 'vídeo do YouTube' : '', (l.details?.highlights||[]).length ? `${l.details.highlights.length} diferenciais do Google` : '', b.followers ? `${esc(b.followers)} seguidores` : '', b.igPhotos?.length ? `${b.igPhotos.length} fotos e ${(b.igReels||[]).length} reels do Instagram oficial` : '', b.igErr ? `Instagram: ${esc(b.igErr)}` : ''].filter(Boolean).join(' · ') || 'Toque em “Ler site e redes” para trazer logo, cor, serviços e redes da empresa.'}. Só entra na prévia o que for encontrado.</p></div>`; })()}
   <div class="card blk"><h2>Acompanhamento</h2>
@@ -1523,7 +1524,7 @@ document.addEventListener('change', async e => {
   if (!['bColor','bIg','bFb','bLogo'].includes(id)) return;
   l.brand = l.brand || { socials:{} }; l.brand.socials = l.brand.socials || {};
   if (id === 'bColor') { l.brand.color = v; l.brand.colorLocked = true; }
-  if (id === 'bIg') { l.instagram = v; if (v) l.brand.socials.instagram = v; else delete l.brand.socials.instagram; }
+  if (id === 'bIg') { const profile=TPL.instagramProfile(v); if(v&&!profile){e.target.value=l.instagram||l.brand.socials.instagram||'';toast('Informe o link do perfil da empresa ou @usuario; não use a página inicial ou um reel.',true);return;} l.instagramManual=true; l.instagram=profile; e.target.value=profile; delete l.brand.igUser; if(profile) l.brand.socials.instagram=profile; else delete l.brand.socials.instagram; }
   if (id === 'bFb') { l.facebook = v; if (v) l.brand.socials.facebook = v; else delete l.brand.socials.facebook; }
   if (id === 'bLogo') { l.brand.logo = v; l.brand.logoLocked = !!v; }
   save(); toast(l.publishedAt ? 'Salvo. Toque em Republicar para atualizar a prévia.' : 'Salvo.');
