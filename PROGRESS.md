@@ -6,10 +6,10 @@
 - [x] Etapa 3 — 6 famílias (3 novas: Luxury Editorial, Minimalista Premium, Imersivo Interativo), rotas /1…/6, manifesto de imagens 1–6, escolha de modelos no painel (marcar, favoritar, 3 melhores/todos), página do cliente com os modelos marcados, ZIP e prévia com computador/tablet/celular.
 - [x] Parte da etapa 4 — textos: removidos slogans, serviços padrão inventados e "Sobre" genérico.
 
-- [x] Engine 3.0 (28/11): registro modular (`register`, metadados, licenças), Template Diversity Engine, painel carrega o motor do servidor (fonte única), 6 layouts exclusivos de pizzaria (7–12), sem reels, Instagram só com perfil válido, sem títulos decorativos. Em homologação aguardando aprovação visual.
+- [x] Engine 3.0 (28/11): registro modular (`register`, metadados, licenças), Template Diversity Engine, painel carrega o motor do servidor (fonte única), 6 layouts exclusivos de pizzaria (7–12), sem reels, Instagram só com perfil válido, sem títulos decorativos. Aprovado pelo Thiago e publicado no main em 28/11 (commit 97f1bb0). Propostas antigas mantêm as fotos (manifesto v6).
 
 ## Próximas etapas
-- [ ] Após aprovação: publicar no main; repetir a metodologia (6 layouts próprios) para salão, barbearia, oficina, restaurante, pet shop, contabilidade.
+- [ ] Repetir a metodologia (6 layouts próprios) para salão, barbearia, oficina, restaurante, pet shop, contabilidade.
 - [ ] Editor de cardápio (brand.menu) no painel.
 - [ ] 4 — subsegmentos, identidade (fontes por marca), cardápio/catálogo quando houver dados.
 - [ ] 5 — biblioteca de animações reutilizável (GSAP opcional, carregada só quando o modelo usa).
