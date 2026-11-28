@@ -11,7 +11,7 @@ const GRAPH = `https://graph.facebook.com/${V}`;
 const APP_ID = () => process.env.META_APP_ID || '';
 const APP_SECRET = () => process.env.META_APP_SECRET || '';
 const CONFIG_ID = () => process.env.META_CONFIG_ID || '';
-const SCOPES = ['instagram_basic', 'pages_show_list', 'pages_read_engagement', 'business_management'];
+const SCOPES = ['instagram_basic', 'instagram_manage_insights', 'pages_show_list', 'pages_read_engagement', 'business_management'];
 const configured = () => !!(APP_ID() && APP_SECRET());
 
 /* ---------- cifra dos tokens ---------- */
