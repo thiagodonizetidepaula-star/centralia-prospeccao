@@ -5,7 +5,7 @@ Ferramenta particular do Thiago (Central IA) para achar empresas sem site, gerar
 ## Regras permanentes
 - **Sem IA na geração de sites.** Cada site sai de modelos, regras e bibliotecas do próprio código. Use o Claude só para construir/corrigir a ferramenta.
 - **Não reconstruir.** Preservar Google Places, Instagram/Meta, WhatsApp, banco, leads, funil, login, prévias e editor.
-- **Homologação primeiro.** Trabalhe no ramo `homolog` (serviço `centralia-prospect-homolog`). Produção (`main`, `centralia-prospect-pro`) só com autorização.
+- **Trabalhar direto no app principal** (ramo `main`, serviço `centralia-prospect-pro`), por decisão do Thiago em 28/11/2026: não gastar créditos com a homologação. Testar localmente antes de publicar.
 - **Nada inventado no site do cliente**: sem depoimentos, notas, números ou serviços que não vieram de dados reais. Sem informação → a seção some. Ver `rules/copy.md`.
 - **Imagens**: reais da empresa primeiro; banco ilustrativo só como reserva e com crédito. Ver `rules/images.md`.
 - Não instalar dependências nem contratar serviços pagos sem autorização. Ler `PROGRESS.md` antes de começar.

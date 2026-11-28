@@ -14,5 +14,6 @@
 - [ ] 8 — variantes de layout por família até 120 modelos reais (hoje: 6 famílias × 1 variante).
 
 ## Decisões
+- 28/11/2026: etapas 1–3 publicadas no app principal; daqui em diante trabalhar direto em `main` (sem homologação).
 - Números 1–3 = modelos antigos (propostas enviadas não mudam). Novos: 4, 5, 6.
 - Código dos modelos fica em templates.js (servidor + painel); pastas design-systems/ e rules/ guardam as regras.
