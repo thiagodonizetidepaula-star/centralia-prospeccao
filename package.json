@@ -1,0 +1,10 @@
+{
+  "name": "portal-prospect-pro-central",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Portal Prospect PRO: prospecção, prévias por subdomínio e funil comercial",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "pg": "^8.13.1" }
+}

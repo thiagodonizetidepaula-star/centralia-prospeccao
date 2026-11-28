@@ -1,0 +1,250 @@
+'use strict';
+/* Portal Prospect PRO · Central IA
+   Servidor único: painel, API do Google Places (chave no servidor), auditoria,
+   armazenamento dos leads e prévias, e as prévias por subdomínio (empresa.dominio). */
+const http = require('http');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const TPL = require('./templates.js');
+
+const PORT = process.env.PORT || 3000;
+const GKEY = process.env.GOOGLE_PLACES_API_KEY || '';
+const PASS = process.env.APP_PASSWORD || '';
+const SECRET = process.env.APP_SECRET || crypto.createHash('sha256').update('cia:' + PASS + ':' + GKEY).digest('hex');
+const DOMAIN = String(process.env.PREVIEW_DOMAIN || '').toLowerCase().replace(/^\.+|\.+$/g, '');
+const APP_HTML = path.join(__dirname, 'public', 'app.html');
+const LANDING = path.join(__dirname, 'public', 'landing.html');
+
+/* ---------------- Armazenamento (Postgres ou arquivo temporário) ---------------- */
+let pool = null;
+const dbUrl = process.env.DATABASE_URL || '';
+if (dbUrl) {
+  const { Pool } = require('pg');
+  const needSsl = /render\.com|supabase|neon\.tech|amazonaws/.test(dbUrl) || process.env.PGSSL === '1';
+  pool = new Pool({ connectionString: dbUrl, ssl: needSsl ? { rejectUnauthorized: false } : false, max: 4 });
+}
+const FILE = path.join(process.env.DATA_DIR || '/tmp', 'centralia-data.json');
+let mem = { kv: {}, previews: {} };
+try { mem = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) {}
+const flush = () => { try { fs.writeFileSync(FILE, JSON.stringify(mem)); } catch (e) {} };
+
+async function initDb() {
+  if (!pool) return;
+  await pool.query(`create table if not exists cia_kv(k text primary key, v jsonb not null, updated_at timestamptz default now());
+    create table if not exists cia_previews(slug text primary key, lead jsonb not null, seller jsonb not null default '{}',
+      created_at timestamptz default now(), updated_at timestamptz default now(), views int default 0, last_view timestamptz, picks jsonb default '[]');`);
+}
+const store = {
+  async kvGet(k) { if (pool) { const r = await pool.query('select v from cia_kv where k=$1', [k]); return r.rows[0]?.v ?? null; } return mem.kv[k] ?? null; },
+  async kvSet(k, v) { if (pool) { await pool.query('insert into cia_kv(k,v,updated_at) values($1,$2,now()) on conflict(k) do update set v=excluded.v, updated_at=now()', [k, v]); return; } mem.kv[k] = v; flush(); },
+  async prevGet(slug) { if (pool) { const r = await pool.query('select * from cia_previews where slug=$1', [slug]); return r.rows[0] || null; } return mem.previews[slug] || null; },
+  async prevSet(slug, lead, seller) {
+    if (pool) { await pool.query(`insert into cia_previews(slug,lead,seller) values($1,$2,$3) on conflict(slug) do update set lead=excluded.lead, seller=excluded.seller, updated_at=now()`, [slug, lead, seller]); return; }
+    const o = mem.previews[slug] || { slug, created_at: new Date().toISOString(), views: 0, picks: [] };
+    Object.assign(o, { lead, seller, updated_at: new Date().toISOString() }); mem.previews[slug] = o; flush();
+  },
+  async prevView(slug) {
+    if (pool) { await pool.query('update cia_previews set views=views+1, last_view=now() where slug=$1', [slug]); return; }
+    const o = mem.previews[slug]; if (o) { o.views = (o.views || 0) + 1; o.last_view = new Date().toISOString(); flush(); }
+  },
+  async prevPick(slug, n) {
+    const item = { n, at: new Date().toISOString() };
+    if (pool) { await pool.query(`update cia_previews set picks = coalesce(picks,'[]'::jsonb) || $2::jsonb where slug=$1`, [slug, JSON.stringify([item])]); return; }
+    const o = mem.previews[slug]; if (o) { (o.picks = o.picks || []).push(item); flush(); }
+  },
+  async prevStats() {
+    if (pool) { const r = await pool.query('select slug, views, last_view, picks, updated_at from cia_previews'); return r.rows; }
+    return Object.values(mem.previews).map(({ slug, views, last_view, picks, updated_at }) => ({ slug, views, last_view, picks, updated_at }));
+  }
+};
+
+/* ---------------- Utilidades HTTP ---------------- */
+const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' };
+function send(res, status, body, type = 'application/json; charset=utf-8', extra = {}) {
+  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', ...SEC, ...extra });
+  res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+}
+const json = (res, status, obj) => send(res, status, obj);
+function readBody(req, limit = 6e6) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > limit) { reject(new Error('Conteúdo muito grande')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch (e) { reject(new Error('JSON inválido')); } });
+    req.on('error', reject);
+  });
+}
+const b64 = s => Buffer.from(s).toString('base64url');
+function sign(exp) { return b64(String(exp)) + '.' + crypto.createHmac('sha256', SECRET).update(String(exp)).digest('base64url'); }
+function authed(req) {
+  if (!PASS) return true;
+  const t = String(req.headers.authorization || '').replace(/^Bearer /, '');
+  const [p, mac] = t.split('.');
+  if (!p || !mac) return false;
+  const exp = Buffer.from(p, 'base64url').toString();
+  const good = crypto.createHmac('sha256', SECRET).update(exp).digest('base64url');
+  return mac.length === good.length && crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(good)) && Number(exp) > Date.now();
+}
+const slugOk = s => /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/.test(s);
+const tries = new Map();
+
+/* ---------------- Google Places (API New) ---------------- */
+const SEARCH_MASK = ['id','displayName','formattedAddress','location','nationalPhoneNumber','internationalPhoneNumber','websiteUri','rating','userRatingCount','primaryTypeDisplayName','types','businessStatus','googleMapsUri'].map(f => 'places.' + f).concat('nextPageToken').join(',');
+async function gfetch(url, opt = {}) {
+  if (!GKEY) throw Object.assign(new Error('A chave GOOGLE_PLACES_API_KEY não está configurada no servidor.'), { status: 503 });
+  const r = await fetch(url, { ...opt, headers: { 'X-Goog-Api-Key': GKEY, ...(opt.headers || {}) }, signal: AbortSignal.timeout(15000) });
+  if (!r.ok) { let m = ''; try { m = (await r.json()).error?.message || ''; } catch (e) {} throw Object.assign(new Error(m || 'Google respondeu ' + r.status), { status: 502 }); }
+  return r;
+}
+async function search(q, pageToken) {
+  const body = { textQuery: q, languageCode: 'pt-BR', regionCode: 'BR', pageSize: 20 };
+  if (pageToken) body.pageToken = pageToken;
+  const r = await gfetch('https://places.googleapis.com/v1/places:searchText', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-FieldMask': SEARCH_MASK }, body: JSON.stringify(body) });
+  const j = await r.json();
+  return {
+    next: j.nextPageToken || '',
+    places: (j.places || []).map(p => ({
+      id: p.id, name: p.displayName?.text || 'Sem nome', address: p.formattedAddress || '',
+      lat: p.location?.latitude, lng: p.location?.longitude,
+      nationalPhone: p.nationalPhoneNumber || '', intlPhone: p.internationalPhoneNumber || '',
+      website: p.websiteUri || '', rating: p.rating || 0, count: p.userRatingCount || 0,
+      category: p.primaryTypeDisplayName?.text || '', types: p.types || [], status: p.businessStatus || '', maps: p.googleMapsUri || ''
+    }))
+  };
+}
+async function details(id) {
+  if (!/^[A-Za-z0-9_-]{5,300}$/.test(id)) throw Object.assign(new Error('Identificador inválido'), { status: 400 });
+  const r = await gfetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}?languageCode=pt-BR`, { headers: { 'X-Goog-FieldMask': 'photos,reviews,regularOpeningHours,editorialSummary' } });
+  const p = await r.json();
+  return {
+    photos: (p.photos || []).slice(0, 10).map(ph => '/api/photo?n=' + encodeURIComponent(ph.name)),
+    reviews: (p.reviews || []).map(rv => ({ author: rv.authorAttribution?.displayName || '', rating: rv.rating || 0, text: rv.text?.text || rv.originalText?.text || '', time: rv.relativePublishTimeDescription || '' })),
+    hours: p.regularOpeningHours?.weekdayDescriptions || [],
+    summary: p.editorialSummary?.text || ''
+  };
+}
+const photoCache = new Map();
+async function photo(name, w) {
+  const k = name + '@' + w;
+  if (photoCache.has(k)) { const v = photoCache.get(k); photoCache.delete(k); photoCache.set(k, v); return v; }
+  const r = await gfetch(`https://places.googleapis.com/v1/${name}/media?maxWidthPx=${w}`);
+  const v = { type: r.headers.get('content-type') || 'image/jpeg', buf: Buffer.from(await r.arrayBuffer()) };
+  photoCache.set(k, v); if (photoCache.size > 120) photoCache.delete(photoCache.keys().next().value);
+  return v;
+}
+async function audit(url) {
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  const u = new URL('https://www.googleapis.com/pagespeedonline/v5/runPagespeed');
+  u.searchParams.set('url', url); u.searchParams.set('strategy', 'mobile'); u.searchParams.set('locale', 'pt_BR');
+  ['PERFORMANCE', 'SEO', 'ACCESSIBILITY', 'BEST_PRACTICES'].forEach(c => u.searchParams.append('category', c));
+  let r = await fetch(u + (GKEY ? '&key=' + encodeURIComponent(GKEY) : ''), { signal: AbortSignal.timeout(60000) });
+  if (r.status === 403 && GKEY) r = await fetch(u, { signal: AbortSignal.timeout(60000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const m = j?.error?.message || '';
+    if (/FAILED_DOCUMENT_REQUEST|ERRORED_DOCUMENT_REQUEST|DNS|NO_FCP|unable to|ERR_/i.test(m)) return { error: 'Site não abriu no teste do Google', https: /^https:/i.test(url) };
+    throw Object.assign(new Error(m.slice(0, 180) || 'Falha no teste do Google'), { status: 502 });
+  }
+  const c = j.lighthouseResult?.categories || {};
+  const pc = k => c[k] ? Math.round((c[k].score || 0) * 100) : null;
+  const final = j.lighthouseResult?.finalUrl || j.lighthouseResult?.finalDisplayedUrl || url;
+  return { perf: pc('performance'), seo: pc('seo'), acc: pc('accessibility'), bp: pc('best-practices'), https: /^https:/i.test(final) };
+}
+
+/* ---------------- Prévias ---------------- */
+function previewLink(host, slug) { return DOMAIN ? `https://${slug}.${DOMAIN}/` : `https://${host}/p/${slug}/`; }
+async function servePreview(req, res, slug, rest, host) {
+  const p = await store.prevGet(slug);
+  if (!p) return send(res, 404, notFound(), 'text/html; charset=utf-8');
+  const lead = { ...p.lead, slug };
+  const n = (rest.match(/^\/?([123])\/?$/) || [])[1];
+  let html;
+  if (n) html = TPL['t' + n](lead);
+  else if (!rest || rest === '/') { html = TPL.chooser(lead, p.seller || {}); if (!/[?&]preview=1/.test(req.url) && !/bot|crawl|spider|preview|facebookexternalhit|whatsapp/i.test(req.headers['user-agent'] || '')) store.prevView(slug).catch(() => {}); }
+  else return send(res, 404, notFound(), 'text/html; charset=utf-8');
+  html = html.replace(/content="\/api\/photo/g, `content="https://${host}/api/photo`);
+  send(res, 200, html, 'text/html; charset=utf-8', { 'Cache-Control': 'public, max-age=60', 'X-Frame-Options': 'SAMEORIGIN' });
+}
+const notFound = () => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prévia não encontrada</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px system-ui;background:#f4f6fa;color:#152039;text-align:center;padding:24px}</style></head><body><div><h1>Prévia não encontrada</h1><p>Confira o link recebido ou fale com quem te enviou.</p></div></body></html>`;
+
+/* ---------------- Rotas ---------------- */
+http.createServer(async (req, res) => {
+  const host = String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
+  const u = new URL(req.url, 'http://x');
+  const p = u.pathname;
+  try {
+    // Prévia por subdomínio: empresa.DOMINIO
+    if (DOMAIN && host.endsWith('.' + DOMAIN) && host !== 'www.' + DOMAIN && !p.startsWith('/api/')) {
+      const slug = host.slice(0, -(DOMAIN.length + 1));
+      if (!slugOk(slug)) return send(res, 404, notFound(), 'text/html; charset=utf-8');
+      return servePreview(req, res, slug, p, host);
+    }
+    if (DOMAIN && (host === DOMAIN || host === 'www.' + DOMAIN) && !p.startsWith('/api/')) {
+      return send(res, 200, fs.readFileSync(LANDING), 'text/html; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
+    }
+    // Prévia por caminho: /p/empresa/
+    const pm = p.match(/^\/p\/([a-z0-9-]+)(\/.*)?$/);
+    if (pm) { if (!pm[2]) { res.writeHead(301, { Location: `/p/${pm[1]}/` }); return res.end(); } return servePreview(req, res, pm[1], pm[2], host); }
+
+    if (p === '/' || p === '/painel' || p === '/painel/' || p === '/index.html') return send(res, 200, fs.readFileSync(APP_HTML), 'text/html; charset=utf-8', { 'X-Frame-Options': 'DENY', 'X-Robots-Tag': 'noindex' });
+    if (p === '/robots.txt') return send(res, 200, 'User-agent: *\nDisallow: /\n', 'text/plain');
+    if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
+
+    // API pública
+    if (p === '/api/health') return json(res, 200, { google: !!GKEY, db: pool ? 'postgres' : 'temporario', domain: DOMAIN, auth: !!PASS });
+    if (p === '/api/login' && req.method === 'POST') {
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0];
+      const t = tries.get(ip) || { n: 0, at: Date.now() };
+      if (Date.now() - t.at > 15 * 60e3) { t.n = 0; t.at = Date.now(); }
+      if (t.n >= 10) return json(res, 429, { error: 'Muitas tentativas. Aguarde 15 minutos.' });
+      const b = await readBody(req, 1e4);
+      const ok = PASS && typeof b.password === 'string' && b.password.length === PASS.length && crypto.timingSafeEqual(Buffer.from(b.password), Buffer.from(PASS));
+      if (!PASS) return json(res, 200, { token: sign(Date.now() + 90 * 864e5) });
+      if (!ok) { t.n++; tries.set(ip, t); return json(res, 401, { error: 'Senha incorreta.' }); }
+      tries.delete(ip);
+      return json(res, 200, { token: sign(Date.now() + 90 * 864e5) });
+    }
+    if (p === '/api/photo') {
+      const n = u.searchParams.get('n') || '', w = Math.min(1600, Math.max(200, Number(u.searchParams.get('w')) || 1600));
+      if (!/^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/.test(n)) return json(res, 400, { error: 'Foto inválida' });
+      const ph = await photo(n, w);
+      return send(res, 200, ph.buf, ph.type, { 'Cache-Control': 'public, max-age=604800, immutable' });
+    }
+    if (p === '/api/pick' && req.method === 'POST') {
+      const b = await readBody(req, 2e3);
+      if (slugOk(String(b.slug || '')) && [1, 2, 3].includes(+b.n)) await store.prevPick(b.slug, +b.n);
+      return json(res, 200, { ok: true });
+    }
+
+    // API protegida
+    if (p.startsWith('/api/')) {
+      if (!authed(req)) return json(res, 401, { error: 'Entre com sua senha.' });
+      if (p === '/api/search') {
+        const q = (u.searchParams.get('q') || '').trim();
+        if (!q || q.length > 160) return json(res, 400, { error: 'Informe o segmento e a cidade.' });
+        return json(res, 200, await search(q, u.searchParams.get('page') || ''));
+      }
+      if (p === '/api/place') return json(res, 200, await details(u.searchParams.get('id') || ''));
+      if (p === '/api/audit') return json(res, 200, await audit(u.searchParams.get('url') || ''));
+      if (p === '/api/state' && req.method === 'GET') return json(res, 200, (await store.kvGet('state')) || {});
+      if (p === '/api/state' && req.method === 'PUT') { const b = await readBody(req); await store.kvSet('state', { leads: b.leads || [], settings: b.settings || {}, savedAt: Date.now() }); return json(res, 200, { ok: true }); }
+      if (p === '/api/publish' && req.method === 'POST') {
+        const b = await readBody(req);
+        const slug = String(b.slug || '');
+        if (!slugOk(slug) || !b.lead?.name) return json(res, 400, { error: 'Dados da prévia inválidos.' });
+        const { _draft, _which, notes, ...lead } = b.lead;
+        await store.prevSet(slug, lead, b.seller || {});
+        return json(res, 200, { url: previewLink(host, slug) });
+      }
+      if (p === '/api/previews') return json(res, 200, await store.prevStats());
+      return json(res, 404, { error: 'Rota não encontrada' });
+    }
+    return send(res, 404, notFound(), 'text/html; charset=utf-8');
+  } catch (e) {
+    console.error(p, e.message);
+    if (!res.headersSent) json(res, e.status || 500, { error: e.message || 'Erro interno' });
+  }
+}).listen(PORT, '0.0.0.0', () => {
+  initDb().then(() => console.log('Banco pronto:', pool ? 'Postgres' : 'temporário')).catch(e => console.error('Banco:', e.message));
+  console.log('Portal Prospect PRO na porta ' + PORT, DOMAIN ? '· prévias em *.' + DOMAIN : '');
+});
