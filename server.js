@@ -570,13 +570,13 @@ http.createServer(async (req, res) => {
       if (p === '/api/state' && req.method === 'PUT') { const b = await readBody(req); await store.kvSet('state', { leads: b.leads || [], settings: b.settings || {}, savedAt: Date.now() }); return json(res, 200, { ok: true }); }
       if (p === '/api/publish' && req.method === 'POST') {
         const b = await readBody(req);
-        const slug = String(b.slug || '');
+        const slug = String(b.slug || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 50).replace(/^-+|-+$/g, '');   // tolera link fora do padrão em vez de recusar
         if (!slugOk(slug) || !b.lead?.name) return json(res, 400, { error: 'Dados da prévia inválidos.' });
         const { _draft, _which, notes, stockPhotos, ...lead } = b.lead;
         lead.slug = slug;
         try { lead.imgs = await imagesFor(lead, 40000); } catch (e) { console.error('manifesto', slug, e.message); delete lead.imgs; }
         await store.prevSet(slug, lead, b.seller || {});
-        return json(res, 200, { url: previewLink(host, slug), imgs: lead.imgs || null });
+        return json(res, 200, { url: previewLink(host, slug), slug, imgs: lead.imgs || null });
       }
       if (p === '/api/segments') return json(res, 200, SEG.CATALOG.map(x => ({ id: x.id, name: x.name, group: x.group })));
       if (p === '/api/previews') return json(res, 200, await store.prevStats());
