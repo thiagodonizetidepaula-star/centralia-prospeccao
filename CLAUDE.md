@@ -16,7 +16,7 @@ Ferramenta particular do Thiago (Central IA) para achar empresas sem site, gerar
 - **Fonte única:** o painel carrega `/engine/templates.js` e `/engine/layouts/*.js` do servidor (não copiar código para o app.html).
 - `images.js` — Smart Image Engine (busca, ranking, validação, biblioteca, manifesto por modelo 1–6, SafeImage). `segments.js` — catálogo de segmentos.
 - `meta.js` — Instagram oficial (Business Discovery). `server.js` — rotas, banco, prévias `/p/slug/1…6`.
-- `design-systems/<família>/DESIGN.md` — regras visuais de cada família. `rules/` — regras de texto e imagem.
+- `design-systems/<família>/DESIGN.md` — regras visuais de cada família. `design-systems/segmentos/REFERENCIAS.md` — 5 referências por segmento; **segmento novo = pesquisar 5 referências antes de criar os layouts**. `rules/` — regras de texto e imagem.
 
 ## Números dos modelos (não mudar: propostas antigas dependem disso)
 1 Corporativo Sofisticado · 2 Cinematográfico · 3 Alta Conversão · 4 Luxury Editorial · 5 Minimalista Premium · 6 Imersivo Interativo.
