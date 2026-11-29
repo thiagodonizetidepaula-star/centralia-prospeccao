@@ -492,8 +492,8 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
 
   <!-- CRIAR SITES -->
   <section class="view" id="v-modelos">
-    <div class="hd"><div><h1>Modelos de sites</h1><p class="sub">6 famílias de layout × 14 segmentos. As combinações adaptam cores, textos e fotos; não são 84 layouts exclusivos.</p></div><div class="kpi mcount" style="padding:12px 18px;box-shadow:none;flex:0 0 auto"><b style="font-size:26px;margin:0" id="mCount">42</b><small>combinações</small></div></div>
-    <div class="mtools"><input id="mq" placeholder="Buscar segmento: clínica, barbearia, pet shop…"><select id="mStyle"><option value="">Todos os estilos</option><option value="1">Corporativo Sofisticado</option><option value="2">Cinematográfico</option><option value="3">Alta Conversão</option><option value="4">Luxury Editorial</option><option value="5">Minimalista Premium</option><option value="6">Imersivo Interativo</option></select></div>
+    <div class="hd"><div><h1>Modelos de sites</h1><p class="sub" id="mSub">Layouts exclusivos por segmento e os 6 modelos gerais que se adaptam a qualquer segmento.</p></div><div class="kpi mcount" style="padding:12px 18px;box-shadow:none;flex:0 0 auto"><b style="font-size:26px;margin:0" id="mCount">42</b><small>modelos</small></div></div>
+    <div class="mtools"><input id="mq" placeholder="Buscar segmento: clínica, barbearia, pet shop…"><select id="mStyle"><option value="">Todos os modelos</option><option value="x">Só os exclusivos de cada segmento</option><option value="g">Só os 6 gerais</option><option value="1">Corporativo Sofisticado</option><option value="2">Cinematográfico</option><option value="3">Alta Conversão</option><option value="4">Luxury Editorial</option><option value="5">Minimalista Premium</option><option value="6">Imersivo Interativo</option></select></div>
     <div class="mgrid" id="mgrid"></div>
   </section>
 
@@ -1248,16 +1248,18 @@ function renderPainel(){
 /* ================= Galeria de modelos ================= */
 const STYLES = [1,2,3,4,5,6].map(n => [TPL.FAMILIES[n].name, TPL.FAMILIES[n].blurb]);
 const GLABEL = { food:['Restaurante e lanchonete','Sabor da Casa'], barber:['Barbearia','Barbearia Navalha'], beauty:['Salão e estética','Studio Aurora'], health:['Clínica e consultório','Clínica Vida Plena'], fitness:['Academia e estúdio','Studio Movimento'], auto:['Oficina e auto center','Auto Center Prime'], legal:['Advocacia e contabilidade','Silva & Associados'], pet:['Pet shop e veterinária','Patas & Cia'], realestate:['Imobiliária','Morar Bem Imóveis'], lodging:['Pousada e hotel','Pousada Maré'], edu:['Escola e cursos','Escola Saber'], build:['Reformas e serviços','Obra Certa Reformas'], retail:['Loja e comércio','Loja Bella'], default:['Outros segmentos','Sua Empresa'] };
-function sampleLead(g){ const [cat, name] = GLABEL[g]; return { id:'demo-'+g, name, category:cat, group:g, city:'Sua cidade', address:'Rua Exemplo, 100 - Centro', phone:'(11) 99999-0000', wa:'5511999990000', mobile:true, rating:4.9, reviewsCount:128, details:{ photos:[], reviews:[], hours:['segunda-feira: 08:00–18:00','terça-feira: 08:00–18:00','quarta-feira: 08:00–18:00','quinta-feira: 08:00–18:00','sexta-feira: 08:00–18:00','sábado: 08:00–12:00','domingo: Fechado'] } }; }
+function sampleLead(k){ if (String(k).startsWith('seg-')) { const id = k.slice(4), s = (ISEGS.find(x => x.id === id) || { name: id, group: 'default' }); return Object.assign(sampleLead(GLABEL[s.group] ? s.group : 'default'), { id:'demo-'+id, segment:id, category:s.name, name: s.name + ' Modelo' }); } const g = k; const [cat, name] = GLABEL[g]; return { id:'demo-'+g, name, category:cat, group:g, city:'Sua cidade', address:'Rua Exemplo, 100 - Centro', phone:'(11) 99999-0000', wa:'5511999990000', mobile:true, rating:4.9, reviewsCount:128, details:{ photos:[], reviews:[], hours:['segunda-feira: 08:00–18:00','terça-feira: 08:00–18:00','quarta-feira: 08:00–18:00','quinta-feira: 08:00–18:00','sexta-feira: 08:00–18:00','sábado: 08:00–12:00','domingo: Fechado'] } }; }
 let mObs = null;
 function renderModels(){
   const q = ($('#mq').value||'').toLowerCase(), st = $('#mStyle').value;
   const items = [];
-  Object.keys(GLABEL).filter(g => g !== 'default').concat('default').forEach(g => [1,2,3,4,5,6].forEach(n => { if ((!st || +st === n) && (!q || (GLABEL[g][0]+' '+g+' '+TPL.GROUPS[g].words.join(' ')).toLowerCase().includes(q))) items.push([g,n]); }));
+  // exclusivos: um bloco por segmento com layouts próprios (o segmento principal de cada conjunto)
+  if (st !== 'g') { const seen = new Set(); Object.values(TPL.LAYOUTS).filter(L => L.id > 6).forEach(L => { const seg = L.segments[0]; const nm = (ISEGS.find(x => x.id === seg) || { name: seg }).name; if ((!st || st === 'x') && (!q || (nm + ' ' + L.segments.join(' ') + ' ' + L.name).toLowerCase().includes(q))) items.push(['seg-' + seg, L.id, nm]); }); }
+  if (st !== 'x') Object.keys(GLABEL).filter(g => g !== 'default').concat('default').forEach(g => [1,2,3,4,5,6].forEach(n => { if ((!st || st === 'g' || +st === n) && (!q || (GLABEL[g][0]+' '+g+' '+TPL.GROUPS[g].words.join(' ')).toLowerCase().includes(q))) items.push([g,n,GLABEL[g][0]]); }));
   $('#mCount').textContent = items.length;
-  $('#mgrid').innerHTML = items.length ? items.map(([g,n]) => `<article class="mc"><div class="th" data-mprev="${g}:${n}"><iframe tabindex="-1" title="Modelo" data-src="${g}:${n}"></iframe></div><div class="mb"><div class="row"><h3>${esc(GLABEL[g][0])}</h3><span class="sty" style="--c:${TPL.GROUPS[g].color}">${STYLES[n-1][0]}</span></div><p>${STYLES[n-1][1]} · textos e cores próprios do segmento.</p><div class="row" style="margin-top:8px"><button class="btn sm" data-mprev="${g}:${n}">Ver</button><button class="btn sm s" data-muse="${g}:${n}">Usar com uma empresa →</button></div></div></article>`).join('') : '<div class="empty" style="grid-column:1/-1"><b>Nenhum modelo encontrado</b>Tente outro segmento.</div>';
+  $('#mgrid').innerHTML = items.length ? items.map(([g,n,label]) => { const F = TPL.FAMILIES[n], own = n > 6, col = own ? 'var(--a)' : TPL.GROUPS[g].color; return `<article class="mc"><div class="th" data-mprev="${g}|${n}"><iframe tabindex="-1" title="Modelo" data-src="${g}|${n}"></iframe></div><div class="mb"><div class="row"><h3>${esc(label)}</h3><span class="sty" style="--c:${col}">${esc(F.name)}</span></div><p>${esc(F.blurb)}${own ? ' · <b>exclusivo do segmento</b>' : ' · modelo geral, com textos e cores do segmento.'}</p><div class="row" style="margin-top:8px"><button class="btn sm" data-mprev="${g}|${n}">Ver</button><button class="btn sm s" data-muse="${g}|${n}">Usar com uma empresa →</button></div></div></article>`; }).join('') : '<div class="empty" style="grid-column:1/-1"><b>Nenhum modelo encontrado</b>Tente outro segmento.</div>';
   if (mObs) mObs.disconnect();
-  mObs = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const f = e.target; const [g,n] = f.dataset.src.split(':'); f.srcdoc = TPL.render(sampleLead(g), +n); mObs.unobserve(f); }), { rootMargin:'200px' });
+  mObs = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const f = e.target; const [g,n] = f.dataset.src.split('|'); f.srcdoc = TPL.render(sampleLead(g), +n); mObs.unobserve(f); }), { rootMargin:'200px' });
   document.querySelectorAll('#mgrid iframe').forEach(f => mObs.observe(f));
   fitThumbs();
 }
@@ -1265,7 +1267,7 @@ function fitThumbs(){ document.querySelectorAll('#mgrid .th').forEach(t => { con
 addEventListener('resize', fitThumbs);
 function pickLead(g, n){
   const L = [...S.leads].sort((a,b) => b.score - a.score);
-  $('#sheetPn').innerHTML = `<div class="sh"><h2>Usar o modelo ${STYLES[n-1][0]}</h2><button class="x" data-act="close" aria-label="Fechar">×</button></div>
+  $('#sheetPn').innerHTML = `<div class="sh"><h2>Usar o modelo ${esc(TPL.FAMILIES[n].name)}</h2><button class="x" data-act="close" aria-label="Fechar">×</button></div>
   <p class="sub" style="margin-bottom:14px">Escolha a empresa. O modelo é montado com os dados reais dela (fotos, avaliações, horários) para você conferir antes de publicar.</p>
   ${L.length ? `<div class="pick">${L.map(l => `<div class="it" data-uselead="${esc(l.id)}" data-n="${n}" style="grid-template-columns:1fr auto"><div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(l.category||'')}${l.city?' · '+esc(l.city):''}</div></div>${scoreHtml(l)}</div>`).join('')}</div>` : '<div class="empty"><b>Nenhuma empresa ainda</b>Use a Prospecção para encontrar empresas.</div>'}`;
   openId = null; $('#sheet').classList.add('on'); document.body.style.overflow = 'hidden';
@@ -1344,13 +1346,14 @@ function dots(){ const g = !!HEALTH.google, n = !!HEALTH.db; ['#dG','#dG2'].forE
 let pvLead = null;
 async function openPreview(l, n = 1){
   pvLead = l;
-  try { toast('Buscando fotos e avaliações…'); await ensureDetails(l); save(); } catch(e) { toast('Sem dados extras do Google: ' + e.message, true); }
-  pvTabs(l); showPv(n); $('#pv').classList.add('on');
+  try { toast('Buscando fotos e avaliações…'); await ensureDetails(l); save(); } catch(e) { toast(/quota|cota/i.test(e.message) ? 'A cota diária do Google acabou: o site usa os dados e fotos que já temos. Amanhã volta ao normal.' : 'Sem dados extras do Google: ' + e.message, true); }
+  pvTabs(l, n); showPv(n); $('#pv').classList.add('on');
 }
 // PreviewManager: 6 modelos, nota de adequação e visualização em computador, tablet e celular
 let pvDev = 'd';
-function pvTabs(l){
+function pvTabs(l, want){
   const rk = TPL.rank(pvLead), sel = l ? TPL.modelsOf(l) : [];
+  if (want && !rk.some(r => r.n === want) && TPL.has(want)) rk.unshift({ n: want, score: '–', ...TPL.FAMILIES[want] });
   $('#pvTabs').innerHTML = `<button class="pv-dir" data-pv-step="-1" type="button" aria-label="Modelo anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><select id="pvModel" aria-label="Escolher modelo">${rk.map(r=>`<option value="${r.n}">${sel.includes(r.n)?'✓ ':''}${esc(r.name)} · afinidade ${String(r.score).replace('.',',')}</option>`).join('')}</select><button class="pv-dir" data-pv-step="1" type="button" aria-label="Próximo modelo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><span class="pv-dev">${[['d','Computador'],['t','Tablet'],['m','Celular']].map(([k,n])=>`<button data-dev="${k}" class="${pvDev===k?'on':''}" aria-pressed="${pvDev===k}">${n}</button>`).join('')}</span>`;
   $('#pvModel').addEventListener('change', e=>showPv(+e.target.value));
 }
@@ -1433,7 +1436,7 @@ $('#fSearch').addEventListener('submit', async e => {
 });
 
 let ISEGS = [];
-async function loadSegs(){ try { ISEGS = await api('/api/segments'); } catch(e) {} renderSegPick(); }
+async function loadSegs(){ try { ISEGS = await api('/api/segments'); } catch(e) {} renderSegPick(); try { if (modelsDone) renderModels(); } catch(e) {} }
 /* ===== Seletor de segmento em cartões ===== */
 const SEG_ICO = (() => {
   const P = {
@@ -1487,8 +1490,8 @@ document.addEventListener('click', async e => {
   const act = t.closest('[data-act]')?.dataset.act;
   const res = t.closest('[data-res]'), lead = t.closest('[data-lead]'), chip = t.closest('[data-chip]'), pvb = t.closest('[data-pv]'), mb = t.closest('[data-msg]'), fu = t.closest('[data-fu]');
   const mp = t.closest('[data-mprev]'), mu = t.closest('[data-muse]'), ul = t.closest('[data-uselead]');
-  if (mp) { const [g,n] = mp.dataset.mprev.split(':'); pvLead = sampleLead(g); pvTabs(null); showPv(+n); $('#pv').classList.add('on'); return; }
-  if (mu) { const [g,n] = mu.dataset.muse.split(':'); pickLead(g, +n); return; }
+  if (mp) { const [g,n] = mp.dataset.mprev.split('|'); pvLead = sampleLead(g); pvTabs(null, +n); showPv(+n); $('#pv').classList.add('on'); return; }
+  if (mu) { const [g,n] = mu.dataset.muse.split('|'); pickLead(g, +n); return; }
   if (ul) { const l = S.leads.find(x => x.id === ul.dataset.uselead); closeSheet(); if (l) openPreview(l, +ul.dataset.n); return; }
   if (fu) { const l = S.leads.find(x => x.id === fu.dataset.fu); if (l) { l.lastFollow = Date.now(); l.followUp = ''; save(); setTimeout(renderPainel, 400); } return; }
   if (res && !act) { if (t.closest('a')) return; const id = res.dataset.res; if (S.leads.some(x => x.id === id)) return; selRes.has(id) ? selRes.delete(id) : selRes.add(id); renderResults(); return; }

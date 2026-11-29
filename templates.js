@@ -391,7 +391,9 @@ ${d.reviews.length?`<section><div class="w ctr"><span class="kick">Avaliações 
   const LAYOUTS = {};
   [1,2,3,4,5,6].forEach(n => { LAYOUTS[n] = Object.assign({ id:n, segments:['*'], render: lead => ({1:t1,2:t2,3:t3,4:t4,5:t5,6:t6})[n](lead) }, FAMILIES[n], CORE_META[n]); });
   function register(def){ if (!def || !def.id || LAYOUTS[def.id]) throw new Error('layout inválido ou repetido: ' + (def && def.id)); LAYOUTS[def.id] = def; FAMILIES[def.id] = { key:def.key, name:def.name, blurb:def.blurb }; }
-  const segOf = lead => lead.segment || (lead.imgs && lead.imgs.seg) || (/pizz/i.test([lead.category, lead.name, ...(lead.types||[])].join(' ')) ? 'pizzaria' : '');
+  // Segmento antes da classificação do servidor (lead novo): palavras da categoria/tipos do Google. A ordem importa (pizzaria antes de restaurante, barbearia antes de salão).
+  const SEG_HINT = [['pizzaria', /pizz/], ['barbearia', /barbe|barber/], ['manicure', /manicure|esmalter|nail_salon|unha/], ['estetica', /est[eé]tica|beauty_spa|spa\b/], ['salao_beleza', /sal[aã]o|cabeleire|hair|beauty_salon/], ['veterinaria', /veterin/], ['pet_shop', /pet ?shop|pet_store|banho e tosa|pet_care/], ['oficina_mecanica', /oficina|mec[aâ]nic|car_repair|auto ?center/], ['odontologia', /odonto|dentist|dental/], ['contabilidade', /cont[aá]b|accounting|contador/], ['advocacia', /advoca|advogad|lawyer|jur[ií]dic/], ['imobiliaria', /imobili|real_estate|corretor/], ['academia', /academia|\bgym\b|fitness/], ['restaurante', /restaurant/]];
+  const segOf = lead => { if (lead.segment) return lead.segment; if (lead.imgs && lead.imgs.seg) return lead.imgs.seg; const t = [lead.category, ...(lead.types || [])].join(' ').toLowerCase(); const h = SEG_HINT.find(([, r]) => r.test(t)); return h ? h[0] : ''; };
   function applicable(lead){
     const seg = segOf(lead), own = Object.values(LAYOUTS).filter(L => (L.segments||[]).includes(seg)).map(L => L.id);
     return own.length >= 6 ? own : [1,2,3,4,5,6];
