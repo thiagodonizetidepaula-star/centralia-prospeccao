@@ -400,6 +400,26 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
 @media(max-width:600px){.lead-actions{gap:5px}.lead-delete{padding:5px 6px}.lead-delete svg{width:15px;height:15px}.batch{flex-wrap:wrap;justify-content:flex-end;gap:6px}.batch .btn{min-height:34px;padding:0 9px;font-size:12px}.batch #bCount{flex:1 1 100%}.batch .sp{display:none}.sheet-delete{padding:0 9px}}
 @media(prefers-reduced-motion:reduce){.delete-dialog,.view.on .bars i::after,.view.on .fun i{animation:none!important}.lead-delete,.kpi-icon{transition:none!important;transform:none!important}}
 
+
+/* Seletor de segmento em cartões (só preenche o campo #sSeg; a busca é a mesma) */
+.segpick{margin:0 0 18px}.sp-hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:12px}
+.sp-t{font:700 15px 'Manrope',sans-serif}
+.sp-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%}.sp-tabs::-webkit-scrollbar{display:none}
+.sp-tabs button{flex:none;min-height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--ln);background:transparent;color:var(--mut);font:600 13px 'DM Sans',sans-serif;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.sp-tabs button[aria-selected=true]{background:var(--soft);border-color:var(--a);color:var(--a2)}
+.sp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+.sp-c{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:116px;padding:14px;border-radius:14px;border:1px solid var(--ln);background:linear-gradient(180deg,var(--c2),var(--c1));color:var(--ink);text-align:left;cursor:pointer;transition:transform .2s cubic-bezier(.23,1,.32,1),border-color .2s,box-shadow .2s}
+.sp-c:hover{border-color:#5a5040;transform:translateY(-2px);box-shadow:0 14px 28px -20px #000}
+.sp-c:active{transform:scale(.98)}
+.sp-c:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.sp-c .ico{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--a) 12%,transparent);border:1px solid color-mix(in srgb,var(--a) 22%,transparent);color:var(--a)}
+.sp-c b{font:700 15px/1.2 'Manrope',sans-serif}
+.sp-c small{color:var(--mut);font-size:12px;line-height:1.3}
+.sp-c.own small{color:var(--a)}
+.sp-c[aria-pressed=true]{border-color:var(--a);box-shadow:0 0 0 1px var(--a) inset,0 16px 30px -22px var(--a)}
+.sp-c[aria-pressed=true]::after{content:"";position:absolute;top:12px;right:12px;width:18px;height:18px;border-radius:50%;background:var(--a) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317181d' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/11px no-repeat}
+@media(max-width:560px){.sp-grid{grid-template-columns:repeat(2,1fr)}.sp-c{min-height:104px}}
+@media(prefers-reduced-motion:reduce){.sp-c{transition:none}.sp-c:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -440,8 +460,9 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
   <section class="view" id="v-buscar">
     <div class="hd"><div><h1>Prospecção</h1><p class="sub">Encontre no Google empresas sem site próprio indicado, com plataformas externas ou com oportunidades de melhoria.</p></div></div>
     <form class="card" id="fSearch">
+      <div class="segpick" id="segPick" aria-label="Escolha o segmento"><div class="sp-hd"><span class="sp-t">Escolha o segmento</span><div class="sp-tabs" id="segTabs" role="tablist"></div></div><div class="sp-grid" id="segGrid"></div></div>
       <div class="grid2">
-        <div class="f"><label for="sSeg">Segmento</label><input id="sSeg" list="segs" placeholder="Ex.: dentista, barbearia, oficina" required></div>
+        <div class="f"><label for="sSeg">Segmento escolhido <span class="hint" style="font-weight:500">(ou digite outro)</span></label><input id="sSeg" list="segs" placeholder="Escolha um cartão acima ou digite: dentista, barbearia…" required></div>
         <div class="f"><label for="sCity">Cidade</label><input id="sCity" placeholder="Ex.: Campinas, SP" required></div>
       </div>
       <datalist id="segs"></datalist>
@@ -1412,7 +1433,49 @@ $('#fSearch').addEventListener('submit', async e => {
 });
 
 let ISEGS = [];
-async function loadSegs(){ try { ISEGS = await api('/api/segments'); } catch(e) {} }
+async function loadSegs(){ try { ISEGS = await api('/api/segments'); } catch(e) {} renderSegPick(); }
+/* ===== Seletor de segmento em cartões ===== */
+const SEG_ICO = (() => {
+  const P = {
+    legal: '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
+    realestate: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+    beauty: '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
+    barber: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88"/><path d="M14.47 14.48 20 20"/><path d="M8.12 8.12 12 12"/>',
+    health: '<path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/>',
+    pet: '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>',
+    fitness: '<path d="M14.4 14.4 9.6 9.6"/><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"/><path d="m21.5 21.5-1.4-1.4"/><path d="M3.9 3.9 2.5 2.5"/><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"/>',
+    food: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+    auto: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+    retail: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+    build: '<path d="m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9"/><path d="m18 15 4-4"/><path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172V7l-2.26-2.26a6 6 0 0 0-4.202-1.756L9 2.96l.92.82A6.18 6.18 0 0 1 12 8.4V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5"/>',
+    edu: '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
+    lodging: '<path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/>',
+    default: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
+    pizzaria: '<path d="m12 14-1 1"/><path d="m13.75 18.25-1.25 1.42"/><path d="M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12"/><path d="M18.8 9.3a1 1 0 0 0 2.1 7.7"/><path d="M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z"/>',
+    cafeteria: '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
+    oficina_mecanica: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+    odontologia: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>',
+    contabilidade: '<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>'
+  };
+  return (id, g) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[id] || P[g] || P.default}</svg>`;
+})();
+const SEG_GROUPS = [['top', 'Com layouts exclusivos'], ['food', 'Comida'], ['health', 'Saúde'], ['beauty', 'Beleza'], ['barber', 'Barbearia'], ['legal', 'Escritórios'], ['realestate', 'Imóveis'], ['auto', 'Automotivo'], ['pet', 'Pet'], ['fitness', 'Bem-estar'], ['retail', 'Comércio'], ['build', 'Obras e serviços'], ['edu', 'Educação'], ['lodging', 'Hospedagem'], ['default', 'Outros'], ['all', 'Todos']];
+let segTab = 'top';
+function segOwn(id){ const st = TPL.stats().bySegment.find(x => x.seg === id); return st ? st.n : 0; }
+function renderSegPick(){
+  const grid = $('#segGrid'), tabs = $('#segTabs'); if (!grid || !ISEGS.length) return;
+  const has = new Set(ISEGS.map(s => s.group));
+  tabs.innerHTML = SEG_GROUPS.filter(([k]) => k === 'top' || k === 'all' || has.has(k)).map(([k, n]) => `<button type="button" role="tab" data-segtab="${k}" aria-selected="${k === segTab}">${n}</button>`).join('');
+  const cur = ($('#sSeg').value || '').trim().toLowerCase();
+  const list = ISEGS.filter(s => s.id !== 'generico' && (segTab === 'all' || (segTab === 'top' ? segOwn(s.id) : s.group === segTab)));
+  grid.innerHTML = list.map(s => { const n = segOwn(s.id); return `<button type="button" class="sp-c${n ? ' own' : ''}" data-seg="${esc(s.name)}" aria-pressed="${cur === s.name.toLowerCase()}"><span class="ico">${SEG_ICO(s.id, s.group)}</span><b>${esc(s.name)}</b><small>${n ? n + ' layouts exclusivos' : '6 modelos gerais'}</small></button>`; }).join('');
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-segtab]'); if (t) { segTab = t.dataset.segtab; renderSegPick(); return; }
+  const c = e.target.closest('[data-seg]'); if (c) { $('#sSeg').value = c.dataset.seg; document.querySelectorAll('#segGrid .sp-c').forEach(b => b.setAttribute('aria-pressed', b === c)); if (!$('#sCity').value.trim()) $('#sCity').focus(); }
+});
+$('#sSeg').addEventListener('input', () => { const v = $('#sSeg').value.trim().toLowerCase(); document.querySelectorAll('#segGrid .sp-c').forEach(b => b.setAttribute('aria-pressed', b.dataset.seg.toLowerCase() === v)); });
+
 document.addEventListener('change', async e => {
   if (e.target.id !== 'segSel') return;
   const l = S.leads.find(x => x.id === openId); if (!l) return;

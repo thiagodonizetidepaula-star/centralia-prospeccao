@@ -578,7 +578,7 @@ http.createServer(async (req, res) => {
         await store.prevSet(slug, lead, b.seller || {});
         return json(res, 200, { url: previewLink(host, slug), imgs: lead.imgs || null });
       }
-      if (p === '/api/segments') return json(res, 200, SEG.CATALOG.map(x => ({ id: x.id, name: x.name })));
+      if (p === '/api/segments') return json(res, 200, SEG.CATALOG.map(x => ({ id: x.id, name: x.name, group: x.group })));
       if (p === '/api/previews') return json(res, 200, await store.prevStats());
       if (p === '/api/media' && req.method === 'POST') {
         const b = await readBody(req, 4e6);
