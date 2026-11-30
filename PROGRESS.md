@@ -40,9 +40,29 @@
   subindo com `DEMO_SEED=1`. Nada em produção muda sozinho: leads já publicados mantêm os modelos que já
   tinham (`l.models` só é definido automaticamente se ainda não existir).
 
+- [x] 30/11 (tarde): ficha do lead simplificada — decisão do Thiago. Removidos da ficha: "Diagnóstico" (teste de
+  site), "Modelos para o cliente" (galeria/checkboxes dos 6 modelos) e "Acompanhamento" (etapa, follow-up,
+  anotações, "Recusou", botão duplicado de excluir). "Prévia dos sites" virou "Prévia do site": em vez de
+  escolher entre modelos, o Thiago carrega o arquivo .html do site pronto (feito com o Claude fora do motor de
+  templates) direto na ficha; o servidor guarda esse HTML por lead e `/p/slug/` passa a servir esse arquivo
+  direto, sem `TPL.chooser`/`TPL.render` nem manifesto de imagens do Google (lead sem arquivo próprio continua
+  no fluxo antigo de modelos, inalterado). "Marca e redes" perdeu o botão "Ler site e redes"/"Ler de novo": a
+  ficha já busca sozinha ao abrir o lead (`enrichBrand` roda uma vez, sem exigir clique), puxando Instagram/
+  Facebook automaticamente quando a conta do Meta já está conectada. Para não estourar o limite de tamanho do
+  `/api/state` (sincronização entre dispositivos) quando vários leads tiverem arquivo próprio, o HTML do site
+  fica só no aparelho (localStorage) e em `/api/publish` (por lead); não viaja no snapshot agregado de todos os
+  leads. Testado localmente: `server.js` e os 3 `<script>` do painel sem erro de sintaxe, `/api/publish` com
+  `siteHtml` servindo o arquivo direto em `/p/slug/` (sem gastar manifesto de imagens), lead sem `siteHtml`
+  continua pelo `TPL.chooser`/`TPL.render` de sempre, ficha renderizada via Playwright local confirma ausência
+  dos 3 cartões removidos e presença do novo input de arquivo.
+
 ## Decisões
 - 28/11/2026: etapas 1–3 publicadas no app principal; daqui em diante trabalhar direto em `main` (sem homologação).
 - Números 1–3 = modelos antigos (propostas enviadas não mudam). Novos: 4, 5, 6.
 - Código dos modelos fica em templates.js (servidor + painel); pastas design-systems/ e rules/ guardam as regras.
 - 30/11/2026: padrão passa a ser 1 modelo por lead (foco até finalizar), não mais 3. "3 melhores"/"Todos" seguem
   disponíveis como opção manual, para quando ele quiser comparar com o cliente.
+- 30/11/2026 (tarde): a ficha do lead deixa de girar em torno da galeria de 6 modelos. O fluxo principal agora
+  é Thiago construir o site com o Claude fora do app e carregar o arquivo .html pronto na ficha, que já gera a
+  prévia; a galeria de modelos/ranking (`TPL.rank`, `applicable`, chooser multi-modelo) continua existindo no
+  motor para quem ainda não tiver um arquivo próprio, mas não é mais o caminho padrão mostrado na ficha.

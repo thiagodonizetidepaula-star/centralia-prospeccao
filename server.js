@@ -389,6 +389,12 @@ async function servePreview(req, res, slug, rest, host) {
   const p = await store.prevGet(slug);
   if (!p) return send(res, 404, notFound(), 'text/html; charset=utf-8');
   const lead = { ...p.lead, slug };
+  // Lead com arquivo de site próprio (HTML carregado no painel): serve esse arquivo direto, sem modelos nem manifesto de imagens.
+  if (lead.siteHtml) {
+    if (rest && rest !== '/') return send(res, 404, notFound(), 'text/html; charset=utf-8');
+    if (!/[?&]preview=1/.test(req.url) && !/bot|crawl|spider|preview|facebookexternalhit|whatsapp/i.test(req.headers['user-agent'] || '')) store.prevView(slug).catch(() => {});
+    return send(res, 200, lead.siteHtml, 'text/html; charset=utf-8', { 'Cache-Control': 'public, max-age=60', 'X-Frame-Options': 'SAMEORIGIN' });
+  }
   if (IMG.manifestStale(lead.imgs, [...new Set([...TPL.modelsOf(lead), ...TPL.applicable(lead)])])) {
     // Prévias antigas ou incompletas ganham o manifesto de imagens na primeira visita (sem mudar mais depois)
     try { lead.imgs = await imagesFor(lead, 12000); delete lead.stockPhotos; await store.prevSetLead(slug, { ...p.lead, imgs: lead.imgs }); } catch (e) { console.error('manifesto', slug, e.message); }
@@ -569,12 +575,13 @@ http.createServer(async (req, res) => {
       if (p === '/api/state' && req.method === 'GET') return json(res, 200, (await store.kvGet('state')) || {});
       if (p === '/api/state' && req.method === 'PUT') { const b = await readBody(req); await store.kvSet('state', { leads: b.leads || [], settings: b.settings || {}, savedAt: Date.now() }); return json(res, 200, { ok: true }); }
       if (p === '/api/publish' && req.method === 'POST') {
-        const b = await readBody(req);
+        const b = await readBody(req, 9e6); // lead com arquivo de site próprio (até 6MB) + overhead do JSON
         const slug = String(b.slug || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 50).replace(/^-+|-+$/g, '');   // tolera link fora do padrão em vez de recusar
         if (!slugOk(slug) || !b.lead?.name) return json(res, 400, { error: 'Dados da prévia inválidos.' });
         const { _draft, _which, notes, stockPhotos, ...lead } = b.lead;
         lead.slug = slug;
-        try { lead.imgs = await imagesFor(lead, 40000); } catch (e) { console.error('manifesto', slug, e.message); delete lead.imgs; }
+        if (lead.siteHtml) { delete lead.imgs; delete lead.models; } // arquivo de site próprio: não busca manifesto de imagens nem modelos
+        else { try { lead.imgs = await imagesFor(lead, 40000); } catch (e) { console.error('manifesto', slug, e.message); delete lead.imgs; } }
         await store.prevSet(slug, lead, b.seller || {});
         return json(res, 200, { url: previewLink(host, slug), slug, imgs: lead.imgs || null });
       }
