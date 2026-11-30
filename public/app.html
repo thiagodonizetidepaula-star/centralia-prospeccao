@@ -1085,7 +1085,7 @@ async function publish(leads, onStep = t => toast(t)){
     try { await ensureDetails(l, !!l.details && !l.details.photos?.length && !l.details.reviews?.length); } catch(e) { console.warn(e); }
     if (!l.brand) { try { await enrichBrand(l); } catch(e) {} }
     ensureSlug(l);
-    if (!l.models && !l.publishedAt) l.models = TPL.rank(l).slice(0,3).map(m => m.n).sort();   // novos: os 3 que mais combinam
+    if (!l.models && !l.publishedAt) l.models = [TPL.rank(l)[0].n];   // novos: foco em 1 modelo só (o que mais combina) até a finalização
     const r = await api('/api/publish', { method:'POST', body: JSON.stringify({ slug:l.slug, lead:l, seller:seller() }) });
     if (r.slug) l.slug = r.slug;
     if (r.imgs) { l.imgs = r.imgs; delete l.stockPhotos; }
@@ -1295,8 +1295,8 @@ function renderSheet(){
     ${a && !a.error ? `<div class="aud">${[['Velocidade',a.perf],['SEO',a.seo],['Acessibilidade',a.acc],['Boas práticas',a.bp]].map(([n,v]) => `<div><b style="color:${v<50?'var(--bad)':v<80?'var(--warm)':'var(--ok)'}">${v??'—'}</b><span>${n}</span></div>`).join('')}</div><p class="hint">Teste no celular pelo Google PageSpeed em ${fmtDate(a.date)}${a.https?'':' · sem HTTPS'}</p>` : ''}
     ${a && a.error ? `<p class="hint" style="color:var(--bad)">${esc(a.error)} (${fmtDate(a.date)})</p>` : ''}
   </div>
-  ${(() => { const rk = TPL.rank(l), sel = TPL.modelsOf(l), fav = l.favModels || []; return `<div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Modelos para o cliente</h2><button class="btn sm" data-act="m-top3">3 melhores</button><button class="btn sm" data-act="m-all">Todos</button></div>
-    <p class="hint">Marque os modelos que vão no link do cliente (${sel.length} marcados). A nota é de adequação ao segmento e às fotos, não de qualidade visual: essa avaliação é sua. Biblioteca: ${TPL.stats().layouts} layouts exclusivos (${TPL.stats().general} gerais${TPL.stats().bySegment.map(s => ` + ${s.n} de ${s.seg}`).join('')}).</p>
+  ${(() => { const rk = TPL.rank(l), sel = TPL.modelsOf(l), fav = l.favModels || []; return `<div class="card blk"><div class="row"><h2 class="sp" style="margin:0">${sel.length === 1 ? 'Modelo deste site' : 'Modelos para o cliente'}</h2><button class="btn sm p" data-act="m-1">1 melhor</button><button class="btn sm" data-act="m-top3">3 melhores</button><button class="btn sm" data-act="m-all">Todos</button></div>
+    <p class="hint">${sel.length === 1 ? 'Recomendado: um modelo só, para focar nele até o site ficar pronto. Marque mais só se quiser comparar opções com o cliente.' : `Marque os modelos que vão no link do cliente (${sel.length} marcados).`} A nota é de adequação ao segmento e às fotos, não de qualidade visual: essa avaliação é sua. Biblioteca: ${TPL.stats().layouts} layouts exclusivos (${TPL.stats().general} gerais${TPL.stats().bySegment.map(s => ` + ${s.n} de ${s.seg}`).join('')}).</p>
     <div style="display:grid;gap:8px;margin-top:8px">${rk.map(r => `<div class="row" style="gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--ln);border-radius:12px;${sel.includes(r.n)?'background:color-mix(in srgb,var(--p,#6d28d9) 7%,transparent)':''}"><input type="checkbox" data-msel="${r.n}" ${sel.includes(r.n)?'checked':''} aria-label="Enviar ${esc(r.name)}" style="width:20px;height:20px"><div style="flex:1;min-width:0"><b>${esc(r.name)}</b><div class="hint" style="margin:0">${esc(r.blurb)}</div></div><b title="Nota de adequação">${String(r.score).replace('.', ',')}</b><button class="btn sm" data-mfav="${r.n}" aria-label="Favoritar" title="Favoritar">${fav.includes(r.n)?'★':'☆'}</button><button class="btn sm" data-mview="${r.n}">Ver</button></div>`).join('')}</div>
     ${l.publishedAt && JSON.stringify(sel) !== JSON.stringify(l.pubModels || [1,2,3]) ? '<p class="hint" style="color:var(--warm)">A seleção mudou: toque em Republicar para atualizar o link do cliente.</p>' : ''}</div>`; })()}
   <div class="card blk"><h2>Prévia dos sites</h2>
@@ -1525,6 +1525,7 @@ document.addEventListener('click', async e => {
     case 'ph-del': l.extraPhotos.splice(+t.closest('[data-i]').dataset.i, 1); save(); renderSheet(); break;
     case 'meta-connect': { try { const r = await api('/api/meta/connect'); location.href = r.url; } catch(e) { toast(e.message, true); } break; }
     case 'meta-off': { await api('/api/meta/disconnect', { method: 'POST', body: '{}' }).catch(() => {}); loadMeta(); toast('Instagram desconectado.'); break; }
+    case 'm-1': { l.models = [TPL.rank(l)[0].n]; save(); renderSheet(); break; }
     case 'm-top3': { l.models = TPL.rank(l).slice(0,3).map(r => r.n).sort(); save(); renderSheet(); break; }
     case 'm-all': { l.models = TPL.applicable(l); save(); renderSheet(); break; }
     case 'ph-stock': { l.imgSeed = (l.imgSeed || 0) + 1; toast('Escolhendo outras fotos e republicando…'); try { await publish([l], () => {}); renderSheet(); toast('Pronto: novas fotos no site.'); } catch(e) { toast('Falha: ' + e.message, true); } break; }

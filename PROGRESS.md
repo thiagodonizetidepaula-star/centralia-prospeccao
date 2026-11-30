@@ -8,6 +8,17 @@
 
 - [x] Engine 3.0 (28/11): registro modular (`register`, metadados, licenças), Template Diversity Engine, painel carrega o motor do servidor (fonte única), 6 layouts exclusivos de pizzaria (7–12), sem reels, Instagram só com perfil válido, sem títulos decorativos. Aprovado pelo Thiago e publicado no main em 28/11 (commit 97f1bb0). Propostas antigas mantêm as fotos (manifesto v6).
 
+## Em andamento (aguardando aprovação visual — NÃO publicado)
+- [ ] 28/11 noite: Pizzaria 2.0 — reprovação dos modelos 7–12 atuais pelo Thiago. 6 layouts totalmente novos
+  (arquiteturas, não só cor/fonte), cada um a partir de uma referência real e pública diferente
+  (Tripletta Pizza, Rotolo's, Big Mamma Group, Bare Pizza/Poco, Orno Pizzeria, Framer Gallery — todas gratuitas,
+  Awwwards/Colorlib/Framer Community). Ficha completa em design-systems/segmentos/pizzaria-v2.md.
+  Código em layouts/pizzaria-v2.js, registrado em ids de teste 9007–9012 (segmento fictício `pizzaria_v2_lab`,
+  isolado de qualquer lead real) — só entra nos ids comerciais 7–12 depois de aprovado.
+  motionsites.co/mcp e vividsites.app/mcp exigem conta paga só para buscar referências — não contratados
+  (sem autorização). Testado localmente (Playwright, 3 viewports) com fotos fictícias (fixtures); fotos reais
+  usam o Smart Image Engine já existente quando o lead publicado for real.
+
 ## Próximas etapas
 - [x] 28/11: 60 layouts exclusivos para 10 segmentos (advocacia, salão+estética+manicure, barbearia, oficina, pet shop+veterinária, restaurante, contabilidade, odontologia, imobiliária, academia), ids 13–72; 3 arquiteturas novas (agenda, índice, local). Publicado direto no main.
 - [ ] Próximos segmentos: os 33 restantes do catálogo (usam os modelos 1–6 por enquanto).
@@ -18,7 +29,20 @@
 - [ ] 7 — auditoria automática (Playwright/Lighthouse) com nota 0–10 e bloqueio de envio.
 - [ ] 8 — variantes de layout por família até 120 modelos reais (hoje: 6 famílias × 1 variante).
 
+- [x] 30/11: foco em 1 modelo por lead — decisão do Thiago. Ao criar/publicar um lead novo sem `models` definido,
+  o painel não marca mais os "3 melhores" e sim só o 1º do ranking (`TPL.rank(l)[0].n]`), para trabalhar até a
+  finalização de um site por vez em vez de gerar várias propostas de uma vez. Ficha do lead ganhou o botão "1
+  melhor" (novo padrão, destacado) ao lado de "3 melhores"/"Todos", que continuam disponíveis para quando ele
+  quiser comparar opções com o cliente. Título "Modelos para o cliente" vira "Modelo deste site" quando só 1
+  está marcado. Página do cliente (`TPL.chooser`) e seu `<title>`/`<h1>` tratam o singular ("1 proposta de
+  site" em vez de "1 propostas de site"). Testado localmente: `templates.js` carregado sem erro, `chooser()`
+  gerando texto correto para 1 e para 3 modelos, sintaxe dos `<script>` do painel validada, servidor local
+  subindo com `DEMO_SEED=1`. Nada em produção muda sozinho: leads já publicados mantêm os modelos que já
+  tinham (`l.models` só é definido automaticamente se ainda não existir).
+
 ## Decisões
 - 28/11/2026: etapas 1–3 publicadas no app principal; daqui em diante trabalhar direto em `main` (sem homologação).
 - Números 1–3 = modelos antigos (propostas enviadas não mudam). Novos: 4, 5, 6.
 - Código dos modelos fica em templates.js (servidor + painel); pastas design-systems/ e rules/ guardam as regras.
+- 30/11/2026: padrão passa a ser 1 modelo por lead (foco até finalizar), não mais 3. "3 melhores"/"Todos" seguem
+  disponíveis como opção manual, para quando ele quiser comparar com o cliente.
