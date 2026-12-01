@@ -538,7 +538,7 @@ http.createServer(async (req, res) => {
     if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
 
     // API pública
-    if (p === '/api/health') return json(res, 200, { stock: true, stockFrom: stockSources(), images: { providers: IMG.activeProviders(), sharp: IMG.hasSharp(), segments: SEG.CATALOG.length }, homolog: !!process.env.DEMO_SEED, meta: META.configured(), google: !!GKEY, db: pool ? 'postgres' : 'temporario', domain: DOMAIN, auth: !!PASS });
+    if (p === '/api/health') return json(res, 200, { stock: true, stockFrom: stockSources(), images: { providers: IMG.activeProviders(), sharp: IMG.hasSharp(), segments: SEG.CATALOG.length }, homolog: !!process.env.DEMO_SEED, meta: META.configured(), google: !!GKEY, webDiscovery: !!WEB_KEY, db: pool ? 'postgres' : 'temporario', domain: DOMAIN, auth: !!PASS });
     if (p === '/api/login' && req.method === 'POST') {
       const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0];
       const t = tries.get(ip) || { n: 0, at: Date.now() };
