@@ -389,11 +389,22 @@ async function servePreview(req, res, slug, rest, host) {
   const p = await store.prevGet(slug);
   if (!p) return send(res, 404, notFound(), 'text/html; charset=utf-8');
   const lead = { ...p.lead, slug };
-  // Lead com arquivo de site próprio (HTML carregado no painel): serve esse arquivo direto, sem modelos nem manifesto de imagens.
-  if (lead.siteHtml) {
-    if (rest && rest !== '/') return send(res, 404, notFound(), 'text/html; charset=utf-8');
-    if (!/[?&]preview=1/.test(req.url) && !/bot|crawl|spider|preview|facebookexternalhit|whatsapp/i.test(req.headers['user-agent'] || '')) store.prevView(slug).catch(() => {});
-    return send(res, 200, lead.siteHtml, 'text/html; charset=utf-8', { 'Cache-Control': 'public, max-age=60', 'X-Frame-Options': 'SAMEORIGIN' });
+  const trackView = () => { if (!/[?&]preview=1/.test(req.url) && !/bot|crawl|spider|preview|facebookexternalhit|whatsapp/i.test(req.headers['user-agent'] || '')) store.prevView(slug).catch(() => {}); };
+  // Lead com arquivo(s) de site próprio (feito com o Claude fora do motor de templates): serve direto quando é
+  // só um; com mais de um, mostra uma página de escolha entre eles (customChooser) — sem modelos nem manifesto
+  // de imagens do Google. lead.siteHtml (singular) é o formato antigo, mantido para prévias já publicadas assim.
+  const files = Array.isArray(lead.siteFiles) && lead.siteFiles.length ? lead.siteFiles
+    : (lead.siteHtml ? [{ name: lead.siteFileName, label: '', html: lead.siteHtml }] : null);
+  if (files) {
+    if (files.length === 1) {
+      if (rest && rest !== '/') return send(res, 404, notFound(), 'text/html; charset=utf-8');
+      trackView();
+      return send(res, 200, files[0].html, 'text/html; charset=utf-8', { 'Cache-Control': 'public, max-age=60', 'X-Frame-Options': 'SAMEORIGIN' });
+    }
+    const n0 = (rest.match(/^\/?(\d{1,2})\/?$/) || [])[1], n = n0 && +n0 >= 1 && +n0 <= files.length ? +n0 : undefined;
+    if (n) return send(res, 200, files[n - 1].html, 'text/html; charset=utf-8', { 'Cache-Control': 'public, max-age=60', 'X-Frame-Options': 'SAMEORIGIN' });
+    if (!rest || rest === '/') { trackView(); return send(res, 200, TPL.customChooser(lead, files, p.seller || {}), 'text/html; charset=utf-8', { 'Cache-Control': 'public, max-age=60', 'X-Frame-Options': 'SAMEORIGIN' }); }
+    return send(res, 404, notFound(), 'text/html; charset=utf-8');
   }
   if (IMG.manifestStale(lead.imgs, [...new Set([...TPL.modelsOf(lead), ...TPL.applicable(lead)])])) {
     // Prévias antigas ou incompletas ganham o manifesto de imagens na primeira visita (sem mudar mais depois)
@@ -575,12 +586,15 @@ http.createServer(async (req, res) => {
       if (p === '/api/state' && req.method === 'GET') return json(res, 200, (await store.kvGet('state')) || {});
       if (p === '/api/state' && req.method === 'PUT') { const b = await readBody(req); await store.kvSet('state', { leads: b.leads || [], settings: b.settings || {}, savedAt: Date.now() }); return json(res, 200, { ok: true }); }
       if (p === '/api/publish' && req.method === 'POST') {
-        const b = await readBody(req, 9e6); // lead com arquivo de site próprio (até 6MB) + overhead do JSON
+        const b = await readBody(req, 20e6); // lead com até alguns arquivos de site próprio (siteFiles) + overhead do JSON
         const slug = String(b.slug || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 50).replace(/^-+|-+$/g, '');   // tolera link fora do padrão em vez de recusar
         if (!slugOk(slug) || !b.lead?.name) return json(res, 400, { error: 'Dados da prévia inválidos.' });
         const { _draft, _which, notes, stockPhotos, ...lead } = b.lead;
         lead.slug = slug;
-        if (lead.siteHtml) { delete lead.imgs; delete lead.models; } // arquivo de site próprio: não busca manifesto de imagens nem modelos
+        if (Array.isArray(lead.siteFiles) && lead.siteFiles.length) {
+          if (lead.siteFiles.length > 4) return json(res, 400, { error: 'No máximo 4 opções de site por lead.' });
+          delete lead.siteHtml; delete lead.siteFileName; delete lead.imgs; delete lead.models; // arquivos próprios: não busca manifesto de imagens nem modelos
+        } else if (lead.siteHtml) { delete lead.imgs; delete lead.models; } // formato antigo (1 arquivo): idem
         else { try { lead.imgs = await imagesFor(lead, 40000); } catch (e) { console.error('manifesto', slug, e.message); delete lead.imgs; } }
         await store.prevSet(slug, lead, b.seller || {});
         return json(res, 200, { url: previewLink(host, slug), slug, imgs: lead.imgs || null });
