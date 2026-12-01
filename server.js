@@ -175,24 +175,32 @@ async function search(q, pageToken) {
       website: p.websiteUri || '', rating: p.rating || 0, count: p.userRatingCount || 0,
       category: p.primaryTypeDisplayName?.text || '', types: p.types || [], status: p.businessStatus || '', maps: p.googleMapsUri || ''
     }));
+  // A busca em si só consulta o Google Places e responde na hora. A verificação
+  // cruzada (Brave/sondagem de site/Instagram) é cara (segundos por empresa) e
+  // roda à parte, sob demanda, via /api/presence — ver verifyPresence() abaixo.
+  return {next:j.nextPageToken || '',places,webQuota:await webQuotaStatus()};
+}
+async function verifyPresence(items) {
   const conn=await metaConn().catch(()=>null);
   const deps={web:webSearch,probe:PRESENCE.probe,meta:conn?.igId&&conn?.pageToken ? h=>META.discoverProfile(conn,h) : null};
-  let i=0;const counts={};
-  const queue=places.filter(p=>!p.status||p.status==='OPERATIONAL');
-  // Limit per-page work; anything beyond the deadline stays unverified.
-  const deadline=Date.now()+45000;
+  const queue=items.filter(p=>p&&p.id&&(!p.status||p.status==='OPERATIONAL'));
+  let i=0;const counts={};const out={};
+  // Este lote roda em segundo plano (chamado pelo painel depois de já mostrar a lista),
+  // então um teto curto é aceitável: o que não der tempo fica "a verificar".
+  const deadline=Date.now()+25000;
   const worker=async()=>{while(i<queue.length&&Date.now()<deadline){
     const p=queue[i++];
     try{
       const v=await PRESENCE.cross(p,deps);
-      p.presence=v; p.website=v.url||''; p.siteCandidate=v.candidate?{url:v.candidate}:null;
-      delete v.candidate; counts[v.web]=(counts[v.web]||0)+1;counts['meta_'+v.meta]=(counts['meta_'+v.meta]||0)+1;
-    }catch(_){p.presence={status:'unknown',url:p.website,source:'Verificação interrompida',at:Date.now()};}
+      const candidate=v.candidate; delete v.candidate;
+      out[p.id]={...v,siteCandidate:candidate?{url:candidate}:null};
+      counts[v.web]=(counts[v.web]||0)+1;counts['meta_'+v.meta]=(counts['meta_'+v.meta]||0)+1;
+    }catch(_){out[p.id]={status:'unknown',url:p.website||'',source:'Verificação interrompida',at:Date.now()};}
   }};
   await Promise.all([worker(),worker(),worker(),worker()]);
-  for(const p of queue) if(!p.presence) p.presence={status:'unknown',url:p.website||'',source:'Limite de tempo da verificação',at:Date.now()};
+  for(const p of queue) if(!out[p.id]) out[p.id]={status:'unknown',url:p.website||'',source:'Limite de tempo da verificação',at:Date.now()};
   console.log('presence summary',JSON.stringify(counts));
-  return {next:j.nextPageToken || '',places,webQuota:await webQuotaStatus()};
+  return {results:out,webQuota:await webQuotaStatus()};
 }
 async function detailsNew(id, lang) {
   const r = await gfetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}${lang ? '?languageCode=' + lang : ''}`, { headers: { 'X-Goog-FieldMask': 'photos,reviews,regularOpeningHours,editorialSummary,generativeSummary,paymentOptions,parkingOptions,accessibilityOptions,delivery,dineIn,takeout,reservable,outdoorSeating,goodForChildren,allowsDogs,servesBreakfast,servesVegetarianFood,priceRange' } });
@@ -635,6 +643,11 @@ http.createServer(async (req, res) => {
         const q = (u.searchParams.get('q') || '').trim();
         if (!q || q.length > 160) return json(res, 400, { error: 'Informe o segmento e a cidade.' });
         return json(res, 200, await search(q, u.searchParams.get('page') || ''));
+      }
+      if (p === '/api/presence' && req.method === 'POST') {
+        const b = await readBody(req, 5e4);
+        const items = Array.isArray(b.places) ? b.places.slice(0, 20) : [];
+        return json(res, 200, await verifyPresence(items));
       }
       if (p === '/api/place') return json(res, 200, await details(u.searchParams.get('id') || ''));
       if (p === '/api/audit') return json(res, 200, await audit(u.searchParams.get('url') || ''));

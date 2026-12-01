@@ -1391,6 +1391,42 @@ function goTab(t){
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => goTab(b.dataset.tab)));
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) goTab(g.dataset.go); });
 
+// Verificação cruzada (Brave/site/Instagram) de cada empresa é lenta (segundos por
+// empresa), então roda à parte da busca, em lotes, depois que a lista já apareceu na
+// tela. Vai atualizando presença/site/pontuação de cada lead e redesenhando a lista.
+function applySearchFilter(all, f, mob){
+  if (f === 'none') all = all.filter(l => l.siteKind === 'none');
+  if (f === 'verify') all = all.filter(l => l.siteKind === 'unknown' || l.presence?.availability==='unknown' || (!l.presence && EXTERNAL_KINDS.includes(l.siteKind)));
+  if (f === 'social') all = all.filter(l => l.siteKind === 'social' && l.presence?.web==='ok');
+  if (f === 'own') all = all.filter(l => ['own','builder'].includes(l.siteKind));
+  if (f === 'offline') all = all.filter(l => l.siteKind === 'offline');
+  if (f === 'opp') all = all.filter(l => l.score>=55);
+  if (mob) all = all.filter(l => l.mobile);
+  return all.sort((a,b) => b.score - a.score);
+}
+async function verifyPresenceInBackground(rawPlaces, seen, f, mob, known){
+  const CH = 20;
+  for (let i = 0; i < rawPlaces.length; i += CH) {
+    const chunk = rawPlaces.slice(i, i + CH).map(p => ({ id:p.id, name:p.name, address:p.address, website:p.website, nationalPhone:p.nationalPhone, intlPhone:p.intlPhone, status:p.status }));
+    let out;
+    try { out = await api('/api/presence', { method:'POST', body: JSON.stringify({ places: chunk }) }); }
+    catch(e) { continue; } // 1 lote falhar não derruba o resto da verificação
+    if (out.webQuota) { HEALTH.webQuota = out.webQuota; renderHealth(); }
+    for (const [id, pres] of Object.entries(out.results || {})) {
+      const l = seen.get(id); if (!l) continue;
+      const { siteCandidate, ...p2 } = pres;
+      l.presence = p2; l.siteCandidate = siteCandidate || null;
+      if (p2.url) l.website = p2.url;
+      l.instagram = p2.socials?.instagram || l.instagram || '';
+      refresh(l);
+    }
+    const all = [...seen.values()].filter(l => !l.closed);
+    results = applySearchFilter(all, f, mob);
+    results.forEach(l => { if (l.score >= 55 && !known.has(l.id)) selRes.add(l.id); });
+    renderResults();
+  }
+}
+
 $('#fSearch').addEventListener('submit', async e => {
   e.preventDefault();
   const seg = $('#sSeg').value.trim(), city = $('#sCity').value.trim();
@@ -1398,7 +1434,7 @@ $('#fSearch').addEventListener('submit', async e => {
   const qs = bairros.length ? bairros.map(b => `${seg} em ${b}, ${city}`) : [`${seg} em ${city}`];
   const deep = $('#sDeep').checked, f = $('#sFilter').value, mob = $('#sMobile').checked;
   const btn = $('#bSearch'); btn.disabled = true; results = []; selRes.clear(); renderResults();
-  const seen = new Map(), H = Scanner, known = new Set(S.leads.map(l => l.id));
+  const seen = new Map(), H = Scanner, known = new Set(S.leads.map(l => l.id)), rawPlaces = [];
   const cnt = () => { const v = [...seen.values()].filter(l => !l.closed), k = x => v.filter(l => l.siteKind === x).length; H.stat({ total:v.length, none:k('none'), social:k('social'), external:EXTERNAL_KINDS.filter(x=>x!=='social').reduce((n,x)=>n+k(x),0), offline:k('offline'), slow:v.filter(l => l.audit && !l.audit.error && l.audit.perf < 50).length, mobile:v.filter(l => l.mobile).length, hot:v.filter(l => l.score >= 80).length, opp:v.filter(l => l.score >= 55 && l.mobile).length }); };
   H.open(`${seg.toUpperCase()} · ${city.toUpperCase()}`);
   H.log('places.connect  regiao=BR  idioma=pt-BR', 'd');
@@ -1413,9 +1449,10 @@ $('#fSearch').addEventListener('submit', async e => {
         H.log(`places.searchText  q="${q}"${pg ? `  pagina=${pg+1}` : ''}`, 'd');
         const r = await api('/api/search?q=' + encodeURIComponent(q) + (page ? '&page=' + encodeURIComponent(page) : ''));
         if(r.webQuota){ HEALTH.webQuota=r.webQuota; renderHealth(); H.log('Brave: '+webQuotaText(r.webQuota), r.webQuota.blocked?'w':'d'); }
-        H.log(`${r.places.length} resultados recebidos · Google / Brave / Meta`);
+        H.log(`${r.places.length} resultados recebidos`);
         for (const pl of r.places) {
           if (seen.has(pl.id)) continue;
+          rawPlaces.push(pl);
           const l = placeToLead(pl, city); seen.set(pl.id, l); H.step(1);
           const hot = l.score >= 80;
           H.node(l, hot, (KIND[l.siteKind]||KIND.own)[0].toUpperCase()); if (hot) H.log(`ALERTA ${l.name.slice(0,30)}: ${(KIND[l.siteKind]||KIND.own)[0].toLowerCase()}`, 'w');
@@ -1436,21 +1473,16 @@ $('#fSearch').addEventListener('submit', async e => {
       await Promise.all([work(), work(), work()]);
     }
     const total = all.length;
-    if (f === 'none') all = all.filter(l => l.siteKind === 'none');
-    if (f === 'verify') all = all.filter(l => l.siteKind === 'unknown' || l.presence?.availability==='unknown' || (!l.presence && EXTERNAL_KINDS.includes(l.siteKind)));
-    if (f === 'social') all = all.filter(l => l.siteKind === 'social' && l.presence?.web==='ok');
-    if (f === 'own') all = all.filter(l => ['own','builder'].includes(l.siteKind));
-    if (f === 'offline') all = all.filter(l => l.siteKind === 'offline');
-    if (f === 'opp') all = all.filter(l => l.score>=55);
-    if (mob) all = all.filter(l => l.mobile);
-    all.sort((a,b) => b.score - a.score);
-    results = all;
+    results = applySearchFilter(all, f, mob);
     results.forEach(l => { if (l.score >= 55 && !known.has(l.id)) selRes.add(l.id); });
     const opp = results.filter(l => l.score >= 55).length;
     H.phase('Varredura concluída', `${total} empresas · ${opp} oportunidades`);
     H.log(`concluido  empresas=${total}  exibidas=${results.length}  oportunidades=${opp}`, 'h');
     $('#stSearch').textContent = `${total} encontradas · ${results.length} exibidas · ${opp} oportunidades marcadas.`;
     H.done(`Ver ${opp} oportunidades`, () => { renderResults(); $('#results').scrollIntoView({ behavior:'smooth' }); });
+    // A lista já está na tela; a verificação cruzada (Brave/site/Instagram) de cada
+    // empresa roda à parte, em segundo plano, e vai atualizando os cartões sozinha.
+    verifyPresenceInBackground(rawPlaces, seen, f, mob, known);
   } catch(err) {
     H.log('erro: ' + (err.message || 'falha na busca'), 'w'); H.phase('Interrompido', err.message || 'Falha na busca');
     H.done('Fechar', () => {}); toast(err.message || 'Falha na busca', true);
