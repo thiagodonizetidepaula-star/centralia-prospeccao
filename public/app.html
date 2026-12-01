@@ -787,9 +787,9 @@ const SEGS = ['dentista','barbearia','salão de beleza','clínica de estética',
 
 let S = { leads:[], settings:{...DEF} };
 try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); S.leads = o.leads||[]; S.settings = {...DEF, ...(o.settings||{})}; } } catch(e) {}
-const clean = () => ({ leads: S.leads.map(({_draft,_which,...l}) => l), settings: S.settings });
+const clean = () => ({ leads: S.leads.map(({_draft,_which,siteCandidate,...l}) => l), settings: S.settings });
 // Sem o(s) HTML do site: evita estourar o limite de tamanho do /api/state quando há vários leads com arquivo(s) próprio(s) carregado(s) (o arquivo em si já vai sozinho pro servidor em /api/publish).
-const cleanSync = () => ({ leads: S.leads.map(({_draft,_which,siteHtml,siteFiles,...l}) => l), settings: S.settings });
+const cleanSync = () => ({ leads: S.leads.map(({_draft,_which,siteHtml,siteFiles,siteCandidate,...l}) => l), settings: S.settings });
 let syncT = 0, syncing = false, syncQueue = Promise.resolve(true);
 const DELETE_KEY = KEY + '.pendingDeletes';
 let pendingDeletes = new Set();
@@ -1092,7 +1092,7 @@ async function publish(leads, onStep = t => toast(t)){
     if (!l.brand) { try { await enrichBrand(l); } catch(e) {} }
     ensureSlug(l);
     if (!l.siteHtml && !l.siteFiles?.length && !l.models && !l.publishedAt) l.models = [TPL.rank(l)[0].n];   // sem arquivo próprio: foco em 1 modelo só (o que mais combina) até a finalização
-    const r = await api('/api/publish', { method:'POST', body: JSON.stringify({ slug:l.slug, lead:l, seller:seller() }) });
+    const r = await api('/api/publish', { method:'POST', body: JSON.stringify({ slug:l.slug, lead:{...l,siteCandidate:undefined}, seller:seller() }) });
     if (r.slug) l.slug = r.slug;
     if (r.imgs) { l.imgs = r.imgs; delete l.stockPhotos; }
     l.pubModels = TPL.modelsOf(l);
@@ -1165,12 +1165,14 @@ function tagsHtml(l){
 }
 function scoreHtml(l){ const [c, n] = temp(l.score||0); return `<div class="score ${c}">${l.score||0}<small>${n}</small></div>`; }
 
+function webQuotaText(q){ if (!q) return 'Contador não disponível'; if (q.used == null) return 'Pesquisa bloqueada: contador indisponível'; return `${q.used} / ${q.limit} consultas reservadas · ${q.remaining} restantes (${q.month}, UTC)` + (q.blocked ? ' · limite atingido' : !q.enabled ? ' · pesquisa desativada' : ''); }
 function renderResults(){
   const box = $('#results');
-  if (!results.length) { box.innerHTML = ''; return; }
+  const quotaHtml = HEALTH.webQuota ? `<p class="hint" style="margin:12px 0">Pesquisa web: ${esc(webQuotaText(HEALTH.webQuota))} · <a href="https://brave.com/search/api/" target="_blank" rel="noopener noreferrer">Brave Search API</a></p>` : '';
+  if (!results.length) { box.innerHTML = quotaHtml; return; }
   const known = new Set(S.leads.map(l => l.id));
   const opp = results.filter(l => l.score >= 55).length;
-  box.innerHTML = `<div class="row" style="margin-top:18px"><b class="sp">${results.length} empresas · ${opp} oportunidades</b><button class="btn sm" data-act="res-all">Marcar oportunidades</button><button class="btn sm p" data-act="res-save">Salvar (${selRes.size})</button></div>
+  box.innerHTML = `${quotaHtml}<div class="row" style="margin-top:18px"><b class="sp">${results.length} empresas · ${opp} oportunidades</b><button class="btn sm" data-act="res-all">Marcar oportunidades</button><button class="btn sm p" data-act="res-save">Salvar (${selRes.size})</button></div>
   <div class="list">${results.map(l => `<div class="it" data-res="${esc(l.id)}"><input type="checkbox" ${selRes.has(l.id)?'checked':''} ${known.has(l.id)?'disabled':''} aria-label="Selecionar"><div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(l.category||'')}${l.category?' · ':''}${esc(l.city)}${l.phone?' · '+esc(l.phone):''}</div><div class="tags">${tagsHtml(l)}${known.has(l.id)?'<span class="tg a">Já salvo</span>':''}</div></div>${scoreHtml(l)}</div>`).join('')}</div>`;
 }
 
@@ -1407,6 +1409,7 @@ $('#fSearch').addEventListener('submit', async e => {
       do {
         H.log(`places.searchText  q="${q}"${pg ? `  pagina=${pg+1}` : ''}`, 'd');
         const r = await api('/api/search?q=' + encodeURIComponent(q) + (page ? '&page=' + encodeURIComponent(page) : ''));
+        if(r.webQuota){ HEALTH.webQuota=r.webQuota; renderHealth(); H.log('Brave: '+webQuotaText(r.webQuota), r.webQuota.blocked?'w':'d'); }
         H.log(`${r.places.length} resultados recebidos`);
         for (const pl of r.places) {
           if (seen.has(pl.id)) continue;
@@ -1657,7 +1660,7 @@ $('#fSet').addEventListener('submit', e => { e.preventDefault(); readSettings();
 function renderHealth(){
   const h = HEALTH, ok = v => v ? '<b style="color:var(--ok)">Conectado</b>' : '<b style="color:var(--bad)">Não configurado</b>';
   const box = $('#healthBox'); if (!box) return;
-  box.innerHTML = `<span>Google Places</span>${ok(h.google)}<span>Pesquisa web (Brave Search API)</span>${h.webDiscovery ? ok(true) : '<b style="color:var(--warm)">Desativada · pesquisa manual disponível</b>'}<span>Banco de dados</span>${h.db === 'postgres' ? ok(true) : '<b style="color:var(--warm)">Temporário (some ao reiniciar)</b>'}<span>Prévias em</span><b>${h.domain ? esc('nome-da-empresa.' + h.domain) : esc(location.host + '/p/nome-da-empresa')}</b>`;
+  box.innerHTML = `<span>Google Places</span>${ok(h.google)}<span>Pesquisa web (Brave Search API)</span>${h.webDiscovery ? ok(true) : '<b style="color:var(--warm)">Desativada · pesquisa manual disponível</b>'}<span>Limite de pesquisa web</span><b>${esc(webQuotaText(h.webQuota))}</b><span>Fonte web</span><a href="https://brave.com/search/api/" target="_blank" rel="noopener noreferrer">Brave Search API</a><span>Banco de dados</span>${h.db === 'postgres' ? ok(true) : '<b style="color:var(--warm)">Temporário (some ao reiniciar)</b>'}<span>Prévias em</span><b>${h.domain ? esc('nome-da-empresa.' + h.domain) : esc(location.host + '/p/nome-da-empresa')}</b>`;
 }
 async function checkHealth(){ try { HEALTH = await api('/api/health'); } catch(e) { HEALTH = {}; } document.querySelectorAll('[data-homolog-demo]').forEach(el=>el.hidden=!HEALTH.homolog); dots(); loadMeta(); }
 let META_ST = {};
