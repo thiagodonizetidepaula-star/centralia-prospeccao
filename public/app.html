@@ -468,7 +468,7 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
       <datalist id="segs"></datalist>
       <div class="f"><label for="sBairros">Bairros (opcional, um por linha · cada um busca até 20 empresas)</label><textarea id="sBairros" style="min-height:74px" placeholder="Centro&#10;Cambuí&#10;Taquaral"></textarea></div>
       <div class="grid2">
-        <div class="f"><label for="sFilter">Mostrar</label><select id="sFilter"><option value="opp">Oportunidades (sem site próprio indicado ou com melhorias)</option><option value="none">Sem site localizado após verificação</option><option value="all">Todas</option></select></div>
+        <div class="f"><label for="sFilter">Mostrar</label><select id="sFilter"><option value="opp">Oportunidades (sem site próprio indicado ou com melhorias)</option><option value="none">Sem site localizado após verificação</option><option value="verify">Sites a verificar</option><option value="all">Todas</option></select></div>
         <div class="f"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="sMobile" checked> Só com celular (WhatsApp)</label></div>
       </div>
       <div class="grid2" style="margin-top:-6px">
@@ -1155,6 +1155,7 @@ function zip(files){
 function tagsHtml(l){
   const [kl, kc] = KIND[l.siteKind] || KIND.own;
   const t = [`<span class="tg ${kc}">${kl}</span>`];
+  if (!l.website && l.siteCandidate) t.push(`<span class="tg warm">Possível site encontrado</span>`);
   if (l.audit && !l.audit.error && l.audit.perf != null) t.push(`<span class="tg ${l.audit.perf<50?'bad':l.audit.perf<70?'warm':'ok'}">Velocidade ${l.audit.perf}</span>`);
   if (l.rating) t.push(`<span class="tg">★ ${l.rating.toFixed(1).replace('.',',')} (${l.reviewsCount})</span>`);
   t.push(l.wa ? `<span class="tg ${l.mobile?'ok':'warm'}">${l.mobile?'Celular':'Fixo'}</span>` : `<span class="tg bad">Sem telefone</span>`);
@@ -1430,6 +1431,7 @@ $('#fSearch').addEventListener('submit', async e => {
     }
     const total = all.length;
     if (f === 'none') all = all.filter(l => l.siteKind === 'none');
+    if (f === 'verify') all = all.filter(l => l.siteKind === 'unknown' || EXTERNAL_KINDS.includes(l.siteKind));
     if (mob) all = all.filter(l => l.mobile);
     all.sort((a,b) => b.score - a.score);
     results = all;
@@ -1655,7 +1657,7 @@ $('#fSet').addEventListener('submit', e => { e.preventDefault(); readSettings();
 function renderHealth(){
   const h = HEALTH, ok = v => v ? '<b style="color:var(--ok)">Conectado</b>' : '<b style="color:var(--bad)">Não configurado</b>';
   const box = $('#healthBox'); if (!box) return;
-  box.innerHTML = `<span>Google Places</span>${ok(h.google)}<span>Banco de dados</span>${h.db === 'postgres' ? ok(true) : '<b style="color:var(--warm)">Temporário (some ao reiniciar)</b>'}<span>Prévias em</span><b>${h.domain ? esc('nome-da-empresa.' + h.domain) : esc(location.host + '/p/nome-da-empresa')}</b>`;
+  box.innerHTML = `<span>Google Places</span>${ok(h.google)}<span>Pesquisa web (Brave Search API)</span>${h.webDiscovery ? ok(true) : '<b style="color:var(--warm)">Desativada · pesquisa manual disponível</b>'}<span>Banco de dados</span>${h.db === 'postgres' ? ok(true) : '<b style="color:var(--warm)">Temporário (some ao reiniciar)</b>'}<span>Prévias em</span><b>${h.domain ? esc('nome-da-empresa.' + h.domain) : esc(location.host + '/p/nome-da-empresa')}</b>`;
 }
 async function checkHealth(){ try { HEALTH = await api('/api/health'); } catch(e) { HEALTH = {}; } document.querySelectorAll('[data-homolog-demo]').forEach(el=>el.hidden=!HEALTH.homolog); dots(); loadMeta(); }
 let META_ST = {};
