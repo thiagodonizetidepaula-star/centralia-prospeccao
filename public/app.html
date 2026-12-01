@@ -1298,10 +1298,13 @@ function renderSheet(){
   </div></div>
   <div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Prévia do site</h2>${siteFilesOf(l).length < SITE_FILES_MAX ? `<label class="btn sm p" style="margin:0;color:#fff">${siteFilesOf(l).length ? '+ Adicionar outro modelo' : 'Carregar arquivo do site'}<input type="file" id="siteFile" accept=".html,.htm,text/html" hidden></label>` : ''}</div>
     ${siteFilesOf(l).length ? `<div class="sitefiles" style="margin-top:12px;display:grid;gap:8px">${siteFilesOf(l).map((f,i) => `
-      <div class="row" style="gap:8px;align-items:center;background:var(--bg,#f6f7f9);border-radius:10px;padding:8px 10px">
-        <input data-site-label="${i}" value="${esc(f.label||'')}" placeholder="Opção ${i+1} (nome pra lembrar, opcional)" style="flex:1;min-width:0;border:1px solid #dde1e6;border-radius:8px;padding:6px 10px;font-size:14px">
-        <span class="hint" style="white-space:nowrap">${f.name ? esc(f.name) + ' · ' : ''}${Math.max(1, Math.round((f.html||'').length/1024))} KB</span>
-        <button class="btn sm d" data-act="site-remove" data-i="${i}">Remover</button>
+      <div style="background:var(--bg,#f6f7f9);border-radius:10px;padding:8px 10px;display:grid;gap:6px">
+        <input data-site-label="${i}" value="${esc(f.label||'')}" placeholder="Opção ${i+1} (nome pra lembrar, opcional)" style="width:100%;box-sizing:border-box;border:1px solid #dde1e6;border-radius:8px;padding:6px 10px;font-size:14px">
+        <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+          <span class="hint" style="min-width:0;overflow-wrap:anywhere">${f.name ? esc(f.name) + ' · ' : ''}${Math.max(1, Math.round((f.html||'').length/1024))} KB</span>
+          <span class="sp"></span>
+          <button class="btn sm d" data-act="site-remove" data-i="${i}">Remover</button>
+        </div>
       </div>`).join('')}</div>
       <p class="hint">${siteFilesOf(l).length === 1 ? 'Esse arquivo vira a prévia direto nesse link, sem galeria de modelos. Adicione outro acima se quiser mandar mais de uma opção pro cliente escolher.' : `Com ${siteFilesOf(l).length} opções, o link mostra uma página onde o cliente escolhe entre elas, igual antes — só que com os modelos que você montou.`}</p>`
       : '<p class="hint">Carregue aqui o(s) arquivo(s) HTML do site pronto. Com 1 arquivo, ele vira a prévia direto nesse link; com 2 ou mais, o cliente abre o link e escolhe entre eles.</p>'}
