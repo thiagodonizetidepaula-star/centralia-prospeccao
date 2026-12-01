@@ -158,6 +158,34 @@
   .paw-divider svg:nth-child(odd){margin-top:16px}
 </style>
 <meta name="robots" content="noindex,nofollow">
+<style id="premium-contact-v2">
+/* Contact controls — sculpted, tactile finish. Existing palette and links retained. */
+.btn{--top:#e58e60;--mid:#c1613f;--base:#944328;--rim:#f6b48e;position:relative;isolation:isolate;min-height:60px;max-width:100%;white-space:normal;gap:13px;padding:10px 22px 12px 11px;border-radius:20px;border:1px solid var(--rim);background:linear-gradient(155deg,var(--top),var(--mid) 52%,var(--base));color:#fff;box-shadow:inset 0 2px 2px #ffffff4a,inset 0 -3px 5px #00000030,0 5px 0 var(--base),0 14px 24px -9px #24140e80;text-shadow:0 1px 2px #0004;transition:transform .22s ease,box-shadow .22s ease,filter .22s ease;line-height:1.3}
+.btn-primary{--top:#d98158;--mid:#b95a36;--base:#8d3b24;--rim:#e8a47e}
+.btn-sage{--top:#8da47e;--mid:#536d47;--base:#3c5135;--rim:#adc19a}
+.btn-outline{--top:#f8edda;--mid:#e4cfb1;--base:#ae9676;--rim:#fff3df;color:#38281e;text-shadow:none}
+.btn svg,.contact3d-icon{width:42px;height:42px;flex:0 0 42px;padding:9px;border-radius:13px;overflow:visible;background:linear-gradient(145deg,#ffffff38,#0000001c);box-shadow:inset 0 1px 2px #ffffff60,inset 0 -2px 3px #00000029,0 3px 7px #0003;filter:drop-shadow(0 2px 1px #0002);transition:transform .22s ease}
+.btn-outline svg{background:linear-gradient(145deg,#fffaf0,#c8ad89);color:#825034}
+.btn[href*="wa.me"] svg{background:linear-gradient(145deg,#4a9a70,#235b3e);color:white}
+.btn-primary:hover,.btn-outline:hover,.btn-sage:hover{background:linear-gradient(155deg,var(--top),var(--mid) 52%,var(--base));transform:translateY(-3px);filter:brightness(1.06);box-shadow:inset 0 2px 2px #ffffff4a,0 8px 0 var(--base),0 17px 27px -10px #24140e80}
+.btn:active{transform:translateY(4px);box-shadow:inset 0 2px 5px #0003,0 1px 0 var(--base),0 4px 8px #0003}
+.btn:hover svg{transform:translateY(-2px) rotate(-4deg)}
+.btn:focus-visible,.fab:focus-visible,.contact3d:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 6px #875b36}
+.hero .ctas{gap:18px;align-items:center}
+.fab{border:1px solid #8be5a1;border-radius:22px;background:linear-gradient(145deg,#4cdd80,#169747 65%,#0d6b36);box-shadow:inset 0 2px 3px #ffffff70,inset 0 -3px 4px #0003,0 5px 0 #0b6331,0 12px 26px #14351e55}
+.fab svg{filter:drop-shadow(0 2px 2px #0005)}
+.fab.show:active{transform:translateY(4px) scale(.98);box-shadow:0 1px 0 #0b6331,0 4px 12px #14351e55}
+.addr-card .contact3d{display:flex;align-items:center;gap:13px;padding:12px;margin:0 0 13px;border-radius:17px;border:1px solid #fff9ee;background:linear-gradient(150deg,#fffaf0,#e7d9c2);box-shadow:inset 0 2px 1px #fff9,0 4px 0 #d2bfa0,0 9px 14px -8px #6a513b66;transition:transform .2s ease,box-shadow .2s ease;color:var(--ink)}
+.addr-card .contact3d svg{width:42px;height:42px;flex:0 0 42px;padding:9px;border-radius:13px;background:linear-gradient(150deg,#67aa7d,#326949);color:#fff;margin:0;box-shadow:inset 0 1px 2px #fff7,0 3px 5px #0003}
+.addr-card .contact3d.map3d svg{background:linear-gradient(145deg,#db925e,#a94c2e)}
+.addr-card .contact3d.call3d svg{background:linear-gradient(145deg,#8e9f7d,#536d47)}
+.addr-card .contact3d:hover{transform:translateY(-2px);box-shadow:0 6px 0 #d2bfa0,0 12px 18px -8px #6a513b66}
+.addr-card .contact3d:active{transform:translateY(3px);box-shadow:0 1px 0 #d2bfa0}
+.addr-card .contact3d div{min-width:0;overflow-wrap:anywhere}
+footer .links a[href*="wa.me"],footer .links a[href*="google.com/maps"]{border-radius:13px;padding:11px 13px;background:linear-gradient(145deg,#484137,#2f2921);border:1px solid #625746;box-shadow:inset 0 1px 1px #fff2,0 3px 0 #191611;color:#f8edda}
+@media(max-width:540px){.hero .ctas{gap:14px;align-items:stretch}.hero .ctas .btn{width:fit-content;max-width:100%;min-height:56px;font-size:14.5px;padding:8px 16px 10px 9px}.btn svg{width:37px;height:37px;flex-basis:37px;padding:8px}.addr-card{padding:20px}.fab{width:56px;height:56px;bottom:24px}}
+@media(prefers-reduced-motion:reduce){.btn,.btn svg,.fab,.addr-card .contact3d{transition:none}.btn:hover,.btn:hover svg,.addr-card .contact3d:hover{transform:none}}
+</style>
 </head>
 <body>
 
@@ -273,14 +301,15 @@
       </table>
     </div>
     <div class="addr-card" data-reveal>
-      <div class="row">
+      <a class="row contact3d map3d" href="https://www.google.com/maps/search/?api=1&query=-23.6653881,-46.4519862&query_place_id=ChIJM2P0zURpzpQRWzr_BnXUAEE" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-7.5 8-13a8 8 0 10-16 0c0 5.5 8 13 8 13z"/><circle cx="12" cy="9" r="3"/></svg>
         <div><b>Av. Barão de Mauá, 1109</b><br>Centro, Mauá - SP, 09340-440</div>
-      </div>
-      <div class="row">
+      </a>
+      <a class="row contact3d" href="https://wa.me/5511945556065?text=Oi!%20Vi%20o%20site%20da%20Barão%20Pet%20Center%20e%20queria%20saber%20mais%20sobre%20os%20produtos." target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.7-.8-1.9-.9-.3-.1-.4-.1-.6.1-.2.3-.7.9-.8 1-.1.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.1.2-.3.2-.4.1-.2 0-.3 0-.4-.1-.1-.6-1.4-.8-1.9-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.3-.8.8-.8 1.9 0 1.1.8 2.2.9 2.4.1.2 1.6 2.5 4 3.5.6.2 1 .4 1.3.5.6.2 1.1.1 1.5.1.5-.1 1.7-.7 1.9-1.3.2-.6.2-1.2.2-1.3-.1-.2-.2-.2-.5-.3z"/><path d="M12 2a10 10 0 00-8.6 15L2 22l5.2-1.4A10 10 0 1012 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3.1.8.8-3-.2-.3a8.2 8.2 0 1114.8-4.9c0 4.5-3.7 8.8-7.6 8.8z"/></svg>
         <div><b>(11) 94555-6065</b><br>WhatsApp</div>
-      </div>
+      </a>
+      <a class="row contact3d call3d" href="tel:+5511945556065"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.7 3.1a2 2 0 0 1-.6 2.1L8 10.1a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.6l3 .7a2 2 0 0 1 1.7 1.9z"/></svg><div><b>Ligar para a loja</b><br>(11) 94555-6065</div></a>
       <a class="btn btn-primary" style="width:100%; justify-content:center; margin-top:8px" href="https://www.google.com/maps/search/?api=1&query=-23.6653881,-46.4519862&query_place_id=ChIJM2P0zURpzpQRWzr_BnXUAEE" target="_blank" rel="noopener">Traçar rota</a>
     </div>
   </div>
