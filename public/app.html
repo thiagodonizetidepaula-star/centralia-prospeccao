@@ -468,7 +468,7 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
       <datalist id="segs"></datalist>
       <div class="f"><label for="sBairros">Bairros (opcional, um por linha · cada um busca até 20 empresas)</label><textarea id="sBairros" style="min-height:74px" placeholder="Centro&#10;Cambuí&#10;Taquaral"></textarea></div>
       <div class="grid2">
-        <div class="f"><label for="sFilter">Mostrar</label><select id="sFilter"><option value="opp">Oportunidades (sem site próprio indicado ou com melhorias)</option><option value="none">Sem site próprio funcional indicado</option><option value="all">Todas</option></select></div>
+        <div class="f"><label for="sFilter">Mostrar</label><select id="sFilter"><option value="opp">Oportunidades (sem site próprio indicado ou com melhorias)</option><option value="none">Sem site localizado após verificação</option><option value="all">Todas</option></select></div>
         <div class="f"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="sMobile" checked> Só com celular (WhatsApp)</label></div>
       </div>
       <div class="grid2" style="margin-top:-6px">
@@ -922,8 +922,8 @@ function siteHost(url){
  return m ? m[1].toLowerCase().replace(/\.$/,'') : '';
 }
 function matchesHost(host,domain){return host===domain || host.endsWith('.'+domain);}
-function siteKind(url){if(!String(url||'').trim())return 'none';const host=siteHost(url);if(!host)return 'unknown';for(const [kind,list] of Object.entries(domains))if(list.some(d=>matchesHost(host,d)))return kind;return 'own';}
-const KIND = { none:['Sem site','hot'], social:['Só rede social','hot'], orders:['Plataforma de pedidos','hot'], links:['Agregador de links','hot'], contact:['Só canal de contato','hot'], platform:['Plataforma de serviços','hot'], unknown:['Aguardando verificação','warm'], offline:['Site fora do ar','hot'], builder:['Site em plataforma de criação','warm'], own:['Tem site','cold'] };
+function siteKind(url){if(!String(url||'').trim())return 'unknown';const host=siteHost(url);if(!host)return 'unknown';for(const [kind,list] of Object.entries(domains))if(list.some(d=>matchesHost(host,d)))return kind;return 'own';}
+const KIND = { none:['Sem site','hot'], social:['Só rede social','hot'], orders:['Plataforma de pedidos','hot'], links:['Agregador de links','hot'], contact:['Só canal de contato','hot'], platform:['Plataforma de serviços','hot'], unknown:['Site não verificado','warm'], offline:['Site fora do ar','hot'], builder:['Site em plataforma de criação','warm'], own:['Tem site','cold'] };
 const EXTERNAL_KINDS = ['social','orders','links','contact','platform'];
 const NO_OWN_KINDS = ['none',...EXTERNAL_KINDS,'offline'];
 function providerName(url){ const h=siteHost(url); const names={'anota.ai':'Anota.ai','ifood.com.br':'iFood','ifood.com':'iFood','instagram.com':'Instagram','instagr.am':'Instagram','facebook.com':'Facebook','fb.com':'Facebook','fb.me':'Facebook','tiktok.com':'TikTok','linkedin.com':'LinkedIn','youtube.com':'YouTube','youtu.be':'YouTube','wa.me':'WhatsApp','whatsapp.com':'WhatsApp','linktr.ee':'Linktree','goomer.com.br':'Goomer','goomer.app':'Goomer','menudino.com':'Menudino','aiqfome.com':'aiqfome','rappi.com.br':'Rappi','rappi.com':'Rappi','booksy.com':'Booksy','trinks.com':'Trinks','doctoralia.com.br':'Doctoralia','doctoralia.com':'Doctoralia'}; return Object.entries(names).find(([d])=>matchesHost(h,d))?.[1] || h || 'plataforma externa'; }
@@ -934,8 +934,8 @@ function score(l){
   switch (l.siteKind) {
     case 'none': s = 100; break;
     case 'offline': s = 95; break;
-    case 'social': case 'orders': case 'links': case 'contact': case 'platform': s = 85; break;
-    case 'unknown': s = 40; break;
+    case 'social': case 'orders': case 'links': case 'contact': case 'platform': s = 40; break;
+    case 'unknown': return 35;
     case 'builder': s = 70; break;
     default:
       if (!a) s = 40;
@@ -950,19 +950,19 @@ function score(l){
   return Math.max(0, Math.min(100, s));
 }
 const temp = s => s >= 80 ? ['hot','Quente'] : s >= 55 ? ['warm','Morno'] : ['cold','Frio'];
-function refresh(l){ l.siteKind = siteKind(l.website); if (l.audit && l.audit.error && l.siteKind==='own') l.siteKind = 'offline'; l.score = score(l); return l; }
+function refresh(l){ l.siteKind = !String(l.website||'').trim() && l.noSiteConfirmed === true ? 'none' : siteKind(l.website); if (l.audit && l.audit.error && l.siteKind==='own') l.siteKind = 'offline'; l.score = score(l); return l; }
 function reclassifySavedLeads(){ let changed = false; for(const l of S.leads){ const prev=l.siteKind, prevScore=l.score; refresh(l); if(prev!==l.siteKind || prevScore!==l.score) changed=true; } return changed; }
 
 function diagnosis(l){
   const a = l.audit;
   switch (l.siteKind) {
-    case 'none': return 'vocês ainda não têm um site próprio aparecendo no Google';
+    case 'none': return 'não localizamos um site próprio após a verificação';
     case 'social': return `o link do Google de vocês leva a uma rede social (${providerName(l.website)}), sem indicar um site institucional`;
     case 'orders': return `o link do Google de vocês leva a uma plataforma de pedidos (${providerName(l.website)}). Um site institucional pode complementar o canal de pedidos existente`;
     case 'links': return `o link do Google de vocês leva a um agregador de links (${providerName(l.website)}), sem indicar um site institucional`;
     case 'contact': return `o link do Google de vocês leva a um canal de contato (${providerName(l.website)}), sem indicar um site institucional`;
     case 'platform': return `o link do Google de vocês leva a uma plataforma de serviços (${providerName(l.website)}), sem indicar um site institucional`;
-    case 'unknown': return 'o endereço digital informado no Google precisa ser verificado';
+    case 'unknown': return 'podemos avaliar a presença digital da empresa e apresentar uma proposta sem presumir que não exista um site';
     case 'offline': return 'o site que aparece no Google de vocês não está abrindo';
     case 'builder': return 'o link do Google aponta para um site hospedado em uma plataforma de criação; podemos avaliar possibilidades de melhoria';
     default:
@@ -1000,7 +1000,7 @@ async function api(path, opt = {}){
 function placeToLead(p, cityHint){
   const ph = parsePhone(p.nationalPhone, p.intlPhone);
   const l = { id:p.id, name:p.name, address:p.address, city: cityOf(p.address, cityHint), lat:p.lat, lng:p.lng,
-    phone: p.nationalPhone, wa: ph.wa, mobile: ph.mobile, website: p.website, siteKind: siteKind(p.website),
+    phone: p.nationalPhone, wa: ph.wa, mobile: ph.mobile, website: p.website, siteCandidate: p.siteCandidate || null, siteKind: siteKind(p.website),
     rating: p.rating, reviewsCount: p.count, category: p.category, types: p.types,
     mapsUrl: p.maps, closed: p.status && p.status !== 'OPERATIONAL', status:'novo', notes:'', created: Date.now() };
   l.group = TPL.groupOf(l);
@@ -1293,7 +1293,9 @@ function renderSheet(){
     <span>Segmento</span><b>${esc(l.category||'—')}</b>
     <span>Endereço</span><b>${esc(l.address||'—')}</b>
     <span>Telefone</span><b>${esc(l.phone||'—')}${l.wa && !l.mobile ? ' <span style="color:var(--warm)">(fixo: confirme se tem WhatsApp)</span>':''}</b>
-    <span>Endereço online atual</span>${l.website ? `<a href="${esc(l.website)}" target="_blank" rel="noopener">${esc(l.website)}</a>` : '<b>Não tem</b>'}
+    <span>Endereço online atual</span>${l.website ? `<a href="${esc(l.website)}" target="_blank" rel="noopener">${esc(l.website)}</a>` : '<b>Não informado / não verificado</b>'}
+    ${!l.website ? `<span>Pesquisa complementar</span><a href="https://www.google.com/search?q=${encodeURIComponent([l.name,l.address||l.city,'site oficial'].filter(Boolean).join(' '))}" target="_blank" rel="noopener noreferrer">Pesquisar site na internet</a>` : ''}
+    ${!l.website && l.siteCandidate ? `<span>Possível site (confirme)</span><a href="${esc(l.siteCandidate.url)}" target="_blank" rel="noopener noreferrer">${esc(l.siteCandidate.url)}</a>` : ''}
     ${l.mapsUrl ? `<span>Google</span><a href="${esc(l.mapsUrl)}" target="_blank" rel="noopener">Ver no Google Maps</a>` : ''}
   </div></div>
   <div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Prévia do site</h2>${siteFilesOf(l).length < SITE_FILES_MAX ? `<label class="btn sm p" style="margin:0;color:#fff">${siteFilesOf(l).length ? '+ Adicionar outro modelo' : 'Carregar arquivo do site'}<input type="file" id="siteFile" accept=".html,.htm,text/html" hidden></label>` : ''}</div>
@@ -1321,8 +1323,9 @@ function renderSheet(){
     ${editing ? `<form id="fEdit" style="margin-top:14px">
       <div class="f"><label for="eName">Nome</label><input id="eName" value="${esc(l.name)}" required></div>
       <div class="grid2"><div class="f"><label for="ePhone">WhatsApp / telefone</label><input id="ePhone" inputmode="tel" value="${esc(l.phone||'')}"></div><div class="f"><label for="eCat">Segmento</label><input id="eCat" value="${esc(l.category||'')}"></div></div>
-      <div class="grid2"><div class="f"><label for="eCity">Cidade</label><input id="eCity" value="${esc(l.city||'')}"></div><div class="f"><label for="eSite">Site atual</label><input id="eSite" value="${esc(l.website||'')}" placeholder="Deixe vazio se não tem"></div></div>
+      <div class="grid2"><div class="f"><label for="eCity">Cidade</label><input id="eCity" value="${esc(l.city||'')}"></div><div class="f"><label for="eSite">Site atual</label><input id="eSite" value="${esc(l.website||'')}" placeholder="Informe o site após verificar"></div></div>
       <div class="f"><label for="eAddr">Endereço</label><input id="eAddr" value="${esc(l.address||'')}"></div>
+      <label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" id="eNoSite"${l.noSiteConfirmed && !l.website ? ' checked' : ''}> Pesquisei em outras fontes e não localizei site próprio</label>
       <button class="btn p">Salvar alterações</button></form>` : '<p class="hint" style="margin:8px 0 0">Corrija nome, WhatsApp, segmento, cidade, site ou endereço. As prévias publicadas são atualizadas ao republicar.</p>'}
   </div>
   ${(() => { const ex = l.extraPhotos || [], g = (l.details?.photos || []).length, ill = (l.imgs?.m?.[1] || []).filter(e => e.ill), st = ill.length; return `<div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Fotos do site</h2><label class="btn sm p" style="margin:0;color:#fff">Adicionar fotos<input type="file" id="phFile" accept="image/*" multiple hidden></label><button class="btn sm" data-act="ph-link">Colar link</button><button class="btn sm" data-act="ph-stock">Trocar fotos ilustrativas</button></div>
@@ -1407,7 +1410,7 @@ $('#fSearch').addEventListener('submit', async e => {
         for (const pl of r.places) {
           if (seen.has(pl.id)) continue;
           const l = placeToLead(pl, city); seen.set(pl.id, l); H.step(1);
-          const hot = NO_OWN_KINDS.includes(l.siteKind);
+          const hot = l.score >= 80;
           H.node(l, hot, (KIND[l.siteKind]||KIND.own)[0].toUpperCase()); if (hot) H.log(`ALERTA ${l.name.slice(0,30)}: ${(KIND[l.siteKind]||KIND.own)[0].toLowerCase()}`, 'w');
           if (!hot) H.log(`${l.name.slice(0,34)} · ${(KIND[l.siteKind]||KIND.own)[0].toLowerCase()}${l.mobile ? ' · celular' : ''}`);
           cnt(); await sleep(70);
@@ -1426,7 +1429,7 @@ $('#fSearch').addEventListener('submit', async e => {
       await Promise.all([work(), work(), work()]);
     }
     const total = all.length;
-    if (f === 'none') all = all.filter(l => NO_OWN_KINDS.includes(l.siteKind));
+    if (f === 'none') all = all.filter(l => l.siteKind === 'none');
     if (mob) all = all.filter(l => l.mobile);
     all.sort((a,b) => b.score - a.score);
     results = all;
@@ -1642,7 +1645,7 @@ document.addEventListener('submit', e => {
   if (e.target.id !== 'fEdit') return; e.preventDefault();
   const l = S.leads.find(x => x.id === openId); if (!l) return;
   l.name = $('#eName').value.trim() || l.name; l.phone = $('#ePhone').value.trim(); l.category = $('#eCat').value.trim();
-  l.city = $('#eCity').value.trim(); l.website = $('#eSite').value.trim(); l.address = $('#eAddr').value.trim();
+  l.city = $('#eCity').value.trim(); l.website = $('#eSite').value.trim(); l.address = $('#eAddr').value.trim(); l.noSiteConfirmed = !l.website && $('#eNoSite').checked;
   const ph = parsePhone(l.phone, ''); l.wa = ph.wa; l.mobile = ph.mobile;
   l.siteKind = siteKind(l.website); delete l.audit; l.group = TPL.groupOf(l); delete l._draft; refresh(l);
   editing = false; save(); render(); toast('Lead atualizado.' + (l.publishedAt ? ' Toque em Republicar para atualizar a prévia.' : ''));
