@@ -1659,6 +1659,10 @@ document.addEventListener('change', async e => {
     if (files.length >= SITE_FILES_MAX) { toast(`Máximo de ${SITE_FILES_MAX} opções por lead.`, true); return; }
     try {
       const html = await f.text();
+      // arquivo feito para outra empresa? (o site marca a empresa em <meta name="prospecta-empresa">)
+      const dono = (html.match(/<meta\s+name="prospecta-empresa"\s+content="([^"]{1,120})"/i) || [])[1];
+      const norm = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+      if (dono && !norm(l.name).includes(norm(dono)) && !norm(dono).includes(norm(l.name)) && !confirm(`Esse arquivo é o site da "${dono}", mas você está no card de "${l.name}". Ao publicar aqui, ele vai puxar as fotos e o logo de "${l.name}".\n\nCarregar mesmo assim?`)) { e.target.value = ''; return; }
       l.siteFiles = [...files, { name: f.name, label: SITE_FILE_DEFAULT_LABELS[files.length] || '', html }];
       delete l.siteHtml; delete l.siteFileName; // migra o formato antigo (1 arquivo) pra lista assim que mexe nos arquivos
       save(); renderSheet();
