@@ -124,7 +124,30 @@ async function gfetch(url, opt = {}) {
 }
 /* Optional web discovery: explicit opt-in, never a claim that no website exists. */
 const WEB_KEY = process.env.WEB_DISCOVERY_ENABLED === '1' ? process.env.BRAVE_SEARCH_API_KEY || '' : '';
-const webCache = new Map();
+// Count attempted requests before contacting Brave. A database failure blocks paid API usage.
+const WEB_LIMIT = 900;
+const webMonth = () => new Date().toISOString().slice(0,7);
+const webQuotaKey = month => 'brave:quota:v1:' + month;
+async function reserveWebRequest() {
+  if (!WEB_KEY || !pool) return false;
+  try {
+    const r = await pool.query(
+      "insert into cia_kv(k,v,updated_at) values($1,to_jsonb(1),now()) on conflict(k) do update set v=to_jsonb((cia_kv.v::text)::integer+1),updated_at=now() where (cia_kv.v::text)::integer < $2 returning v",
+      [webQuotaKey(webMonth()), WEB_LIMIT]
+    );
+    return r.rows.length === 1;
+  } catch (_) { return false; }
+}
+async function webQuotaStatus() {
+  const month=webMonth();
+  if (!pool) return {enabled:false,month,limit:WEB_LIMIT,used:null,remaining:null,reason:'Banco persistente necessário'};
+  try {
+    const r=await pool.query('select v from cia_kv where k=$1',[webQuotaKey(month)]);
+    const used=Number(r.rows[0]?.v ?? 0);
+    if (!Number.isSafeInteger(used) || used<0) throw new Error('invalid counter');
+    return {enabled:!!WEB_KEY,month,limit:WEB_LIMIT,used,remaining:Math.max(0,WEB_LIMIT-used),blocked:used>=WEB_LIMIT};
+  } catch (_) { return {enabled:false,month,limit:WEB_LIMIT,used:null,remaining:null,reason:'Contador indisponível; pesquisa bloqueada'}; }
+}
 const normWeb = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 function websiteSuggestion(place, results) {
   const name = normWeb(place.name), address = normWeb(place.address);
@@ -149,8 +172,7 @@ function websiteSuggestion(place, results) {
 }
 async function discoverWebsite(place) {
   if (!WEB_KEY || place.website || !place.id) return null;
-  const cached = webCache.get(place.id);
-  if (cached && cached.until > Date.now()) return cached.value;
+  if (!await reserveWebRequest()) return null;
   try {
     const u = new URL('https://api.search.brave.com/res/v1/web/search');
     u.searchParams.set('q', [place.name, place.address].join(' ').slice(0,400));
@@ -158,10 +180,7 @@ async function discoverWebsite(place) {
     const r = await fetch(u, { headers:{'Accept':'application/json','X-Subscription-Token':WEB_KEY}, signal:AbortSignal.timeout(5000) });
     if (!r.ok) return null;
     const j = await r.json();
-    const value = websiteSuggestion(place,j.web?.results);
-    if (webCache.size >= 500) webCache.delete(webCache.keys().next().value);
-    webCache.set(place.id,{value,until:Date.now()+86400000});
-    return value;
+    return websiteSuggestion(place,j.web?.results);
   } catch (_) { return null; }
 }
 async function search(q, pageToken) {
@@ -183,7 +202,7 @@ async function search(q, pageToken) {
     const worker=async()=>{ while(i<queue.length){const p=queue[i++]; const candidate=await discoverWebsite(p); if(candidate) p.siteCandidate=candidate;} };
     await Promise.all([worker(),worker(),worker()]);
   }
-  return {next:j.nextPageToken || '',places};
+  return {next:j.nextPageToken || '',places,webQuota:await webQuotaStatus()};
 }
 async function detailsNew(id, lang) {
   const r = await gfetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}${lang ? '?languageCode=' + lang : ''}`, { headers: { 'X-Goog-FieldMask': 'photos,reviews,regularOpeningHours,editorialSummary,generativeSummary,paymentOptions,parkingOptions,accessibilityOptions,delivery,dineIn,takeout,reservable,outdoorSeating,goodForChildren,allowsDogs,servesBreakfast,servesVegetarianFood,priceRange' } });
@@ -538,7 +557,7 @@ http.createServer(async (req, res) => {
     if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
 
     // API pública
-    if (p === '/api/health') return json(res, 200, { stock: true, stockFrom: stockSources(), images: { providers: IMG.activeProviders(), sharp: IMG.hasSharp(), segments: SEG.CATALOG.length }, homolog: !!process.env.DEMO_SEED, meta: META.configured(), google: !!GKEY, webDiscovery: !!WEB_KEY, db: pool ? 'postgres' : 'temporario', domain: DOMAIN, auth: !!PASS });
+    if (p === '/api/health') return json(res, 200, { stock: true, stockFrom: stockSources(), images: { providers: IMG.activeProviders(), sharp: IMG.hasSharp(), segments: SEG.CATALOG.length }, homolog: !!process.env.DEMO_SEED, meta: META.configured(), google: !!GKEY, webDiscovery: !!WEB_KEY && !!pool, webQuota: await webQuotaStatus(), db: pool ? 'postgres' : 'temporario', domain: DOMAIN, auth: !!PASS });
     if (p === '/api/login' && req.method === 'POST') {
       const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0];
       const t = tries.get(ip) || { n: 0, at: Date.now() };
