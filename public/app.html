@@ -976,6 +976,7 @@ function diagnosis(l){
 }
 function previewUrl(l){ return l.previewUrl || (HEALTH.domain ? `https://${l.slug}.${HEALTH.domain}/` : `${location.origin}/p/${l.slug}/`); }
 const SITE_FILES_MAX = 4;
+const SITE_FILE_DEFAULT_LABELS = ['Site 1 Clássico', 'Site 2 Moderno'];
 // Normaliza pro formato novo (lista), aceitando leads antigos que ainda têm só o siteHtml singular.
 function siteFilesOf(l){ return l.siteFiles?.length ? l.siteFiles : (l.siteHtml ? [{ name: l.siteFileName||'', label:'', html: l.siteHtml }] : []); }
 function buildMsg(l, which){
@@ -1608,7 +1609,7 @@ document.addEventListener('change', async e => {
     if (files.length >= SITE_FILES_MAX) { toast(`Máximo de ${SITE_FILES_MAX} opções por lead.`, true); return; }
     try {
       const html = await f.text();
-      l.siteFiles = [...files, { name: f.name, label:'', html }];
+      l.siteFiles = [...files, { name: f.name, label: SITE_FILE_DEFAULT_LABELS[files.length] || '', html }];
       delete l.siteHtml; delete l.siteFileName; // migra o formato antigo (1 arquivo) pra lista assim que mexe nos arquivos
       save(); renderSheet();
       toast(l.siteFiles.length > 1 ? 'Modelo adicionado. Toque em Publicar pra atualizar o link.' : 'Arquivo carregado. Toque em Publicar para gerar o link.');

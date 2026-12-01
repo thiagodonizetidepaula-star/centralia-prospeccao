@@ -577,7 +577,8 @@ h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:0 0 12px;letter-spacin
   function customChooser(lead, files, s){
     let sellerWa = (s.myWa||'').replace(/\D/g,'').replace(/^0+/,''); if (sellerWa.length === 10 || sellerWa.length === 11) sellerWa = '55' + sellerWa;
     const N = files.length;
-    const labels = files.map((f,i) => (f.label||'').trim() || `Opção ${i+1}`);
+    const DEFAULT_LABELS = ['Site 1 Clássico', 'Site 2 Moderno'];
+    const labels = files.map((f,i) => (f.label||'').trim() || DEFAULT_LABELS[i] || `Opção ${i+1}`);
     const propostaN = N === 1 ? '1 proposta' : `${N} propostas`;
     const pick = n => sellerWa ? `https://wa.me/${sellerWa}?text=${encodeURIComponent(`Olá${s.myName?' '+s.myName:''}! Vi os modelos de site da ${lead.name} e escolhi o modelo *${labels[n-1]}*. Como seguimos?`)}` : '#';
     const declineWa = sellerWa ? `https://wa.me/${sellerWa}?text=${encodeURIComponent(`Olá${s.myName?' '+s.myName:''}, vi os modelos para a ${lead.name}, mas no momento não tenho interesse. Obrigado!`)}` : '';
