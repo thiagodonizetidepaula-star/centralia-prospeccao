@@ -23,19 +23,20 @@ function identity(place,content){
 }
 function brandMatch(place,v){const compact=norm(v).replace(/ /g,'');const tokens=norm(place.name).split(' ').filter(x=>x.length>=4&&!['center','petshop','loja','ltda','shop','studio','clinica','empresa','servicos'].includes(x));return tokens.some(x=>compact.includes(x));}
 function inspectResults(place,results){
- let related=false,ambiguous=false;const sites=[],profiles=[];
+ let related=false,ambiguous=false,socialFound=false;const sites=[],profiles=[];
  for(const r of results||[]){
   const u=parsed(r.url);if(!u)continue;
   const k=kind(u.href),e=identity(place,[r.title,r.description,...(Array.isArray(r.extra_snippets)?r.extra_snippets:[])].join(' '));
   const ig=igHandle(u.href);
   if(e.name&&e.location)related=true;
+  if(k==='social'&&!ig&&e.name&&e.location) socialFound=true;
   if(ig&&(e.name||brandMatch(place,ig))){profiles.push({handle:ig,strong:e.name&&e.location});continue;}
   if(['own','builder'].includes(k)&&(e.name||brandMatch(place,u.hostname))){
    if(!sites.some(x=>x.url===u.href))sites.push({url:u.href,strong:e.name&&e.location});
    ambiguous=true;
   }
  }
- return {related,ambiguous,sites:sites.sort((a,b)=>Number(b.strong)-Number(a.strong)).slice(0,2),profiles:profiles.sort((a,b)=>Number(b.strong)-Number(a.strong)).slice(0,2)};
+ return {related,ambiguous,socialFound,sites:sites.sort((a,b)=>Number(b.strong)-Number(a.strong)).slice(0,2),profiles:profiles.sort((a,b)=>Number(b.strong)-Number(a.strong)).slice(0,2)};
 }
 // Pin a public IPv4 address for every hop; never follow private addresses or forward credentials.
 function publicV4(ip){
@@ -104,7 +105,7 @@ async function cross(place,deps){
  }
  if(candidate||found.ambiguous||web!=='ok'||['unavailable','identity_uncertain','not_connected'].includes(meta)||handles.length&&!socials.instagram)return make('unknown',initial,'Verificação incompleta',{candidate});
  if(!found.related&&!socials.instagram&&!initial)return make('unknown','','Evidências insuficientes');
- if(initialKind==='social'||socials.instagram)return make('social',initial||socials.instagram,'Pesquisa cruzada');
+ if(initialKind==='social'||socials.instagram||found.socialFound)return make('social',initial||socials.instagram,'Pesquisa cruzada');
  if(['orders','links','contact','platform'].includes(initialKind))return make(initialKind,initial,'Pesquisa cruzada');
  if(own(initialKind))return make('unknown',initial,'Redirecionamento não confirmado');
  return make('none','','Nenhum site localizado na pesquisa');
