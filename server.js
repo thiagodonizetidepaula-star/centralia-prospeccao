@@ -185,11 +185,12 @@ async function search(q, pageToken) {
     const p=queue[i++];
     try{
       const v=await PRESENCE.cross(p,deps);
-      p.presence=v; p.website=v.url||p.website; p.siteCandidate=v.candidate?{url:v.candidate}:null;
+      p.presence=v; p.website=v.url||''; p.siteCandidate=v.candidate?{url:v.candidate}:null;
       delete v.candidate; counts[v.web]=(counts[v.web]||0)+1;counts['meta_'+v.meta]=(counts['meta_'+v.meta]||0)+1;
     }catch(_){p.presence={status:'unknown',url:p.website,source:'Verificação interrompida',at:Date.now()};}
   }};
   await Promise.all([worker(),worker(),worker(),worker()]);
+  for(const p of queue) if(!p.presence) p.presence={status:'unknown',url:p.website||'',source:'Limite de tempo da verificação',at:Date.now()};
   console.log('presence summary',JSON.stringify(counts));
   return {next:j.nextPageToken || '',places,webQuota:await webQuotaStatus()};
 }
