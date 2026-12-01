@@ -97,6 +97,16 @@ async function discover(conn, username, limit = 30) {
     throw e;
   }
 }
+// Lightweight identity-only lookup, no media downloads during prospecting.
+async function discoverProfile(conn, username) {
+  if (!conn || !conn.igId || !conn.pageToken) throw new MetaError('Instagram não conectado','not_connected');
+  if (!/^[a-z0-9_.]{1,30}$/i.test(username)) throw new MetaError('Perfil inválido','invalid');
+  const fields = `business_discovery.username(${username}){username,name,biography,website}`;
+  const j = await graph('/' + conn.igId, {fields, access_token:conn.pageToken}, 5000);
+  const b=j.business_discovery;
+  if(!b || !b.username) throw new MetaError('Perfil não disponível','not_business');
+  return {username:b.username,name:b.name||'',bio:b.biography||'',website:b.website||''};
+}
 function normalize(b) {
   const media = (b.media && b.media.data) || [];
   const items = media.map(m => {
@@ -116,4 +126,4 @@ function parseSigned(sr) {
   try { return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')); } catch (e) { return null; }
 }
 
-module.exports = { configured, loginUrl, checkState, finishLogin, discover, handleOf, seal, open, parseSigned, graph, SCOPES, V, MetaError };
+module.exports = { configured, loginUrl, checkState, finishLogin, discover, discoverProfile, handleOf, seal, open, parseSigned, graph, SCOPES, V, MetaError };
