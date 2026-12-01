@@ -122,21 +122,68 @@ async function gfetch(url, opt = {}) {
   if (!r.ok) { let m = ''; try { m = (await r.json()).error?.message || ''; } catch (e) {} throw Object.assign(new Error(m || 'Google respondeu ' + r.status), { status: 502 }); }
   return r;
 }
+/* Optional web discovery: explicit opt-in, never a claim that no website exists. */
+const WEB_KEY = process.env.WEB_DISCOVERY_ENABLED === '1' ? process.env.BRAVE_SEARCH_API_KEY || '' : '';
+const webCache = new Map();
+const normWeb = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function websiteSuggestion(place, results) {
+  const name = normWeb(place.name), address = normWeb(place.address);
+  const brand = name.split(' ').filter(x => x.length >= 4 && !['center','petshop','loja','ltda','shop','studio'].includes(x));
+  const number = address.match(/\b\d{1,5}\b/)?.[0];
+  const street = address.split(/\b\d{1,5}\b/)[0].replace(/^(avenida|av|rua|r|alameda|rodovia)\s+/,'').trim();
+  const phone = String(place.nationalPhone || '').replace(/\D/g,'').slice(-8);
+  if (!name || !brand.length) return null;
+  for (const item of results || []) {
+    try {
+      const u = new URL(item.url);
+      if (!['https:','http:'].includes(u.protocol) || u.username || u.password || u.port) continue;
+      const h = u.hostname.toLowerCase();
+      if (!brand.some(x => h.includes(x))) continue;
+      const evidence = normWeb((item.title || '') + ' ' + (item.description || '').replace(/<[^>]*>/g,' '));
+      const phoneMatch = phone.length === 8 && String(item.description || '').replace(/\D/g,'').includes(phone);
+      const addressMatch = number && street.length >= 5 && evidence.includes(street) && new RegExp('\\b'+number+'\\b').test(evidence);
+      if (evidence.includes(name) && (phoneMatch || addressMatch)) return { url: u.href, title: String(item.title || '').slice(0,180), source:'Pesquisa web; confirmar identidade e funcionamento' };
+    } catch (_) {}
+  }
+  return null;
+}
+async function discoverWebsite(place) {
+  if (!WEB_KEY || place.website || !place.id) return null;
+  const cached = webCache.get(place.id);
+  if (cached && cached.until > Date.now()) return cached.value;
+  try {
+    const u = new URL('https://api.search.brave.com/res/v1/web/search');
+    u.searchParams.set('q', [place.name, place.address].join(' ').slice(0,400));
+    u.searchParams.set('country','BR'); u.searchParams.set('search_lang','pt'); u.searchParams.set('count','5');
+    const r = await fetch(u, { headers:{'Accept':'application/json','X-Subscription-Token':WEB_KEY}, signal:AbortSignal.timeout(5000) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const value = websiteSuggestion(place,j.web?.results);
+    if (webCache.size >= 500) webCache.delete(webCache.keys().next().value);
+    webCache.set(place.id,{value,until:Date.now()+86400000});
+    return value;
+  } catch (_) { return null; }
+}
 async function search(q, pageToken) {
   const body = { textQuery: q, languageCode: 'pt-BR', regionCode: 'BR', pageSize: 20 };
   if (pageToken) body.pageToken = pageToken;
   const r = await gfetch('https://places.googleapis.com/v1/places:searchText', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-FieldMask': SEARCH_MASK }, body: JSON.stringify(body) });
   const j = await r.json();
-  return {
-    next: j.nextPageToken || '',
-    places: (j.places || []).map(p => ({
+  const places = (j.places || []).map(p => ({
       id: p.id, name: p.displayName?.text || 'Sem nome', address: p.formattedAddress || '',
       lat: p.location?.latitude, lng: p.location?.longitude,
       nationalPhone: p.nationalPhoneNumber || '', intlPhone: p.internationalPhoneNumber || '',
       website: p.websiteUri || '', rating: p.rating || 0, count: p.userRatingCount || 0,
       category: p.primaryTypeDisplayName?.text || '', types: p.types || [], status: p.businessStatus || '', maps: p.googleMapsUri || ''
-    }))
-  };
+    }));
+  // One optional lookup per candidate, bounded concurrency; no key means no external calls.
+  if (WEB_KEY) {
+    let i=0;
+    const queue=places.filter(p=>!p.website);
+    const worker=async()=>{ while(i<queue.length){const p=queue[i++]; const candidate=await discoverWebsite(p); if(candidate) p.siteCandidate=candidate;} };
+    await Promise.all([worker(),worker(),worker()]);
+  }
+  return {next:j.nextPageToken || '',places};
 }
 async function detailsNew(id, lang) {
   const r = await gfetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}${lang ? '?languageCode=' + lang : ''}`, { headers: { 'X-Goog-FieldMask': 'photos,reviews,regularOpeningHours,editorialSummary,generativeSummary,paymentOptions,parkingOptions,accessibilityOptions,delivery,dineIn,takeout,reservable,outdoorSeating,goodForChildren,allowsDogs,servesBreakfast,servesVegetarianFood,priceRange' } });
