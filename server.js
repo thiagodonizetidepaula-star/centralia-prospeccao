@@ -449,6 +449,21 @@ function imagesFor(lead, budgetMs) {
   if (!imgJobs.has(k)) imgJobs.set(k, IMG.buildManifest(imgDeps, lead, { budgetMs }).finally(() => imgJobs.delete(k)));
   return imgJobs.get(k);
 }
+// Site próprio (arquivo feito fora do motor): imagens marcadas com data-foto="N" recebem a N-ésima foto real
+// do lead (você > Instagram > Google) e data-logo recebe o logo da marca. Sem foto real, fica a imagem do arquivo.
+function fillRealImages(html, photos, logo) {
+  let used = 0;
+  const out = html.replace(/<img\b[^>]*>/gi, tag => {
+    let src = '';
+    const n = (tag.match(/\sdata-foto="(\d{1,2})"/i) || [])[1];
+    if (n && photos[+n - 1]) src = photos[+n - 1];
+    else if (/\sdata-logo\b/i.test(tag) && logo) src = logo;
+    if (!src) return tag;
+    used++;
+    return /\ssrc="[^"]*"/i.test(tag) ? tag.replace(/\ssrc="[^"]*"/i, ` src="${src}"`) : tag.replace(/^<img/i, `<img src="${src}"`);
+  });
+  return { html: out, used };
+}
 async function servePreview(req, res, slug, rest, host) {
   const p = await store.prevGet(slug);
   if (!p) return send(res, 404, notFound(), 'text/html; charset=utf-8');
@@ -663,6 +678,13 @@ http.createServer(async (req, res) => {
         if (Array.isArray(lead.siteFiles) && lead.siteFiles.length) {
           if (lead.siteFiles.length > 4) return json(res, 400, { error: 'No máximo 4 opções de site por lead.' });
           delete lead.siteHtml; delete lead.siteFileName; delete lead.imgs; delete lead.models; // arquivos próprios: não busca manifesto de imagens nem modelos
+          if (lead.siteFiles.some(f => /data-(foto|logo)\b/i.test(f.html || ''))) {
+            const photos = await IMG.realPhotos(imgDeps, lead).catch(() => []);
+            const lg = String(lead.brand?.logo || ''), logo = /^\/(m|api)\//.test(lg) ? lg : /^https?:\/\//i.test(lg) ? '/api/img?u=' + encodeURIComponent(lg) : '';
+            let used = 0;
+            lead.siteFiles = lead.siteFiles.map(f => { const r = fillRealImages(String(f.html || ''), photos, logo); used += r.used; return { ...f, html: r.html }; });
+            console.log('site próprio', slug, 'fotos reais', photos.length, 'trocadas', used);
+          }
         } else if (lead.siteHtml) { delete lead.imgs; delete lead.models; } // formato antigo (1 arquivo): idem
         else { try { lead.imgs = await imagesFor(lead, 40000); } catch (e) { console.error('manifesto', slug, e.message); delete lead.imgs; } }
         await store.prevSet(slug, lead, b.seller || {});

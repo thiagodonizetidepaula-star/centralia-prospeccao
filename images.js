@@ -196,6 +196,12 @@ async function checkReal(deps, src) {
   } catch (e) { return false; }
 }
 
+// Fotos reais do lead, na ordem de prioridade: enviadas por você, Instagram, Google — conferidas uma a uma
+async function realPhotos(deps, lead, max = 14) {
+  const cand = [...new Set([...(lead.extraPhotos || []).map(u => /^\//.test(u) ? u : '/api/img?u=' + encodeURIComponent(u)), ...((lead.brand || {}).igPhotos || []).map(x => x.src), ...((lead.details || {}).photos || [])].filter(isImgUrl))].slice(0, max);
+  return (await Promise.all(cand.map(async s => (await checkReal(deps, s)) ? s : null))).filter(Boolean);
+}
+
 /* ---------- ImageSlotMapper + SiteImageManifest ---------- */
 // Quais seções cada modelo usa (mesma ordem em que o template lê as fotos)
 const MODEL_SLOTS = { 1: ['hero', 'about', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery'], 2: ['hero', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery', 'gallery'], 3: ['hero', 'gallery', 'gallery', 'about'],
@@ -208,8 +214,7 @@ async function buildManifest(deps, lead, { budgetMs = 45000 } = {}) {
   const cls = classify(lead), seg = BY_ID[cls.id];
   const color = /^#[0-9a-f]{6}$/i.test(lead.brand?.color || '') ? lead.brand.color : '';
   // 1) fotos reais (enviadas por você, Google, site) — conferidas uma a uma
-  const realCand = [...new Set([...(lead.extraPhotos || []).map(u => /^\//.test(u) ? u : '/api/img?u=' + encodeURIComponent(u)), ...((lead.brand || {}).igPhotos || []).map(x => x.src), ...((lead.details || {}).photos || [])].filter(isImgUrl))].slice(0, 14);
-  const realOk = (await Promise.all(realCand.map(async s => (await checkReal(deps, s)) ? s : null))).filter(Boolean);
+  const realOk = await realPhotos(deps, lead);
   // 2) biblioteca interna por seção (cria na primeira vez, depois só reaproveita)
   const svcs = servicesOf(seg, lead).slice(0, 4);
   const pools = { hero: [seg.kw.hero, 'hero', 8], about: [seg.kw.about, 'about', 5], gallery: [seg.kw.gallery, 'gallery', 20] };
@@ -270,4 +275,4 @@ async function buildManifest(deps, lead, { budgetMs = 45000 } = {}) {
 // Manifestos v6 (propostas já enviadas) continuam valendo: só refaz se faltar algum layout pedido (need) ou se ficou parcial
 const manifestStale = (imgs, need) => !imgs || imgs.v < 6 || (imgs.partial && Date.now() - (imgs.at || 0) > 10 * 60000) || (Array.isArray(need) && need.some(m => !(imgs.m || {})[m]));
 
-module.exports = { buildManifest, manifestStale, art, artUrl, activeProviders, VER, hasSharp: () => !!sharp, _rank: rank, PROVIDERS };
+module.exports = { buildManifest, realPhotos, manifestStale, art, artUrl, activeProviders, VER, hasSharp: () => !!sharp, _rank: rank, PROVIDERS };
