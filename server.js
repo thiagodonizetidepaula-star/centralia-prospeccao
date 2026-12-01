@@ -148,40 +148,20 @@ async function webQuotaStatus() {
     return {enabled:!!WEB_KEY,month,limit:WEB_LIMIT,used,remaining:Math.max(0,WEB_LIMIT-used),blocked:used>=WEB_LIMIT};
   } catch (_) { return {enabled:false,month,limit:WEB_LIMIT,used:null,remaining:null,reason:'Contador indisponível; pesquisa bloqueada'}; }
 }
-const normWeb = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-function websiteSuggestion(place, results) {
-  const name = normWeb(place.name), address = normWeb(place.address);
-  const brand = name.split(' ').filter(x => x.length >= 4 && !['center','petshop','loja','ltda','shop','studio'].includes(x));
-  const number = address.match(/\b\d{1,5}\b/)?.[0];
-  const street = address.split(/\b\d{1,5}\b/)[0].replace(/^(avenida|av|rua|r|alameda|rodovia)\s+/,'').trim();
-  const phone = String(place.nationalPhone || '').replace(/\D/g,'').slice(-8);
-  if (!name || !brand.length) return null;
-  for (const item of results || []) {
-    try {
-      const u = new URL(item.url);
-      if (!['https:','http:'].includes(u.protocol) || u.username || u.password || u.port) continue;
-      const h = u.hostname.toLowerCase();
-      if (!brand.some(x => h.includes(x))) continue;
-      const evidence = normWeb((item.title || '') + ' ' + (item.description || '').replace(/<[^>]*>/g,' '));
-      const phoneMatch = phone.length === 8 && String(item.description || '').replace(/\D/g,'').includes(phone);
-      const addressMatch = number && street.length >= 5 && evidence.includes(street) && new RegExp('\\b'+number+'\\b').test(evidence);
-      if (evidence.includes(name) && (phoneMatch || addressMatch)) return { url: u.href, title: String(item.title || '').slice(0,180), source:'Pesquisa web; confirmar identidade e funcionamento' };
-    } catch (_) {}
-  }
-  return null;
-}
-async function discoverWebsite(place) {
-  if (!WEB_KEY || place.website || !place.id) return null;
-  if (!await reserveWebRequest()) return null;
+const PRESENCE = require('./presence.js');
+async function webSearch(place) {
+  if (!WEB_KEY) return {status:'disabled'};
+  if (!await reserveWebRequest()) return {status:'quota_or_db'};
   try {
     const u = new URL('https://api.search.brave.com/res/v1/web/search');
     u.searchParams.set('q', [place.name, place.address].join(' ').slice(0,400));
-    u.searchParams.set('country','BR'); u.searchParams.set('search_lang','pt'); u.searchParams.set('count','5');
-    const r = await fetch(u, { headers:{'Accept':'application/json','X-Subscription-Token':WEB_KEY}, signal:AbortSignal.timeout(5000) });
-    if (!r.ok) return null;
-    const j = await r.json();
-    return websiteSuggestion(place,j.web?.results);
-  } catch (_) { return null; }
+    u.searchParams.set('country','BR'); u.searchParams.set('search_lang','pt'); u.searchParams.set('count','10');
+    const r = await fetch(u, {headers:{'Accept':'application/json','X-Subscription-Token':WEB_KEY},signal:AbortSignal.timeout(5000)});
+    if (!r.ok) return {status:'http_'+r.status};
+    const j=await r.json();
+    if(!j.web || !Array.isArray(j.web.results)) return {status:'no_web_results'};
+    return {status:'ok',results:j.web.results};
+  }catch(_){return {status:'unavailable'};}
 }
 async function search(q, pageToken) {
   const body = { textQuery: q, languageCode: 'pt-BR', regionCode: 'BR', pageSize: 20 };
@@ -195,13 +175,23 @@ async function search(q, pageToken) {
       website: p.websiteUri || '', rating: p.rating || 0, count: p.userRatingCount || 0,
       category: p.primaryTypeDisplayName?.text || '', types: p.types || [], status: p.businessStatus || '', maps: p.googleMapsUri || ''
     }));
-  // One optional lookup per candidate, bounded concurrency; no key means no external calls.
-  if (WEB_KEY) {
-    let i=0;
-    const queue=places.filter(p=>!p.website);
-    const worker=async()=>{ while(i<queue.length){const p=queue[i++]; const candidate=await discoverWebsite(p); if(candidate) p.siteCandidate=candidate;} };
-    await Promise.all([worker(),worker(),worker()]);
-  }
+  const conn=await metaConn().catch(()=>null);
+  const deps={web:webSearch,probe:PRESENCE.probe,meta:conn?.igId&&conn?.pageToken ? h=>META.discoverProfile(conn,h) : null};
+  let i=0;const counts={};
+  const queue=places.filter(p=>!p.status||p.status==='OPERATIONAL');
+  // Limit per-page work; anything beyond the deadline stays unverified.
+  const deadline=Date.now()+45000;
+  const worker=async()=>{while(i<queue.length&&Date.now()<deadline){
+    const p=queue[i++];
+    try{
+      const v=await PRESENCE.cross(p,deps);
+      p.presence=v; p.website=v.url||''; p.siteCandidate=v.candidate?{url:v.candidate}:null;
+      delete v.candidate; counts[v.web]=(counts[v.web]||0)+1;counts['meta_'+v.meta]=(counts['meta_'+v.meta]||0)+1;
+    }catch(_){p.presence={status:'unknown',url:p.website,source:'Verificação interrompida',at:Date.now()};}
+  }};
+  await Promise.all([worker(),worker(),worker(),worker()]);
+  for(const p of queue) if(!p.presence) p.presence={status:'unknown',url:p.website||'',source:'Limite de tempo da verificação',at:Date.now()};
+  console.log('presence summary',JSON.stringify(counts));
   return {next:j.nextPageToken || '',places,webQuota:await webQuotaStatus()};
 }
 async function detailsNew(id, lang) {
