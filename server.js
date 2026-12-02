@@ -96,7 +96,7 @@ async function saveThumbs(slug) {
       comp.push({ input: tile, left: x + 3, top: y + 19 }, { input: Buffer.from(`<svg width="${C}" height="18"><text x="4" y="14" font-size="14" font-family="sans-serif" fill="#000">${i} ${ids[i].slice(0, 6)}</text></svg>`), left: x, top: y });
     }
     const sheet = await sharp({ create: { width: cols * C, height: rows * C, channels: 3, background: '#e5e5e5' } }).composite(comp).jpeg({ quality: 55 }).toBuffer();
-    await store.kvSet('thumbs-sheet:' + slug, sheet.toString('base64'));
+    await store.kvSet('thumbs-sheet:' + slug, { b64: sheet.toString('base64') });
     console.log('folha de contato', slug, sheet.length);
     console.log('thumbs salvas', slug, Object.keys(out).length);
   } catch (e) { console.log('thumbs ERRO', e.message); }
