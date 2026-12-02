@@ -16,6 +16,7 @@ Ferramenta particular do Thiago (Central IA) para achar empresas sem site, gerar
 - **Fonte única:** o painel carrega `/engine/templates.js` e `/engine/layouts/*.js` do servidor (não copiar código para o app.html).
 - **Site próprio (arquivo HTML por lead):** marque as imagens com `data-foto="1"`, `"2"`… e o logo com `data-logo`. Ao publicar, o servidor troca pelas fotos reais do lead (enviadas > Instagram > Google) e pelo logo da marca; sem foto real, fica a imagem do arquivo.
 - `images.js` — Smart Image Engine (busca, ranking, validação, biblioteca, manifesto por modelo 1–6, SafeImage). `segments.js` — catálogo de segmentos.
+- **Banco:** Supabase grátis, projeto `prospecta-pro` (us-east-1), via `SUPABASE_DB_URL` (pooler `aws-2-us-east-1`, papel `prospecta`, tabelas com RLS ligado). `DATABASE_URL` aponta para o Postgres antigo do Render (vence em 27/12/2026). Migrado em 02/12/2026; `MIGRATE_TO` copia o banco atual para outro, se precisar de novo.
 - `meta.js` — Instagram oficial (Business Discovery). `server.js` — rotas, banco, prévias `/p/slug/1…6`.
 - `design-systems/<família>/DESIGN.md` — regras visuais de cada família. `design-systems/segmentos/REFERENCIAS.md` — 5 referências por segmento; **segmento novo = pesquisar 5 referências antes de criar os layouts**. `rules/` — regras de texto e imagem.
 
