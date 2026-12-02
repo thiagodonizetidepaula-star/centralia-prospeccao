@@ -24,7 +24,7 @@ const LANDING = path.join(__dirname, 'public', 'landing.html');
 
 /* ---------------- Armazenamento (Postgres ou arquivo temporário) ---------------- */
 let pool = null;
-const dbUrl = process.env.DATABASE_URL || '';
+const dbUrl = process.env.SUPABASE_DB_URL || process.env.DATABASE_URL || ''; // SUPABASE_DB_URL tem prioridade; sem ela, volta ao banco antigo
 if (dbUrl) {
   const { Pool } = require('pg');
   const needSsl = /render\.com|supabase|neon\.tech|amazonaws/.test(dbUrl) || process.env.PGSSL === '1';
@@ -43,6 +43,36 @@ async function initDb() {
       created_at timestamptz default now(), updated_at timestamptz default now(), views int default 0, last_view timestamptz, picks jsonb default '[]');
     alter table cia_previews add column if not exists declined_at timestamptz;
     create table if not exists cia_media(id text primary key, type text not null, data bytea not null, created_at timestamptz default now());`);
+}
+// Cópia única do banco atual para outro Postgres (MIGRATE_TO). Roda no início, não apaga nada na origem.
+async function migrateTo(url) {
+  const { Pool } = require('pg');
+  const dst = new Pool({ connectionString: url, ssl: { rejectUnauthorized: false }, max: 2 });
+  const tables = [
+    ['cia_kv', ['k', 'v', 'updated_at'], 'k'],
+    ['cia_previews', ['slug', 'lead', 'seller', 'created_at', 'updated_at', 'views', 'last_view', 'picks', 'declined_at'], 'slug'],
+    ['cia_media', ['id', 'type', 'data', 'created_at'], 'id'],
+  ];
+  const JSONB = new Set(['v', 'lead', 'seller', 'picks']);
+  try {
+    for (const [t, cols, key] of tables) {
+      const keys = (await pool.query(`select ${key} from ${t}`)).rows.map(r => r[key]);
+      let n = 0;
+      for (let i = 0; i < keys.length; i += 20) {
+        const rows = (await pool.query(`select ${cols.join(',')} from ${t} where ${key} = any($1)`, [keys.slice(i, i + 20)])).rows;
+        for (const r of rows) {
+          const vals = cols.map(c => JSONB.has(c) && r[c] !== null ? JSON.stringify(r[c]) : r[c]);
+          await dst.query(`insert into ${t}(${cols.join(',')}) values(${cols.map((_, j) => '$' + (j + 1)).join(',')})
+            on conflict(${key}) do update set ${cols.filter(c => c !== key).map(c => `${c}=excluded.${c}`).join(',')}`, vals);
+          n++;
+        }
+      }
+      const got = (await dst.query(`select count(*)::int c from ${t}`)).rows[0].c;
+      console.log('migracao', t, 'origem', keys.length, 'copiadas', n, 'no destino', got);
+    }
+    console.log('migracao concluida');
+  } catch (e) { console.log('migracao ERRO', e.code || '', String(e.message).replace(/postgres(ql)?:\/\/[^\s]+/g, '[url]')); }
+  finally { await dst.end().catch(() => {}); }
 }
 const store = {
   async kvGet(k) { if (pool) { const r = await pool.query('select v from cia_kv where k=$1', [k]); return r.rows[0]?.v ?? null; } return mem.kv[k] ?? null; },
@@ -714,7 +744,7 @@ http.createServer(async (req, res) => {
     if (!res.headersSent) json(res, e.status || 500, { error: e.message || 'Erro interno' });
   }
 }).listen(PORT, '0.0.0.0', () => {
-  initDb().then(() => console.log('Banco pronto:', pool ? 'Postgres' : 'temporário')).catch(e => console.error('Banco:', e.message));
+  initDb().then(() => { console.log('Banco pronto:', pool ? 'Postgres' : 'temporário'); if (pool && process.env.MIGRATE_TO) migrateTo(process.env.MIGRATE_TO); }).catch(e => console.error('Banco:', e.message));
   console.log('Portal Prospect PRO na porta ' + PORT, DOMAIN ? '· prévias em *.' + DOMAIN : '');
   console.log('Status · Imagens:', IMG.activeProviders().join(' > '), '· sharp:', IMG.hasSharp() ? 'sim' : 'não', '· segmentos:', SEG.CATALOG.length);
   if (process.env.DEMO_SEED === '1') seedDemo().catch(e => console.error('demo', e.message));
