@@ -74,6 +74,23 @@ async function migrateTo(url) {
   } catch (e) { console.log('migracao ERRO', e.code || '', String(e.message).replace(/postgres(ql)?:\/\/[^\s]+/g, '[url]')); }
   finally { await dst.end().catch(() => {}); }
 }
+// Miniaturas das fotos de um lead, salvas em cia_kv ('thumbs:<slug>'), para revisar as fotos sem baixar os originais (THUMBS_SLUG)
+async function saveThumbs(slug) {
+  try {
+    let sharp; try { sharp = require('sharp'); } catch (e) { return console.log('thumbs: sem sharp'); }
+    const row = await store.prevGet(slug); if (!row) return console.log('thumbs: prévia não encontrada', slug);
+    const lead = row.lead || {}, b = lead.brand || {};
+    const srcs = [b.logo, ...(lead.extraPhotos || []), ...(b.igPhotos || []).map(x => x.src), ...((lead.details || {}).photos || [])].filter(u => /^\/m\/[a-f0-9]{24}\./.test(String(u || '')));
+    const out = {};
+    for (const u of [...new Set(srcs)]) {
+      const id = u.slice(3, 27), m = await store.mediaGet(id); if (!m) continue;
+      const buf = await sharp(m.buf).resize(220, 220, { fit: 'inside' }).jpeg({ quality: 62 }).toBuffer();
+      out[id] = buf.toString('base64');
+    }
+    await store.kvSet('thumbs:' + slug, out);
+    console.log('thumbs salvas', slug, Object.keys(out).length);
+  } catch (e) { console.log('thumbs ERRO', e.message); }
+}
 const store = {
   async kvGet(k) { if (pool) { const r = await pool.query('select v from cia_kv where k=$1', [k]); return r.rows[0]?.v ?? null; } return mem.kv[k] ?? null; },
   async kvSet(k, v) { if (pool) { await pool.query('insert into cia_kv(k,v,updated_at) values($1,$2,now()) on conflict(k) do update set v=excluded.v, updated_at=now()', [k, v]); return; } mem.kv[k] = v; flush(); },
@@ -744,7 +761,7 @@ http.createServer(async (req, res) => {
     if (!res.headersSent) json(res, e.status || 500, { error: e.message || 'Erro interno' });
   }
 }).listen(PORT, '0.0.0.0', () => {
-  initDb().then(() => { console.log('Banco pronto:', pool ? 'Postgres' : 'temporário'); if (pool && process.env.MIGRATE_TO) migrateTo(process.env.MIGRATE_TO); }).catch(e => console.error('Banco:', e.message));
+  initDb().then(() => { console.log('Banco pronto:', pool ? 'Postgres' : 'temporário'); if (pool && process.env.MIGRATE_TO) migrateTo(process.env.MIGRATE_TO); if (process.env.THUMBS_SLUG) saveThumbs(process.env.THUMBS_SLUG); }).catch(e => console.error('Banco:', e.message));
   console.log('Portal Prospect PRO na porta ' + PORT, DOMAIN ? '· prévias em *.' + DOMAIN : '');
   console.log('Status · Imagens:', IMG.activeProviders().join(' > '), '· sharp:', IMG.hasSharp() ? 'sim' : 'não', '· segmentos:', SEG.CATALOG.length);
   if (process.env.DEMO_SEED === '1') seedDemo().catch(e => console.error('demo', e.message));
