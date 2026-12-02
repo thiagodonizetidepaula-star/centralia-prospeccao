@@ -89,13 +89,13 @@ async function saveThumbs(slug) {
     }
     await store.kvSet('thumbs:' + slug, out);
     // folha de contato: todas numa imagem só, na ordem (0 = logo), para revisão rápida
-    const ids = Object.keys(out), C = 150, cols = 4, rows = Math.ceil(ids.length / cols), comp = [];
+    const ids = Object.keys(out), C = 118, cols = 4, rows = Math.ceil(ids.length / cols), comp = [];
     for (let i = 0; i < ids.length; i++) {
       const tile = await sharp(Buffer.from(out[ids[i]], 'base64')).resize(C - 6, C - 22, { fit: 'contain', background: '#fff' }).toBuffer();
       const x = (i % cols) * C, y = Math.floor(i / cols) * C;
       comp.push({ input: tile, left: x + 3, top: y + 19 }, { input: Buffer.from(`<svg width="${C}" height="18"><text x="4" y="14" font-size="14" font-family="sans-serif" fill="#000">${i} ${ids[i].slice(0, 6)}</text></svg>`), left: x, top: y });
     }
-    const sheet = await sharp({ create: { width: cols * C, height: rows * C, channels: 3, background: '#e5e5e5' } }).composite(comp).jpeg({ quality: 55 }).toBuffer();
+    const sheet = await sharp({ create: { width: cols * C, height: rows * C, channels: 3, background: '#e5e5e5' } }).composite(comp).jpeg({ quality: 42 }).toBuffer();
     await store.kvSet('thumbs-sheet:' + slug, { b64: sheet.toString('base64') });
     console.log('folha de contato', slug, sheet.length);
     console.log('thumbs salvas', slug, Object.keys(out).length);
