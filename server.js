@@ -48,8 +48,8 @@ async function initDb() {
 async function probeDb(url) { // teste temporário: qual endereço do Supabase aceita a conexão
   const { Client } = require('pg');
   const u = new URL(url), ref = u.username.split('.')[1] || '';
-  const hosts = ['aws-0-us-east-1.pooler.supabase.com', 'aws-1-us-east-1.pooler.supabase.com', 'aws-0-us-east-2.pooler.supabase.com', `db.${ref}.supabase.co`];
-  for (const h of hosts) for (const port of [5432, 6543]) for (const user of [u.username, 'prospecta', `postgres.${ref}`]) {
+  const hosts = ['aws-2-us-east-1.pooler.supabase.com', 'aws-3-us-east-1.pooler.supabase.com', 'aws-4-us-east-1.pooler.supabase.com', 'aws-1-us-east-2.pooler.supabase.com'];
+  for (const h of hosts) for (const port of [5432]) for (const user of [u.username, `postgres.${ref}`]) {
     if (h.startsWith('db.') && user.includes('.')) continue;
     if (!h.startsWith('db.') && !user.includes('.')) continue;
     const c = new Client({ host: h, port, user, password: decodeURIComponent(u.password), database: 'postgres', ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: 6000 });
