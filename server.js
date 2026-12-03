@@ -601,6 +601,23 @@ async function homologPage() {
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Homologação · Smart Image Engine</title><style>body{font:15px/1.5 system-ui;margin:0;padding:24px;background:#f4f6fa;color:#152039}main{max-width:900px;margin:auto}table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}td,th{padding:12px;border-bottom:1px solid #e6e9f0;text-align:left;vertical-align:top}a{color:#4f46e5;font-weight:600;margin-right:10px;white-space:nowrap}small{color:#64748b}</style></head><body><main><h1>Homologação · Smart Image Engine</h1><p>Ambiente de teste, separado do app em produção. Empresas fictícias, uma por segmento. Fontes de imagem ativas: <b>${IMG.activeProviders().join(' → ')}</b>${IMG.hasSharp() ? ' · otimização WebP ativa' : ''}.</p><table><tr><th>Empresa</th><th>Modelos</th><th>Página de escolha</th><th>Fotos ilustrativas por modelo</th></tr>${rows.join('')}</table><p><small>Recarregue esta página para ver o andamento: na primeira vez cada segmento busca e prepara as fotos (cerca de 1 minuto por segmento).</small></p></main></body></html>`;
 }
 
+
+/* Mantém o app acordado no plano grátis do Render (que dorme após 15 min sem visitas):
+   a cada 10 min, das 7h às 24h (horário de Brasília), visita o próprio endereço público.
+   De madrugada deixa dormir, para não estourar as 750 horas grátis do mês.
+   KEEP_AWAKE=0 desliga; KEEP_AWAKE=24h mantém acordado o dia todo. */
+function keepAwake() {
+  const base = (process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, ''), mode = process.env.KEEP_AWAKE || 'dia';
+  if (!base || mode === '0') return;
+  const tick = () => {
+    const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hourCycle: 'h23' }).format(new Date());
+    if (mode !== '24h' && h < 7) return;
+    fetch(base + '/healthz', { headers: { 'User-Agent': 'prospecta-keepawake' } }).catch(e => console.error('keep-awake', e.message));
+  };
+  setInterval(tick, 10 * 60e3).unref();
+  console.log('Status · Manter acordado:', mode === '24h' ? '24h' : '7h–24h (Brasília)', base);
+}
+
 /* ---------------- Rotas ---------------- */
 http.createServer(async (req, res) => {
   const host = String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
@@ -782,5 +799,6 @@ http.createServer(async (req, res) => {
   console.log('Portal Prospect PRO na porta ' + PORT, DOMAIN ? '· prévias em *.' + DOMAIN : '');
   console.log('Status · Imagens:', IMG.activeProviders().join(' > '), '· sharp:', IMG.hasSharp() ? 'sim' : 'não', '· segmentos:', SEG.CATALOG.length);
   if (process.env.DEMO_SEED === '1') seedDemo().catch(e => console.error('demo', e.message));
+  keepAwake();
   console.log('Status · Google Places:', GKEY ? 'configurado' : 'AUSENTE', '· Senha:', PASS ? 'ativa' : 'AUSENTE', '· Banco:', pool ? 'Postgres' : 'temporario (falta DATABASE_URL)');
 });
