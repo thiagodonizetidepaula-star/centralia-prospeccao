@@ -1041,6 +1041,8 @@ function presencaTxt(l){
   if (l.siteKind === 'social') return 'na ficha de vocês no Google aparecem só as redes sociais, sem um site';
   if (l.waFromSite || /wa\.me|whatsapp\.com/i.test(String(l.website||''))) return 'na ficha de vocês no Google o link leva direto para o WhatsApp, sem um site';
   if (['orders','links','contact','platform'].includes(l.siteKind)) return `na ficha de vocês no Google o link leva para ${providerName(l.website)}, e não para um site próprio`;
+  if (l.siteKind === 'builder' && l.website) return `o site de vocês está num endereço gratuito (${siteHost(l.website)}), e não num endereço próprio como .com.br`;
+  if (l.siteKind === 'offline' && l.website) return `o site que aparece na ficha de vocês no Google (${siteHost(l.website)}) não está abrindo`;
   return 'não aparece um site de vocês na ficha do Google';
 }
 function buscaTxt(l){
@@ -1713,8 +1715,9 @@ document.addEventListener('click', async e => {
 /* ===== Fila de envio: abre o WhatsApp de uma empresa por vez, com a mensagem pronta; quem envia é você ===== */
 let Q = null;
 function startQueue(list){
-  const already = list.filter(contacted), site = list.filter(l => !contacted(l) && l.hasSite), nowa = list.filter(l => !contacted(l) && !l.hasSite && !l.wa);
-  const ok = list.filter(l => l.wa && !contacted(l) && !l.hasSite);
+  const hasOwn = l => l.hasSite || l.siteKind === 'own';
+  const already = list.filter(contacted), site = list.filter(l => !contacted(l) && hasOwn(l)), nowa = list.filter(l => !contacted(l) && !hasOwn(l) && !l.wa);
+  const ok = list.filter(l => l.wa && !contacted(l) && !hasOwn(l));
   const out = [already.length ? `${already.length} já recebe${already.length>1?'ram':'u'} proposta` : '', site.length ? `${site.length} já tem site` : '', nowa.length ? `${nowa.length} sem WhatsApp` : ''].filter(Boolean).join(', ');
   if (!ok.length) { toast(out ? `Ninguém para enviar: ${out}.` : 'Nenhuma das selecionadas tem WhatsApp.', true); return; }
   Q = { list: ok, i: 0, sent: 0, skipped: 0, waiting: false, out };
