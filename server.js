@@ -521,10 +521,17 @@ function fillRealImages(html, photos, logo) {
   });
   return { html: out, used };
 }
+// Barra "Ver os outros modelos" nos modelos abertos a partir da página de escolha (só quando há mais de um).
+// Fica no canto inferior esquerdo, longe do botão de WhatsApp dos sites, e some ao imprimir.
+function backBar(html, base, n, total) {
+  const bar = `<a id="pp-back" href="${base}" style="position:fixed;left:14px;bottom:14px;z-index:2147483647;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;background:rgba(14,16,19,.88);color:#fff;font:600 14px/1 system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Ver os outros modelos <span style="opacity:.6;font-weight:500">${n}/${total}</span></a><style>@media print{#pp-back{display:none}}</style><script>try{if(self!==top)document.getElementById('pp-back').remove()}catch(e){}</script>`;
+  return /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, bar + '</body>') : html + bar;
+}
 async function servePreview(req, res, slug, rest, host) {
   const p = await store.prevGet(slug);
   if (!p) return send(res, 404, notFound(), 'text/html; charset=utf-8');
   const lead = { ...p.lead, slug };
+  const path0 = new URL(req.url, 'http://x').pathname, base = path0.slice(0, path0.length - (rest || '').length).replace(/\/?$/, '/');
   const trackView = () => { if (!/[?&]preview=1/.test(req.url) && !/bot|crawl|spider|preview|facebookexternalhit|whatsapp/i.test(req.headers['user-agent'] || '')) store.prevView(slug).catch(() => {}); };
   // Lead com arquivo(s) de site próprio (feito com o Claude fora do motor de templates): serve direto quando é
   // só um; com mais de um, mostra uma página de escolha entre eles (customChooser) — sem modelos nem manifesto
@@ -538,7 +545,7 @@ async function servePreview(req, res, slug, rest, host) {
       return send(res, 200, files[0].html, 'text/html; charset=utf-8', { 'Cache-Control': 'public, max-age=60', 'X-Frame-Options': 'SAMEORIGIN' });
     }
     const n0 = (rest.match(/^\/?(\d{1,2})\/?$/) || [])[1], n = n0 && +n0 >= 1 && +n0 <= files.length ? +n0 : undefined;
-    if (n) return send(res, 200, files[n - 1].html, 'text/html; charset=utf-8', { 'Cache-Control': 'public, max-age=60', 'X-Frame-Options': 'SAMEORIGIN' });
+    if (n) return send(res, 200, backBar(files[n - 1].html, base, n, files.length), 'text/html; charset=utf-8', { 'Cache-Control': 'public, max-age=60', 'X-Frame-Options': 'SAMEORIGIN' });
     if (!rest || rest === '/') { trackView(); return send(res, 200, TPL.customChooser(lead, files, p.seller || {}), 'text/html; charset=utf-8', { 'Cache-Control': 'public, max-age=60', 'X-Frame-Options': 'SAMEORIGIN' }); }
     return send(res, 404, notFound(), 'text/html; charset=utf-8');
   }
@@ -548,7 +555,7 @@ async function servePreview(req, res, slug, rest, host) {
   }
   const n0 = (rest.match(/^\/?(\d{1,3})\/?$/) || [])[1], n = n0 && TPL.has(+n0) && (+n0 <= 6 || TPL.applicable(lead).includes(+n0) || TPL.modelsOf(lead).includes(+n0)) ? n0 : undefined; // layout de outro segmento não abre
   let html;
-  if (n) html = TPL.render(lead, +n);
+  if (n) { html = TPL.render(lead, +n); const ms = TPL.modelsOf(lead), i = ms.indexOf(+n); if (ms.length > 1 && i >= 0) html = backBar(html, base, i + 1, ms.length); }
   else if (!rest || rest === '/') { html = TPL.chooser(lead, p.seller || {}); if (!/[?&]preview=1/.test(req.url) && !/bot|crawl|spider|preview|facebookexternalhit|whatsapp/i.test(req.headers['user-agent'] || '')) store.prevView(slug).catch(() => {}); }
   else return send(res, 404, notFound(), 'text/html; charset=utf-8');
   html = html.replace(/content="\/api\/photo/g, `content="https://${host}/api/photo`);
