@@ -990,7 +990,9 @@ function score(l){
   return Math.max(0, Math.min(100, s));
 }
 const temp = s => s >= 80 ? ['hot','Quente'] : s >= 55 ? ['warm','Morno'] : ['cold','Frio'];
-function refresh(l){ const p=l.presence; l.siteKind = !String(l.website||'').trim() && l.noSiteConfirmed === true ? 'none' : p && p.url===(l.website||'') && KIND[p.status] ? p.status : siteKind(l.website); l.score = score(l); return l; }
+// Quando o "site" no Google é um link de WhatsApp, esse é o WhatsApp de verdade da empresa: usa ele para a mensagem
+function waFromLink(u){ const m = String(u||'').match(/(?:wa\.me\/|api\.whatsapp\.com\/send\/?\?(?:.*&)?phone=|whatsapp\.com\/send\/?\?(?:.*&)?phone=)\+?(\d{10,13})/i); if (!m) return ''; let d = m[1]; if (d.length === 10 || d.length === 11) d = '55' + d; return d; }
+function refresh(l){ const wl = waFromLink(l.website); if (wl && l.wa !== wl) { l.wa = wl; l.mobile = true; l.waFromSite = true; } const p=l.presence; l.siteKind = !String(l.website||'').trim() && l.noSiteConfirmed === true ? 'none' : p && p.url===(l.website||'') && KIND[p.status] ? p.status : siteKind(l.website); l.score = score(l); return l; }
 function reclassifySavedLeads(){ let changed = false; for(const l of S.leads){ const prev=l.siteKind, prevScore=l.score; refresh(l); if(prev!==l.siteKind || prevScore!==l.score) changed=true; } return changed; }
 
 function diagnosis(l){
@@ -1021,6 +1023,7 @@ const SITE_FILE_DEFAULT_LABELS = ['Site 1 Clássico', 'Site 2 Moderno'];
 function siteFilesOf(l){ return l.siteFiles?.length ? l.siteFiles : (l.siteHtml ? [{ name: l.siteFileName||'', label:'', html: l.siteHtml }] : []); }
 function presencaTxt(l){
   if (l.siteKind === 'social') return 'vocês ainda não têm um site próprio, só as redes sociais';
+  if (l.waFromSite || /wa\.me|whatsapp\.com/i.test(String(l.website||''))) return 'no Google o link de vocês leva direto para o WhatsApp, mas ainda não existe um site próprio';
   if (['orders','links','contact','platform'].includes(l.siteKind)) return `o link de vocês no Google leva para ${providerName(l.website)}, e não para um site próprio`;
   return 'vocês ainda não têm um site próprio';
 }
