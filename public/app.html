@@ -88,6 +88,21 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}.t th{text-align:left
 .empty{text-align:center;color:var(--mut);padding:34px 16px;border:1px dashed #46434a;border-radius:var(--r);background:#17181da0}
 .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
 .batch{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:35;max-width:900px;margin:auto;display:none;align-items:center;gap:10px;background:var(--nav);color:#17181d;border-radius:14px;padding:10px 10px 10px 16px;box-shadow:0 16px 40px -12px #15203980}
+.sendq{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;background:#10131c80;padding:12px}
+.sendq.on{display:flex}
+.sendq .box{width:100%;max-width:560px;max-height:calc(100dvh - 24px);overflow:auto;background:#fff;border-radius:18px;padding:18px;box-shadow:0 24px 60px -20px #0006}
+.sendq .top{display:flex;align-items:center;gap:10px}
+.sendq .top b{font-size:15px}
+.sendq .bar{height:6px;border-radius:6px;background:#eef0f4;margin:12px 0 14px;overflow:hidden}
+.sendq .bar i{display:block;height:100%;background:#1fb35a;transition:width .3s}
+.sendq h3{margin:0;font-size:19px}
+.sendq .who{color:var(--mut);font-size:13.5px;margin-top:2px}
+.sendq textarea{width:100%;min-height:210px;margin-top:12px;box-sizing:border-box}
+.sendq .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.sendq .acts .wa{flex:1;justify-content:center;min-height:48px;font-size:16px}
+.sendq .note{font-size:13px;color:var(--mut);margin-top:10px}
+.sendq .done{text-align:center;padding:10px 0}
+@media (min-width:700px){.sendq{align-items:center}}
 .batch.on{display:flex}.batch .btn{background:#ffffff14;color:#17181d;border-color:#ffffff26}.batch .btn.p{background:var(--a);border-color:var(--a)}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border-top:1px solid var(--ln);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 .tabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:#b5b0ab;font-size:11px;font-weight:700;padding:7px 0;cursor:pointer;border-radius:12px}
@@ -539,7 +554,9 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
 </main>
 
 <dialog id="deleteDialog" aria-labelledby="deleteTitle" aria-describedby="deleteDesc" class="delete-dialog"><form method="dialog"><div class="delete-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg></div><h2 id="deleteTitle">Excluir lead?</h2><p id="deleteDesc">Esta ação remove os leads selecionados do CRM e atualiza os indicadores. Os links de prévias já publicados continuarão disponíveis. A exclusão do CRM não poderá ser desfeita.</p><div class="delete-dialog-actions"><button class="btn" value="cancel" autofocus>Cancelar</button><button class="btn delete-confirm" value="delete"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg> Excluir</button></div></form></dialog>
-<div class="batch" id="batch"><b id="bCount"></b><span class="sp"></span><button class="btn sm" data-act="batch-clear">Limpar seleção</button><button class="btn sm batch-delete" data-act="batch-delete"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg> Excluir</button><button class="btn sm p" data-act="batch-pub">Gerar e publicar</button></div>
+<div class="batch" id="batch"><b id="bCount"></b><span class="sp"></span><button class="btn sm" data-act="batch-clear">Limpar seleção</button><button class="btn sm batch-delete" data-act="batch-delete"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg> Excluir</button><button class="btn sm" data-act="batch-pub">Gerar e publicar</button><button class="btn sm p" data-act="batch-send">Enviar mensagem</button></div>
+
+<div class="sendq" id="sendQ" role="dialog" aria-modal="true" aria-labelledby="sqName"><div class="box" id="sqBox"></div></div>
 
 <nav class="tabs" id="tabs">
   <button data-tab="painel" class="on"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect class="ni-fill" x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect class="ni-fill" x="13" y="10" width="8" height="11" rx="2"/><path d="M16 17h2"/></svg></span>Início</button>
@@ -780,6 +797,29 @@ Se gostar de algum, coloco no ar rapidinho. Posso te explicar como funciona?`;
 const MSG2 = `Oi! Passando para saber se você conseguiu ver os modelos que preparei para a *{empresa}*: {link}
 
 Se quiser, ajusto cores, fotos e textos do jeito de vocês. Qual deles você mais gostou?`;
+// Primeiro contato sem prévia: oferece o site; o site só é feito para quem responder.
+const MSG0 = [
+`Oi, tudo bem? Aqui é {meu_nome}, da {minha_empresa}. Vi a *{empresa}* no Google{elogio}.
+
+Reparei que {presenca}. Hoje muita gente procura {busca} no Google e acaba indo em quem aparece com site.
+
+Eu faço sites profissionais para comércios da região: fica pronto rápido, com WhatsApp, endereço no mapa e fotos de vocês, sem precisar se preocupar com nada técnico.
+
+Se quiser, monto uma prévia grátis da *{empresa}* para você ver como ficaria, sem compromisso. Posso fazer?`,
+`Olá! Aqui é {meu_nome}, da {minha_empresa}. Encontrei a *{empresa}* pesquisando no Google{elogio}.
+
+Vi que {presenca}. Ter um site ajuda quem procura {busca} a achar vocês, ver o endereço e chamar direto no WhatsApp.
+
+Eu crio o site completo: rápido, com a cara de vocês e sem dor de cabeça com a parte técnica.
+
+Posso montar uma prévia gratuita da *{empresa}* para você dar uma olhada? Não tem compromisso nenhum.`,
+`Oi! Tudo certo? Sou {meu_nome}, da {minha_empresa}. A *{empresa}* apareceu para mim no Google{elogio}.
+
+Notei que {presenca}. Muita gente decide onde comprar pesquisando {busca}, e um site faz vocês aparecerem com mais confiança.
+
+Faço sites profissionais para negócios locais, prontos em pouco tempo, com WhatsApp, mapa e fotos.
+
+Quer que eu prepare uma prévia grátis para você ver como ficaria? É sem compromisso.`];
 const DEF = { myName:'', myCompany:'Central IA', myWa:'', price:'', msg1:MSG1, msg2:MSG2, followDays:3 };
 const STATUS = [['novo','Novo'],['previa','Prévia pronta'],['enviado','Enviado'],['respondeu','Respondeu'],['negociando','Negociando'],['fechado','Fechado'],['perdido','Recusado']];
 const STL = Object.fromEntries(STATUS);
@@ -787,9 +827,9 @@ const SEGS = ['dentista','barbearia','salão de beleza','clínica de estética',
 
 let S = { leads:[], settings:{...DEF} };
 try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); S.leads = o.leads||[]; S.settings = {...DEF, ...(o.settings||{})}; } } catch(e) {}
-const clean = () => ({ leads: S.leads.map(({_draft,_which,siteCandidate,...l}) => l), settings: S.settings });
+const clean = () => ({ leads: S.leads.map(({_draft,_which,_qdraft,siteCandidate,...l}) => l), settings: S.settings });
 // Sem o(s) HTML do site: evita estourar o limite de tamanho do /api/state quando há vários leads com arquivo(s) próprio(s) carregado(s) (o arquivo em si já vai sozinho pro servidor em /api/publish).
-const cleanSync = () => ({ leads: S.leads.map(({_draft,_which,siteHtml,siteFiles,siteCandidate,...l}) => l), settings: S.settings });
+const cleanSync = () => ({ leads: S.leads.map(({_draft,_which,_qdraft,siteHtml,siteFiles,siteCandidate,...l}) => l), settings: S.settings });
 let syncT = 0, syncing = false, syncQueue = Promise.resolve(true);
 const DELETE_KEY = KEY + '.pendingDeletes';
 let pendingDeletes = new Set();
@@ -979,12 +1019,22 @@ const SITE_FILES_MAX = 4;
 const SITE_FILE_DEFAULT_LABELS = ['Site 1 Clássico', 'Site 2 Moderno'];
 // Normaliza pro formato novo (lista), aceitando leads antigos que ainda têm só o siteHtml singular.
 function siteFilesOf(l){ return l.siteFiles?.length ? l.siteFiles : (l.siteHtml ? [{ name: l.siteFileName||'', label:'', html: l.siteHtml }] : []); }
+function presencaTxt(l){
+  if (l.siteKind === 'social') return 'vocês ainda não têm um site próprio, só as redes sociais';
+  if (['orders','links','contact','platform'].includes(l.siteKind)) return `o link de vocês no Google leva para ${providerName(l.website)}, e não para um site próprio`;
+  return 'vocês ainda não têm um site próprio';
+}
+function buscaTxt(l){
+  const c = String(l.category||'').trim().toLowerCase();
+  return c && c.length < 40 ? `"${c} perto de mim"` : 'empresas da região';
+}
+function msgVariant(l){ let h = 0; for (const ch of String(l.id||l.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % MSG0.length; }
 function buildMsg(l, which){
   const s = S.settings;
-  const tpl = which === 2 ? (s.msg2||MSG2) : (s.msg1||MSG1);
+  const tpl = which === 0 ? (s.msg0 || MSG0[msgVariant(l)]) : which === 2 ? (s.msg2||MSG2) : (s.msg1||MSG1);
   const nota = l.rating ? l.rating.toFixed(1).replace('.',',') : '';
   const elogio = (l.rating >= 4.3 && l.reviewsCount >= 10) ? ` (nota ${nota} com ${l.reviewsCount} avaliações, parabéns!)` : '';
-  const v = { empresa:l.name, cidade:l.city||'', link: l.slug ? previewUrl(l) : '[publique a prévia primeiro]', diagnostico: diagnosis(l), elogio, nota, avaliacoes: l.reviewsCount||'', meu_nome: s.myName||'', minha_empresa: s.myCompany||'', preco: s.price ? money(s.price) : '' };
+  const v = { presenca: presencaTxt(l), busca: buscaTxt(l), empresa:l.name, cidade:l.city||'', link: l.slug ? previewUrl(l) : '[publique a prévia primeiro]', diagnostico: diagnosis(l), elogio, nota, avaliacoes: l.reviewsCount||'', meu_nome: s.myName||'', minha_empresa: s.myCompany||'', preco: s.price ? money(s.price) : '' };
   return tpl.replace(/\{(\w+)\}/g, (m,k) => k in v ? v[k] : m).replace(/Aqui é , da /,'Aqui é da ').replace(/ ,/g,',');
 }
 const waLink = (l, text) => `https://wa.me/${l.wa}?text=${encodeURIComponent(text)}`;
@@ -1288,8 +1338,8 @@ function pickLead(g, n){
 
 function renderSheet(){
   const l = S.leads.find(x => x.id === openId); if (!l) { closeSheet(); return; }
-  const a = l.audit, which = ['enviado','respondeu','negociando'].includes(l.status) ? 2 : 1;
-  const w = l._which || which;
+  const a = l.audit, which = ['enviado','respondeu','negociando'].includes(l.status) ? (l.publishedAt ? 2 : 0) : (l.publishedAt ? 1 : 0);
+  const w = l._which ?? which;
   const msg = l._draft ?? buildMsg(l, w);
   $('#sheetPn').innerHTML = `
   <div class="sh"><h2>${esc(l.name)}</h2>${scoreHtml(l)}<button class="btn sm d sheet-delete" data-act="del"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg> Excluir</button><button class="x" data-act="close" aria-label="Fechar">×</button></div>
@@ -1319,10 +1369,11 @@ function renderSheet(){
     <div class="row" style="margin-top:10px"><button class="btn sm p" data-act="publish"${siteFilesOf(l).length ? '' : ' disabled'}>${l.publishedAt ? 'Republicar' : 'Publicar prévia'}</button></div>
     ${l.publishedAt ? `<div class="linkbox" style="margin-top:10px"><a href="${esc(previewUrl(l))}" target="_blank" rel="noopener">${esc(previewUrl(l))}</a><button class="btn sm" data-act="copy-link">Copiar</button></div><p class="hint">No ar desde ${fmtDate(l.publishedAt)}.${PSTATS[l.slug]?.views ? ` O cliente abriu ${PSTATS[l.slug].views}× (última vez ${new Date(PSTATS[l.slug].last_view).toLocaleString('pt-BR')}).` : ' O cliente ainda não abriu.'}</p>` : ''}
   </div>
-  <div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Mensagem</h2><div class="chips"><button data-msg="1" class="${w===1?'on':''}">Primeira</button><button data-msg="2" class="${w===2?'on':''}">Follow-up</button></div></div>
+  <div class="card blk"><div class="row" style="flex-wrap:wrap;gap:10px"><h2 style="margin:0;flex:1 0 auto">Mensagem</h2><div class="chips"><button data-msg="0" class="${w===0?'on':''}">Oferta</button><button data-msg="1" class="${w===1?'on':''}">Com prévia</button><button data-msg="2" class="${w===2?'on':''}">Follow-up</button></div></div>
     <textarea id="msgBox" style="min-height:200px;margin-top:10px">${esc(msg)}</textarea>
     <div class="row" style="margin-top:10px">${l.wa ? `<a class="btn wa" id="waBtn" href="${esc(waLink(l, msg))}" target="_blank" rel="noopener">Abrir no WhatsApp</a>` : '<span class="hint">Sem telefone: copie a mensagem e envie por outro canal.</span>'}<button class="btn" data-act="copy-msg">Copiar</button></div>
-    ${!l.publishedAt ? '<p class="hint" style="color:var(--warm)">Publique a prévia antes de enviar, para o link funcionar.</p>' : ''}
+    ${!l.publishedAt && w !== 0 ? '<p class="hint" style="color:var(--warm)">Essa mensagem leva o link da prévia: publique antes de enviar, ou use a mensagem "Oferta".</p>' : ''}
+    ${l.status !== 'perdido' ? `<div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap"><span class="hint" style="margin:0">A empresa respondeu?</span><button class="btn sm${l.status==='respondeu'?' p':''}" data-act="mark-replied">Respondeu</button><button class="btn sm${l.status==='negociando'?' p':''}" data-act="mark-wants">Quer o site</button><button class="btn sm d" data-act="decline">Não quer</button></div>` : ''}
   </div>
   ${l.status==='perdido' ? `<div class="card blk" style="border-color:#fbd5d5;background:#fff6f6"><h2 style="margin:0">Proposta recusada</h2><p class="hint">${esc(l.lostReason||'Marcado como recusado')}${l.declinedAt ? ' em '+new Date(l.declinedAt).toLocaleString('pt-BR') : ''}. Este lead fica arquivado e não volta nas buscas.</p><div class="row" style="margin-top:10px"><button class="btn sm" data-act="reopen">Reabrir lead</button></div></div>` : ''}
   <div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Dados da empresa</h2><button class="btn sm s" data-act="edit">${editing ? 'Cancelar' : 'Editar'}</button></div>
@@ -1589,6 +1640,9 @@ document.addEventListener('click', async e => {
     case 'ph-stock': { l.imgSeed = (l.imgSeed || 0) + 1; toast('Escolhendo outras fotos e republicando…'); try { await publish([l], () => {}); renderSheet(); toast('Pronto: novas fotos no site.'); } catch(e) { toast('Falha: ' + e.message, true); } break; }
     case 'ph-link': { const u = prompt('Cole o link da imagem (https://…)'); if (u && /^https?:\/\//.test(u.trim())) { (l.extraPhotos = l.extraPhotos || []).push(u.trim()); save(); renderSheet(); toast('Foto adicionada. Republique para aplicar.'); } break; }
     case 'brand': await busy(async () => { await enrichBrand(l, true); save(); renderSheet(); toast(l.brand.logo || l.brand.services ? 'Marca atualizada. Republique para aplicar.' : 'Pouca informação pública encontrada.'); }, 'Lendo…'); break;
+    case 'mark-replied': if (l) { l.status = 'respondeu'; l.repliedAt = l.repliedAt || Date.now(); save(); render(); toast('Marcado: respondeu.'); } break;
+    case 'mark-wants': if (l) { l.status = 'negociando'; l.repliedAt = l.repliedAt || Date.now(); save(); render(); toast('Marcado: quer o site. Agora é montar a prévia.'); } break;
+    case 'batch-send': startQueue(S.leads.filter(x => selLeads.has(x.id))); break;
     case 'decline': l.status = 'perdido'; l.lostReason = 'Recusou pelo WhatsApp'; l.declinedAt = new Date().toISOString(); save(); render(); toast('Lead marcado como recusado e arquivado.'); break;
     case 'reopen': l.status = l.publishedAt ? 'previa' : 'novo'; delete l.lostReason; delete l.declinedAt; save(); render(); toast('Lead reaberto.'); break;
     case 'audit': await busy(async () => { await audit(l); save(); render(); toast('Teste concluído.'); }, 'Testando… (até 40s)'); break;
@@ -1622,6 +1676,42 @@ document.addEventListener('click', async e => {
     case 'wipe': if (confirm('Apagar todos os leads deste aparelho? (os ajustes ficam)')) { S.leads = []; save(); render(); } break;
   }
 });
+/* ===== Fila de envio: abre o WhatsApp de uma empresa por vez, com a mensagem pronta; quem envia é você ===== */
+let Q = null;
+function startQueue(list){
+  const ok = list.filter(l => l.wa && l.status !== 'perdido');
+  if (!ok.length) { toast('Nenhuma das selecionadas tem WhatsApp.', true); return; }
+  Q = { list: ok, i: 0, sent: 0, skipped: list.length - ok.length, waiting: false };
+  $('#sendQ').classList.add('on'); document.body.style.overflow = 'hidden'; renderQueue();
+}
+function qMsg(l){ return buildMsg(l, l.publishedAt ? (l.sentAt ? 2 : 1) : 0); } // com prévia no ar manda o link; sem prévia, a oferta
+function renderQueue(){
+  if (!Q) return; const box = $('#sqBox'), n = Q.list.length;
+  if (Q.i >= n) {
+    box.innerHTML = `<div class="done"><h3>Fila concluída</h3><p class="who" style="margin-top:8px">${Q.sent} mensage${Q.sent===1?'m aberta':'ns abertas'} no WhatsApp${Q.skipped ? ` · ${Q.skipped} pulada${Q.skipped>1?'s':''}` : ''}.</p><p class="note">Quando alguém responder, abra a empresa em Oportunidades e toque em "Respondeu" ou "Quer o site".</p><div class="acts" style="justify-content:center"><button class="btn p" data-q="close">Fechar</button></div></div>`;
+    selLeads.clear(); renderLeads(); return;
+  }
+  const l = Q.list[Q.i], msg = l._qdraft ?? qMsg(l);
+  box.innerHTML = `<div class="top"><b>Fila de envio · ${Q.i+1} de ${n}</b><span class="sp"></span><button class="btn sm" data-q="close">Parar</button></div>
+    <div class="bar"><i style="width:${Math.round(Q.i/n*100)}%"></i></div>
+    <h3 id="sqName">${esc(l.name)}</h3><div class="who">${esc([l.category, l.city].filter(Boolean).join(' · '))}${l.sentAt ? ` · <b style="color:var(--warm)">já recebeu mensagem em ${fmtDate(l.sentAt)}</b>` : ''}</div>
+    <textarea id="sqMsg" aria-label="Mensagem">${esc(msg)}</textarea>
+    <div class="acts"><a class="btn wa" id="sqWa" href="${esc(waLink(l, msg))}" target="_blank" rel="noopener">Abrir no WhatsApp</a><button class="btn" data-q="skip">Pular</button></div>
+    <p class="note">${Q.waiting ? 'Enviou? Volte aqui que a próxima já abre.' : 'Toque em "Abrir no WhatsApp", aperte enviar lá e volte para o app.'}</p>`;
+}
+function qNext(){ if (!Q) return; const l = Q.list[Q.i]; if (l) delete l._qdraft; Q.i++; Q.waiting = false; renderQueue(); }
+function closeQueue(){ if (Q) Q.list.forEach(l => delete l._qdraft); Q = null; $('#sendQ').classList.remove('on'); document.body.style.overflow = ''; renderLeads(); renderPainel(); }
+document.addEventListener('click', e => {
+  const wa = e.target.closest('#sqWa'); if (wa && Q) { const l = Q.list[Q.i]; markSent(l); Q.sent++; Q.waiting = true; setTimeout(() => { const nt = $('#sendQ .note'); if (nt) nt.textContent = 'Enviou? Volte aqui que a próxima já abre.'; }, 50); return; }
+  const b = e.target.closest('[data-q]'); if (!b || !Q) return;
+  if (b.dataset.q === 'skip') { Q.skipped++; qNext(); }
+  if (b.dataset.q === 'close') closeQueue();
+});
+document.addEventListener('input', e => { if (e.target.id === 'sqMsg' && Q) { const l = Q.list[Q.i]; l._qdraft = e.target.value; const a = $('#sqWa'); if (a) a.href = waLink(l, l._qdraft); } });
+// Ao voltar do WhatsApp para o app, passa para a próxima empresa
+function qBack(){ if (Q && Q.waiting && document.visibilityState === 'visible') setTimeout(() => { if (Q && Q.waiting) qNext(); }, 500); }
+document.addEventListener('visibilitychange', qBack); window.addEventListener('focus', qBack);
+
 function markSent(l){ if (!l) return; if (['novo','previa'].includes(l.status)) l.status = 'enviado'; if (!l.sentAt) l.sentAt = Date.now(); else l.lastFollow = Date.now(); save(); renderLeads(); renderPainel(); }
 
 document.addEventListener('input', e => {
