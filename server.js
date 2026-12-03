@@ -721,6 +721,18 @@ http.createServer(async (req, res) => {
         const items = Array.isArray(b.places) ? b.places.slice(0, 20) : [];
         return json(res, 200, await verifyPresence(items));
       }
+      if (p === '/api/pinterest') {   // só título/descrição públicos do pin (oEmbed); sem IA, sem custo
+        let pu; try { pu = new URL(u.searchParams.get('url') || ''); } catch (e) { return json(res, 400, { error: 'Link inválido.' }); }
+        const okHost = /^(?:[a-z]{2,3}\.|www\.)?pinterest\.(?:com|com\.br|pt|es|fr|de|it|co\.uk)$/i.test(pu.hostname) || pu.hostname === 'pin.it';
+        if (pu.protocol !== 'https:' || !okHost || pu.username || pu.password) return json(res, 400, { error: 'Cole um link do Pinterest (https://…).' });
+        if (!/\/pin\//.test(pu.pathname)) return json(res, 200, { title: '', description: '', kind: 'board' });
+        try {
+          const r = await fetch('https://www.pinterest.com/oembed.json?url=' + encodeURIComponent(pu.origin + pu.pathname), { redirect: 'error', signal: AbortSignal.timeout(6000), headers: { Accept: 'application/json' } });
+          if (!r.ok) return json(res, 200, { title: '', description: '', kind: 'pin' });
+          const j = await r.json();
+          return json(res, 200, { title: String(j.title || '').slice(0, 200), description: String(j.description || j.author_name || '').slice(0, 300), kind: 'pin' });
+        } catch (e) { return json(res, 200, { title: '', description: '', kind: 'pin' }); }
+      }
       if (p === '/api/place') return json(res, 200, await details(u.searchParams.get('id') || ''));
       if (p === '/api/audit') return json(res, 200, await audit(u.searchParams.get('url') || ''));
       if (p === '/api/enrich') { const t = u.searchParams.get('url') || ''; if (!/^https?:\/\//i.test(t)) return json(res, 400, { error: 'Informe um endereço completo (https://…)' }); try { return json(res, 200, await enrich(t)); } catch (e) { return json(res, 200, { error: e.message || 'Não foi possível ler' }); } }

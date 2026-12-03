@@ -555,6 +555,7 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
 
 <script src="/engine/templates.js"></script>
 <script src="/engine/layouts/segmentos.js"></script>
+<script src="/engine/layouts/modelos-agencia.js"></script>
 <script>
 /* Motor dos sites: carregado de /engine/templates.js e /engine/layouts/*.js (fonte única, sem cópia aqui) */
 
@@ -1316,6 +1317,11 @@ function renderSheet(){
       </div>`).join('')}</div>
       <p class="hint">${siteFilesOf(l).length === 1 ? 'Esse arquivo vira a prévia direto nesse link, sem galeria de modelos. Adicione outro acima se quiser mandar mais de uma opção pro cliente escolher.' : `Com ${siteFilesOf(l).length} opções, o link mostra uma página onde o cliente escolhe entre elas, igual antes — só que com os modelos que você montou.`}</p>`
       : '<p class="hint">Carregue aqui o(s) arquivo(s) HTML do site pronto. Com 1 arquivo, ele vira a prévia direto nesse link; com 2 ou mais, o cliente abre o link e escolhe entre eles.</p>'}
+    ${siteFilesOf(l).length + 2 <= SITE_FILES_MAX && window.ModelosAgencia ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e6e9ee;display:grid;gap:8px">
+      <strong style="font-size:14px">2 modelos grátis (sem IA)</strong>
+      <input id="pinUrl" type="url" inputmode="url" autocomplete="off" maxlength="300" value="${esc(l.pinterest||'')}" placeholder="Link do Pinterest (opcional): guia cores e estilo" style="width:100%;box-sizing:border-box;border:1px solid #dde1e6;border-radius:8px;padding:8px 10px;font-size:14px">
+      <button class="btn sm p" data-act="gen-models" style="color:#fff;justify-self:start">Gerar 2 modelos grátis</button>
+      <p class="hint">Cria Dark Agency e Editorial claro com os dados deste lead e adiciona acima. Fotos e logo reais entram ao publicar.</p></div>` : ''}
     <div class="row" style="margin-top:10px"><button class="btn sm p" data-act="publish"${siteFilesOf(l).length ? '' : ' disabled'}>${l.publishedAt ? 'Republicar' : 'Publicar prévia'}</button></div>
     ${l.publishedAt ? `<div class="linkbox" style="margin-top:10px"><a href="${esc(previewUrl(l))}" target="_blank" rel="noopener">${esc(previewUrl(l))}</a><button class="btn sm" data-act="copy-link">Copiar</button></div><p class="hint">No ar desde ${fmtDate(l.publishedAt)}.${PSTATS[l.slug]?.views ? ` O cliente abriu ${PSTATS[l.slug].views}× (última vez ${new Date(PSTATS[l.slug].last_view).toLocaleString('pt-BR')}).` : ' O cliente ainda não abriu.'}</p>` : ''}
   </div>
@@ -1575,6 +1581,23 @@ document.addEventListener('click', async e => {
     case 'close': closeSheet(); break;
     case 'edit': editing = !editing; renderSheet(); break;
     case 'ph-del': l.extraPhotos.splice(+t.closest('[data-i]').dataset.i, 1); save(); renderSheet(); break;
+    case 'gen-models': {
+      const l = S.leads.find(x => x.id === openId); if (!l || !window.ModelosAgencia) return;
+      const raw = ($('#pinUrl')?.value || '').trim(); let meta = {};
+      if (raw) {
+        if (!ModelosAgencia.pinUrl(raw)) { toast('Cole um link válido do Pinterest (https://…).', true); return; }
+        l.pinterest = raw;
+        try { const r = await fetch('/api/pinterest?url=' + encodeURIComponent(raw)); if (r.ok) meta = await r.json(); } catch (err) { /* segue sem a referência */ }
+      } else delete l.pinterest;
+      const files = siteFilesOf(l);
+      if (files.length + 2 > SITE_FILES_MAX) { toast(`Máximo de ${SITE_FILES_MAX} opções por lead. Remova alguma antes.`, true); return; }
+      try {
+        l.siteFiles = [...files, ...ModelosAgencia.build(l, meta)]; delete l.siteHtml; delete l.siteFileName;
+        save(); renderSheet();
+        toast(raw && !meta.title ? 'Modelos criados (o pin não trouxe texto, então usei o estilo padrão). Toque em Publicar.' : 'Modelos criados. Toque em Publicar para gerar o link.');
+      } catch (err) { toast('Não consegui gerar: ' + err.message, true); }
+      return;
+    }
     case 'site-remove': {
       const files = siteFilesOf(l); files.splice(+t.dataset.i, 1);
       if (files.length) l.siteFiles = files; else { delete l.siteFiles; }

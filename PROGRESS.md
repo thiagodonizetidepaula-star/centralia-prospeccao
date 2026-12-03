@@ -66,3 +66,5 @@
   é Thiago construir o site com o Claude fora do app e carregar o arquivo .html pronto na ficha, que já gera a
   prévia; a galeria de modelos/ranking (`TPL.rank`, `applicable`, chooser multi-modelo) continua existindo no
   motor para quem ainda não tiver um arquivo próprio, mas não é mais o caminho padrão mostrado na ficha.
+
+- [x] 03/12: "2 modelos grátis" na ficha do lead (branch `modelos-agencia-pinterest`, NÃO publicado, aguardando aprovação visual do Thiago). `layouts/modelos-agencia.js` (carregado em `/engine/layouts/`) gera Dark Agency e Editorial claro sem IA, a partir de `TPL.h.data(lead)` (nada inventado; sem serviços → seção some), com `data-foto`/`data-logo` e `<meta name="prospecta-empresa">`. Botão na ficha ("Prévia do site") adiciona os 2 arquivos em `lead.siteFiles` (máx. 4). Campo opcional do link do Pinterest (`lead.pinterest`): rota `/api/pinterest` lê só título/descrição públicos do pin (oEmbed, sem custo) e ajusta cor/tema por palavras-chave. Pendente: pesquisar referências de Pinterest com a extensão do Chrome (PC desligado) e registrar em `design-systems/segmentos/REFERENCIAS.md`.
