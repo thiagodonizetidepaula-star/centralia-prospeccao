@@ -439,6 +439,14 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
 .sp-c[aria-pressed=true]::after{content:"";position:absolute;top:12px;right:12px;width:18px;height:18px;border-radius:50%;background:var(--a) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317181d' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/11px no-repeat}
 @media(max-width:560px){.sp-grid{grid-template-columns:repeat(2,1fr)}.sp-c{min-height:104px}}
 @media(prefers-reduced-motion:reduce){.sp-c{transition:none}.sp-c:hover{transform:none}}
+
+/* carimbo de situação da proposta: vermelho recusada, verde aceita, amarelo aguardando */
+#leadList .it.st-red,#results .it.st-red{border-left:6px solid #dc2626;background:linear-gradient(90deg,#fdecec,#fff 55%)}
+#leadList .it.st-green,#results .it.st-green{border-left:6px solid #16a34a;background:linear-gradient(90deg,#e8f8ee,#fff 55%)}
+#leadList .it.st-yellow,#results .it.st-yellow{border-left:6px solid #eab308;background:linear-gradient(90deg,#fdf6dc,#fff 55%)}
+.stamp{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:6px;border:2px solid currentColor;transform:rotate(-2deg);margin:6px 0 2px}
+.stamp.red{color:#b91c1c;background:#fff5f5}.stamp.green{color:#15803d;background:#f3fdf6}.stamp.yellow{color:#a16207;background:#fffbea}
+.sq-out{font-size:13px;color:var(--mut);margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -1232,7 +1240,7 @@ function renderResults(){
   if (!results.length) { box.innerHTML = quotaHtml; return; }
   const known = new Set(S.leads.map(l => l.id));
   const opp = results.filter(l => l.score >= 55).length;
-  box.innerHTML = `${quotaHtml}<div class="row" style="margin-top:18px"><b class="sp">${results.length} empresas · ${opp} oportunidades</b><button class="btn sm" data-act="res-all">Marcar oportunidades</button><button class="btn sm p" data-act="res-save">Salvar (${selRes.size})</button></div>
+  box.innerHTML = `${quotaHtml}${hiddenContacted ? `<p class="hint" style="margin:14px 0 0">${hiddenContacted} empresa${hiddenContacted>1?'s':''} que já recebe${hiddenContacted>1?'ram':'u'} proposta ficou${hiddenContacted>1?'aram':''} fora desta lista.</p>` : ''}<div class="row" style="margin-top:18px"><b class="sp">${results.length} empresas · ${opp} oportunidades</b><button class="btn sm" data-act="res-all">Marcar oportunidades</button><button class="btn sm p" data-act="res-save">Salvar (${selRes.size})</button></div>
   <div class="list">${results.map(l => `<div class="it" data-res="${esc(l.id)}"><input type="checkbox" ${selRes.has(l.id)?'checked':''} ${known.has(l.id)?'disabled':''} aria-label="Selecionar"><div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(l.category||'')}${l.category?' · ':''}${esc(l.city)}${l.phone?' · '+esc(l.phone):''}</div><div class="tags">${tagsHtml(l)}${known.has(l.id)?'<span class="tg a">Já salvo</span>':''}</div></div>${scoreHtml(l)}</div>`).join('')}</div>`;
 }
 
@@ -1247,7 +1255,7 @@ function renderLeads(){
   $('#leadToolbar').hidden = !L.length && !selLeads.size;
   $('#leadVisibleCount').textContent = L.length + ' visível(is) · ' + selLeads.size + ' selecionado(s)';
   $('#leadDeleteSelected').disabled = !selLeads.size || deletingLeads;
-  $('#leadList').innerHTML = L.length ? L.map(l => `<div class="it" data-lead="${esc(l.id)}"><input type="checkbox" ${selLeads.has(l.id)?'checked':''} aria-label="Selecionar"><div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(STL[l.status])}${l.city?' · '+esc(l.city):''}${l.sentAt?' · enviado '+fmtDate(l.sentAt):''}</div><div class="tags">${tagsHtml(l)}${l.publishedAt?'<span class="tg a">Prévia no ar</span>':''}</div></div><div class="lead-actions">${scoreHtml(l)}<button type="button" class="lead-delete" data-act="lead-delete" aria-label="Excluir lead" title="Excluir lead"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg><span>Excluir</span></button></div></div>`).join('')
+  $('#leadList').innerHTML = L.length ? L.map(l => { const st = stampOf(l); return `<div class="it${st ? ' st-'+st[0] : ''}" data-lead="${esc(l.id)}"><input type="checkbox" ${selLeads.has(l.id)?'checked':''} aria-label="Selecionar"><div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(STL[l.status])}${l.city?' · '+esc(l.city):''}${l.sentAt?' · enviado '+fmtDate(l.sentAt):''}</div>${st ? `<span class="stamp ${st[0]}">${st[1]}</span>` : ''}<div class="tags">${tagsHtml(l)}${l.publishedAt?'<span class="tg a">Prévia no ar</span>':''}</div></div><div class="lead-actions">${scoreHtml(l)}<button type="button" class="lead-delete" data-act="lead-delete" aria-label="Excluir lead" title="Excluir lead"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg><span>Excluir</span></button></div></div>`; }).join('')
     : `<div class="empty"><b>${S.leads.length ? 'Nada com esse filtro' : 'Nenhum lead ainda'}</b>${S.leads.length ? 'Troque o filtro ou a busca.' : 'Use a aba Buscar para encontrar empresas e salvar aqui.'}</div>`;
   const nv = counts.novo||0; ['#nLeads','#nLeads2'].forEach(i => { const n = $(i); n.hidden = !nv; n.textContent = nv; });
   $('#batch').classList.toggle('on', selLeads.size > 0); $('#bCount').textContent = `${selLeads.size} selecionado${selLeads.size>1?'s':''}`;
@@ -1453,7 +1461,10 @@ document.addEventListener('click', e => { const g = e.target.closest('[data-go]'
 // Verificação cruzada (Brave/site/Instagram) de cada empresa é lenta (segundos por
 // empresa), então roda à parte da busca, em lotes, depois que a lista já apareceu na
 // tela. Vai atualizando presença/site/pontuação de cada lead e redesenhando a lista.
+let hiddenContacted = 0;
 function applySearchFilter(all, f, mob){
+  const done = new Map(S.leads.filter(contacted).flatMap(l => [[l.id, l], ...(l.wa ? [['wa:' + l.wa, l]] : [])]));
+  const before = all.length; all = all.filter(l => !done.has(l.id) && !(l.wa && done.has('wa:' + l.wa))); hiddenContacted = before - all.length;
   if (f === 'none') all = all.filter(l => l.siteKind === 'none');
   if (f === 'verify') all = all.filter(l => l.siteKind === 'unknown' || l.presence?.availability==='unknown' || (!l.presence && EXTERNAL_KINDS.includes(l.siteKind)));
   if (f === 'social') all = all.filter(l => l.siteKind === 'social' && l.presence?.web==='ok');
@@ -1687,9 +1698,11 @@ document.addEventListener('click', async e => {
 /* ===== Fila de envio: abre o WhatsApp de uma empresa por vez, com a mensagem pronta; quem envia é você ===== */
 let Q = null;
 function startQueue(list){
-  const ok = list.filter(l => l.wa && l.status !== 'perdido' && !l.hasSite);
-  if (!ok.length) { toast('Nenhuma das selecionadas tem WhatsApp.', true); return; }
-  Q = { list: ok, i: 0, sent: 0, skipped: list.length - ok.length, waiting: false };
+  const already = list.filter(contacted), site = list.filter(l => !contacted(l) && l.hasSite), nowa = list.filter(l => !contacted(l) && !l.hasSite && !l.wa);
+  const ok = list.filter(l => l.wa && !contacted(l) && !l.hasSite);
+  const out = [already.length ? `${already.length} já recebe${already.length>1?'ram':'u'} proposta` : '', site.length ? `${site.length} já tem site` : '', nowa.length ? `${nowa.length} sem WhatsApp` : ''].filter(Boolean).join(', ');
+  if (!ok.length) { toast(out ? `Ninguém para enviar: ${out}.` : 'Nenhuma das selecionadas tem WhatsApp.', true); return; }
+  Q = { list: ok, i: 0, sent: 0, skipped: 0, waiting: false, out };
   $('#sendQ').classList.add('on'); document.body.style.overflow = 'hidden'; renderQueue();
 }
 function qMsg(l){ return buildMsg(l, l.publishedAt ? (l.sentAt ? 2 : 1) : 0); } // com prévia no ar manda o link; sem prévia, a oferta
@@ -1701,8 +1714,8 @@ function renderQueue(){
   }
   const l = Q.list[Q.i], msg = l._qdraft ?? qMsg(l);
   box.innerHTML = `<div class="top"><b>Fila de envio · ${Q.i+1} de ${n}</b><span class="sp"></span><button class="btn sm" data-q="close">Parar</button></div>
-    <div class="bar"><i style="width:${Math.round(Q.i/n*100)}%"></i></div>
-    <h3 id="sqName">${esc(l.name)}</h3><div class="who">${esc([l.category, l.city].filter(Boolean).join(' · '))}${l.sentAt ? ` · <b style="color:var(--warm)">já recebeu mensagem em ${fmtDate(l.sentAt)}</b>` : ''}</div>
+    <div class="bar"><i style="width:${Math.round(Q.i/n*100)}%"></i></div>${Q.out && Q.i === 0 ? `<p class="sq-out">Ficaram fora da fila: ${esc(Q.out)}.</p>` : ''}
+    <h3 id="sqName">${esc(l.name)}</h3><div class="who">${esc([l.category, l.city].filter(Boolean).join(' · '))}</div>
     <textarea id="sqMsg" aria-label="Mensagem">${esc(msg)}</textarea>
     ${Q.waiting ? `<div class="ask"><b>Enviou a mensagem?</b>
       <div class="acts"><button class="btn p" data-q="sent" style="flex:1;justify-content:center;min-height:48px">Sim, enviei</button><button class="btn" data-q="notsent">Não enviei</button></div>
@@ -1730,6 +1743,15 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { if (e.target.id === 'sqMsg' && Q) { const l = Q.list[Q.i]; l._qdraft = e.target.value; const a = $('#sqWa'); if (a) a.href = waLink(l, l._qdraft); } });
 
+function stampOf(l){
+  if (l.status === 'perdido') return ['red', 'Recusada'];
+  if (l.status === 'fechado') return ['green', 'Aceita · fechado'];
+  if (l.status === 'negociando') return ['green', 'Aceita'];
+  if (l.status === 'respondeu') return ['yellow', 'Em análise'];
+  if (l.status === 'enviado' || l.sentAt) return ['yellow', 'Aguardando resposta'];
+  return null;
+}
+const contacted = l => !!stampOf(l); // já recebeu proposta (ou já respondeu/recusou)
 function markSent(l){ if (!l) return; if (['novo','previa'].includes(l.status)) l.status = 'enviado'; if (!l.sentAt) l.sentAt = Date.now(); else l.lastFollow = Date.now(); save(); renderLeads(); renderPainel(); }
 
 document.addEventListener('input', e => {
