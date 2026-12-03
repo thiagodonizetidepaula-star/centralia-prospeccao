@@ -832,6 +832,10 @@ Notei que {presenca}. Muita gente decide onde comprar pesquisando {busca}, e um 
 Faço sites profissionais para negócios locais, prontos em pouco tempo, com WhatsApp, mapa e fotos.
 
 Quer que eu prepare uma prévia grátis para você ver como ficaria? É sem compromisso.`];
+// Follow-up de quem recebeu só a oferta (sem prévia publicada)
+const MSG3 = `Oi! Tudo bem? Passando para saber se você viu minha mensagem sobre o site da *{empresa}*.
+
+Se quiser, monto a prévia grátis para você ver como ficaria, sem compromisso. Posso fazer?`;
 const DEF = { myName:'', myCompany:'Central IA', myWa:'', price:'', msg1:MSG1, msg2:MSG2, followDays:3 };
 const STATUS = [['novo','Novo'],['previa','Prévia pronta'],['enviado','Enviado'],['respondeu','Respondeu'],['negociando','Negociando'],['fechado','Fechado'],['perdido','Recusado']];
 const STL = Object.fromEntries(STATUS);
@@ -1046,7 +1050,7 @@ function buscaTxt(l){
 function msgVariant(l){ let h = 0; for (const ch of String(l.id||l.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % MSG0.length; }
 function buildMsg(l, which){
   const s = S.settings;
-  const tpl = which === 0 ? (s.msg0 || MSG0[msgVariant(l)]) : which === 2 ? (s.msg2||MSG2) : (s.msg1||MSG1);
+  const tpl = which === 0 ? (s.msg0 || MSG0[msgVariant(l)]) : which === 2 ? (l.publishedAt ? (s.msg2||MSG2) : MSG3) : (s.msg1||MSG1);
   const nota = l.rating ? l.rating.toFixed(1).replace('.',',') : '';
   const elogio = (l.rating >= 4.3 && l.reviewsCount >= 10) ? ` (nota ${nota} com ${l.reviewsCount} avaliações, parabéns!)` : '';
   const v = { presenca: presencaTxt(l), busca: buscaTxt(l), empresa:l.name, cidade:l.city||'', link: l.slug ? previewUrl(l) : '[publique a prévia primeiro]', diagnostico: diagnosis(l), elogio, nota, avaliacoes: l.reviewsCount||'', meu_nome: s.myName||'', minha_empresa: s.myCompany||'', preco: s.price ? money(s.price) : '' };
