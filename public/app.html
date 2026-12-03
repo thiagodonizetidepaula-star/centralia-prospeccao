@@ -512,7 +512,7 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
   <section class="view" id="v-leads">
     <div class="hd"><div><h1>Oportunidades</h1><p class="sub">Toque em uma empresa para testar o site, gerar os 6 modelos, escolher os melhores, publicar e enviar no WhatsApp.</p></div><button class="btn" data-act="add-manual">+ Adicionar manualmente</button></div>
     <div class="card blk" data-homolog-demo hidden style="border:1px solid #90a9d4;background:#f4f7fd;color:#172039"><div class="row" style="flex-wrap:wrap;gap:12px"><div class="sp"><h2 style="margin:0">Cliente de demonstração · Navalha de Ouro Barbearia</h2><p class="sub" style="margin:6px 0 0;color:#40516d">Empresa fictícia para testar os seis modelos, sem enviar mensagens nem criar leads reais.</p></div><a class="btn p" href="/p/demo-barbearia/" target="_blank" rel="noopener">Testar os 6 sites</a><a class="btn" href="/homolog" target="_blank" rel="noopener">Outros clientes de teste</a></div></div>
-    <div class="row" style="margin-bottom:12px"><input id="lq" placeholder="Buscar por nome, cidade ou segmento" style="flex:1 1 240px"><select id="lsort" style="width:auto;flex:0 0 auto"><option value="score">Mais quentes</option><option value="new">Mais recentes</option><option value="name">Nome</option></select></div>
+    <div class="row" style="margin-bottom:12px"><input id="lq" placeholder="Buscar por nome, cidade ou segmento" style="flex:1 1 240px"><select id="lcat" aria-label="Categoria" style="width:auto;flex:1 1 170px;max-width:100%"><option value="">Todas as categorias</option></select><select id="lsort" style="width:auto;flex:0 0 auto"><option value="score">Mais quentes</option><option value="new">Mais recentes</option><option value="name">Nome</option></select></div>
     <div class="chips" id="lchips"></div>
     <div class="lead-toolbar" id="leadToolbar" hidden><span id="leadVisibleCount" class="hint"></span><button class="btn sm" data-act="lead-all">Selecionar visíveis</button><button class="btn sm d" data-act="batch-delete" id="leadDeleteSelected" disabled><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg> Excluir selecionados</button></div><div class="list" id="leadList"></div>
   </section>
@@ -1244,11 +1244,22 @@ function renderResults(){
   <div class="list">${results.map(l => `<div class="it" data-res="${esc(l.id)}"><input type="checkbox" ${selRes.has(l.id)?'checked':''} ${known.has(l.id)?'disabled':''} aria-label="Selecionar"><div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(l.category||'')}${l.category?' · ':''}${esc(l.city)}${l.phone?' · '+esc(l.phone):''}</div><div class="tags">${tagsHtml(l)}${known.has(l.id)?'<span class="tg a">Já salvo</span>':''}</div></div>${scoreHtml(l)}</div>`).join('')}</div>`;
 }
 
+// Categoria do Google normalizada (ex.: "Pet Shop" e "pet shop" viram a mesma)
+const catKey = l => String(l.category||'').trim().toLowerCase() || '(sem categoria)';
+function renderCatSelect(){
+  const sel = $('#lcat'); if (!sel) return; const cur = sel.value;
+  const m = new Map(); S.leads.forEach(l => { const k = catKey(l); const e = m.get(k) || { label: String(l.category||'').trim() || 'Sem categoria', n: 0, sent: 0 }; e.n++; if (l.sentAt) e.sent++; m.set(k, e); });
+  const opts = [...m.entries()].sort((a,b) => b[1].n - a[1].n || a[1].label.localeCompare(b[1].label));
+  sel.innerHTML = `<option value="">Todas as categorias (${S.leads.length})</option>` + opts.map(([k,e]) => `<option value="${esc(k)}">${esc(e.label)} · ${e.n}${e.sent ? ` (${e.sent} enviada${e.sent>1?'s':''})` : ''}</option>`).join('');
+  sel.value = m.has(cur) ? cur : '';
+}
 function renderLeads(){
+  renderCatSelect(); const cat = $('#lcat').value;
   const q = ($('#lq').value||'').toLowerCase(), sort = $('#lsort').value;
-  const counts = Object.fromEntries(STATUS.map(([k]) => [k, 0])); S.leads.forEach(l => counts[l.status] = (counts[l.status]||0) + 1);
-  $('#lchips').innerHTML = [['ativos','Ativos', S.leads.filter(l => l.status !== 'perdido').length], ['todos','Todos', S.leads.length], ...STATUS.map(([k,n]) => [k,n,counts[k]])].map(([k,n,c]) => `<button data-chip="${k}" class="${lFilter===k?'on':''}">${n} ${c}</button>`).join('');
-  let L = S.leads.filter(l => (lFilter==='todos' || (lFilter==='ativos' ? l.status!=='perdido' : l.status===lFilter)) && (!q || (l.name+' '+l.city+' '+l.category).toLowerCase().includes(q)));
+  const base = cat ? S.leads.filter(l => catKey(l) === cat) : S.leads;
+  const counts = Object.fromEntries(STATUS.map(([k]) => [k, 0])); base.forEach(l => counts[l.status] = (counts[l.status]||0) + 1);
+  $('#lchips').innerHTML = [['ativos','Ativos', base.filter(l => l.status !== 'perdido').length], ['todos','Todos', base.length], ...STATUS.map(([k,n]) => [k,n,counts[k]])].map(([k,n,c]) => `<button data-chip="${k}" class="${lFilter===k?'on':''}">${n} ${c}</button>`).join('');
+  let L = S.leads.filter(l => (lFilter==='todos' || (lFilter==='ativos' ? l.status!=='perdido' : l.status===lFilter)) && (!cat || catKey(l) === cat) && (!q || (l.name+' '+l.city+' '+l.category).toLowerCase().includes(q)));
   L.sort(sort==='name' ? (a,b) => a.name.localeCompare(b.name) : sort==='new' ? (a,b) => b.created - a.created : (a,b) => b.score - a.score);
   const valid = new Set(S.leads.map(l => l.id)); for (const id of selLeads) if (!valid.has(id)) selLeads.delete(id);
   visibleLeadIds = L.map(l => l.id);
@@ -1257,7 +1268,7 @@ function renderLeads(){
   $('#leadDeleteSelected').disabled = !selLeads.size || deletingLeads;
   $('#leadList').innerHTML = L.length ? L.map(l => { const st = stampOf(l); return `<div class="it${st ? ' st-'+st[0] : ''}" data-lead="${esc(l.id)}"><input type="checkbox" ${selLeads.has(l.id)?'checked':''} aria-label="Selecionar"><div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(STL[l.status])}${l.city?' · '+esc(l.city):''}${l.sentAt?' · enviado '+fmtDate(l.sentAt):''}</div>${st ? `<span class="stamp ${st[0]}">${st[1]}</span>` : ''}<div class="tags">${tagsHtml(l)}${l.publishedAt?'<span class="tg a">Prévia no ar</span>':''}</div></div><div class="lead-actions">${scoreHtml(l)}<button type="button" class="lead-delete" data-act="lead-delete" aria-label="Excluir lead" title="Excluir lead"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg><span>Excluir</span></button></div></div>`; }).join('')
     : `<div class="empty"><b>${S.leads.length ? 'Nada com esse filtro' : 'Nenhum lead ainda'}</b>${S.leads.length ? 'Troque o filtro ou a busca.' : 'Use a aba Buscar para encontrar empresas e salvar aqui.'}</div>`;
-  const nv = counts.novo||0; ['#nLeads','#nLeads2'].forEach(i => { const n = $(i); n.hidden = !nv; n.textContent = nv; });
+  const nv = S.leads.filter(l => l.status === 'novo').length; ['#nLeads','#nLeads2'].forEach(i => { const n = $(i); n.hidden = !nv; n.textContent = nv; });
   $('#batch').classList.toggle('on', selLeads.size > 0); $('#bCount').textContent = `${selLeads.size} selecionado${selLeads.size>1?'s':''}`;
 }
 
@@ -1765,7 +1776,7 @@ document.addEventListener('change', e => {
   const l = S.leads.find(x => x.id === openId);
   if (e.target.id === 'stSel' && l) { l.status = e.target.value; save(); renderLeads(); renderPainel(); }
   if (e.target.id === 'fuDate' && l) { l.followUp = e.target.value; save(); }
-  if (e.target.id === 'lsort') renderLeads();
+  if (e.target.id === 'lsort' || e.target.id === 'lcat') renderLeads();
   if (e.target.id === 'mStyle') renderModels();
   if (e.target.id === 'impFile') {
     const f = e.target.files[0]; if (!f) return;
