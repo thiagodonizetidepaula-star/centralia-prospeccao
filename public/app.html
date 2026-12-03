@@ -102,6 +102,10 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}.t th{text-align:left
 .sendq .acts .wa{flex:1;justify-content:center;min-height:48px;font-size:16px}
 .sendq .note{font-size:13px;color:var(--mut);margin-top:10px}
 .sendq .done{text-align:center;padding:10px 0}
+.sendq .ask{margin-top:14px;padding:14px;border-radius:14px;background:#f3f6fb}
+.sendq .ask b{font-size:15.5px}
+.sendq .hassite{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.sendq .hassite[hidden]{display:none}
+.sendq .hassite input{flex:1;min-width:180px}
 @media (min-width:700px){.sendq{align-items:center}}
 .batch.on{display:flex}.batch .btn{background:#ffffff14;color:#17181d;border-color:#ffffff26}.batch .btn.p{background:var(--a);border-color:var(--a)}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border-top:1px solid var(--ln);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
@@ -1022,10 +1026,10 @@ const SITE_FILE_DEFAULT_LABELS = ['Site 1 Clássico', 'Site 2 Moderno'];
 // Normaliza pro formato novo (lista), aceitando leads antigos que ainda têm só o siteHtml singular.
 function siteFilesOf(l){ return l.siteFiles?.length ? l.siteFiles : (l.siteHtml ? [{ name: l.siteFileName||'', label:'', html: l.siteHtml }] : []); }
 function presencaTxt(l){
-  if (l.siteKind === 'social') return 'vocês ainda não têm um site próprio, só as redes sociais';
-  if (l.waFromSite || /wa\.me|whatsapp\.com/i.test(String(l.website||''))) return 'no Google o link de vocês leva direto para o WhatsApp, mas ainda não existe um site próprio';
-  if (['orders','links','contact','platform'].includes(l.siteKind)) return `o link de vocês no Google leva para ${providerName(l.website)}, e não para um site próprio`;
-  return 'vocês ainda não têm um site próprio';
+  if (l.siteKind === 'social') return 'na ficha de vocês no Google aparecem só as redes sociais, sem um site';
+  if (l.waFromSite || /wa\.me|whatsapp\.com/i.test(String(l.website||''))) return 'na ficha de vocês no Google o link leva direto para o WhatsApp, sem um site';
+  if (['orders','links','contact','platform'].includes(l.siteKind)) return `na ficha de vocês no Google o link leva para ${providerName(l.website)}, e não para um site próprio`;
+  return 'não aparece um site de vocês na ficha do Google';
 }
 function buscaTxt(l){
   const c = String(l.category||'').trim().toLowerCase();
@@ -1209,6 +1213,7 @@ function tagsHtml(l){
   const [kl, kc] = KIND[l.siteKind] || KIND.own;
   const t = [`<span class="tg ${kc}">${kl}</span>`];
   if (!l.website && l.siteCandidate) t.push(`<span class="tg warm">Possível site encontrado</span>`);
+  if (l.hasSite) t.push(`<span class="tg">Já tem site${l.website ? '' : ' (visto no WhatsApp)'}</span>`);
   if (l.presence?.availability==='unknown') t.push('<span class="tg warm">Disponibilidade não confirmada</span>');
   if (l.presence?.source) t.push(`<span class="tg a">${esc(l.presence.source)}</span>`);
   if (l.audit && !l.audit.error && l.audit.perf != null) t.push(`<span class="tg ${l.audit.perf<50?'bad':l.audit.perf<70?'warm':'ok'}">Velocidade ${l.audit.perf}</span>`);
@@ -1682,7 +1687,7 @@ document.addEventListener('click', async e => {
 /* ===== Fila de envio: abre o WhatsApp de uma empresa por vez, com a mensagem pronta; quem envia é você ===== */
 let Q = null;
 function startQueue(list){
-  const ok = list.filter(l => l.wa && l.status !== 'perdido');
+  const ok = list.filter(l => l.wa && l.status !== 'perdido' && !l.hasSite);
   if (!ok.length) { toast('Nenhuma das selecionadas tem WhatsApp.', true); return; }
   Q = { list: ok, i: 0, sent: 0, skipped: list.length - ok.length, waiting: false };
   $('#sendQ').classList.add('on'); document.body.style.overflow = 'hidden'; renderQueue();
@@ -1691,7 +1696,7 @@ function qMsg(l){ return buildMsg(l, l.publishedAt ? (l.sentAt ? 2 : 1) : 0); } 
 function renderQueue(){
   if (!Q) return; const box = $('#sqBox'), n = Q.list.length;
   if (Q.i >= n) {
-    box.innerHTML = `<div class="done"><h3>Fila concluída</h3><p class="who" style="margin-top:8px">${Q.sent} mensage${Q.sent===1?'m aberta':'ns abertas'} no WhatsApp${Q.skipped ? ` · ${Q.skipped} pulada${Q.skipped>1?'s':''}` : ''}.</p><p class="note">Quando alguém responder, abra a empresa em Oportunidades e toque em "Respondeu" ou "Quer o site".</p><div class="acts" style="justify-content:center"><button class="btn p" data-q="close">Fechar</button></div></div>`;
+    box.innerHTML = `<div class="done"><h3>Fila concluída</h3><p class="who" style="margin-top:8px">${Q.sent} mensage${Q.sent===1?'m enviada':'ns enviadas'}${Q.hasSite ? ` · ${Q.hasSite} já tinha${Q.hasSite>1?'m':''} site` : ''}${Q.skipped ? ` · ${Q.skipped} sem envio` : ''}.</p><p class="note">Quando alguém responder, abra a empresa em Oportunidades e toque em "Respondeu" ou "Quer o site".</p><div class="acts" style="justify-content:center"><button class="btn p" data-q="close">Fechar</button></div></div>`;
     selLeads.clear(); renderLeads(); return;
   }
   const l = Q.list[Q.i], msg = l._qdraft ?? qMsg(l);
@@ -1699,21 +1704,31 @@ function renderQueue(){
     <div class="bar"><i style="width:${Math.round(Q.i/n*100)}%"></i></div>
     <h3 id="sqName">${esc(l.name)}</h3><div class="who">${esc([l.category, l.city].filter(Boolean).join(' · '))}${l.sentAt ? ` · <b style="color:var(--warm)">já recebeu mensagem em ${fmtDate(l.sentAt)}</b>` : ''}</div>
     <textarea id="sqMsg" aria-label="Mensagem">${esc(msg)}</textarea>
-    <div class="acts"><a class="btn wa" id="sqWa" href="${esc(waLink(l, msg))}" target="_blank" rel="noopener">Abrir no WhatsApp</a><button class="btn" data-q="skip">Pular</button></div>
-    <p class="note">${Q.waiting ? 'Enviou? Volte aqui que a próxima já abre.' : 'Toque em "Abrir no WhatsApp", aperte enviar lá e volte para o app.'}</p>`;
+    ${Q.waiting ? `<div class="ask"><b>Enviou a mensagem?</b>
+      <div class="acts"><button class="btn p" data-q="sent" style="flex:1;justify-content:center;min-height:48px">Sim, enviei</button><button class="btn" data-q="notsent">Não enviei</button></div>
+      <div class="acts"><button class="btn" data-q="hassite" style="flex:1;justify-content:center">Ela já tem site</button></div>
+      <div class="hassite" hidden><input id="sqSite" inputmode="url" placeholder="Endereço do site (opcional)"><button class="btn p" data-q="hassite-ok">Salvar e tirar da fila</button></div></div>`
+    : `<div class="acts"><a class="btn wa" id="sqWa" href="${esc(waLink(l, msg))}" target="_blank" rel="noopener">Abrir no WhatsApp</a><button class="btn" data-q="skip">Pular</button></div>
+    <p class="note">Antes de enviar, olhe a descrição do WhatsApp da empresa: se aparecer um site, não envie e marque "Ela já tem site" quando voltar.</p>`}`;
 }
 function qNext(){ if (!Q) return; const l = Q.list[Q.i]; if (l) delete l._qdraft; Q.i++; Q.waiting = false; renderQueue(); }
 function closeQueue(){ if (Q) Q.list.forEach(l => delete l._qdraft); Q = null; $('#sendQ').classList.remove('on'); document.body.style.overflow = ''; renderLeads(); renderPainel(); }
 document.addEventListener('click', e => {
-  const wa = e.target.closest('#sqWa'); if (wa && Q) { const l = Q.list[Q.i]; markSent(l); Q.sent++; Q.waiting = true; setTimeout(() => { const nt = $('#sendQ .note'); if (nt) nt.textContent = 'Enviou? Volte aqui que a próxima já abre.'; }, 50); return; }
+  const wa = e.target.closest('#sqWa'); if (wa && Q) { setTimeout(() => { if (Q) { Q.waiting = true; renderQueue(); } }, 400); return; }
   const b = e.target.closest('[data-q]'); if (!b || !Q) return;
-  if (b.dataset.q === 'skip') { Q.skipped++; qNext(); }
+  const cur = Q.list[Q.i];
+  if (b.dataset.q === 'skip' || b.dataset.q === 'notsent') { Q.skipped++; qNext(); }
+  if (b.dataset.q === 'sent') { markSent(cur); Q.sent++; qNext(); }
+  if (b.dataset.q === 'hassite') { const h = $('#sqBox .hassite'); h.hidden = false; $('#sqSite').focus(); }
+  if (b.dataset.q === 'hassite-ok') {
+    let u = $('#sqSite').value.trim(); if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
+    cur.hasSite = true; cur.noSiteConfirmed = false;
+    if (u) { cur.website = u; delete cur.presence; delete cur.audit; }
+    refresh(cur); save(); Q.hasSite = (Q.hasSite || 0) + 1; toast(`${cur.name}: marcada como "já tem site".`); qNext();
+  }
   if (b.dataset.q === 'close') closeQueue();
 });
 document.addEventListener('input', e => { if (e.target.id === 'sqMsg' && Q) { const l = Q.list[Q.i]; l._qdraft = e.target.value; const a = $('#sqWa'); if (a) a.href = waLink(l, l._qdraft); } });
-// Ao voltar do WhatsApp para o app, passa para a próxima empresa
-function qBack(){ if (Q && Q.waiting && document.visibilityState === 'visible') setTimeout(() => { if (Q && Q.waiting) qNext(); }, 500); }
-document.addEventListener('visibilitychange', qBack); window.addEventListener('focus', qBack);
 
 function markSent(l){ if (!l) return; if (['novo','previa'].includes(l.status)) l.status = 'enviado'; if (!l.sentAt) l.sentAt = Date.now(); else l.lastFollow = Date.now(); save(); renderLeads(); renderPainel(); }
 
