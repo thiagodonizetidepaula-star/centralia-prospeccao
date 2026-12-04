@@ -842,7 +842,7 @@ window.ppOpening();
       <div id="cfOptions" hidden style="margin-top:14px">
         <label class="row" style="margin:10px 0;gap:8px"><input type="checkbox" id="cfEnable" style="width:auto"> Publicar novas prévias automaticamente no Cloudflare</label>
         <label class="row" style="margin:10px 0;gap:8px"><input type="checkbox" id="cfRemoveAuto" style="width:auto"> Remover prévia após recusa confirmada</label>
-        <button type="button" class="btn sm p" id="cfSaveBtn">Salvar hospedagem</button>
+        <button type="button" class="btn sm" id="cfSmokeBtn">Testar publicação e exclusão</button> <button type="button" class="btn sm p" id="cfSaveBtn">Salvar hospedagem</button><p class="hint" id="cfSmokeResult">O teste cria e remove uma prévia fictícia, sem usar dados dos clientes.</p>
       </div>
       <div class="row" style="margin-top:12px"><button type="button" class="btn sm" id="cfVerifyBtn">Verificar conexão e limite</button><button type="button" class="btn sm" id="cfRefreshBtn">Atualizar lista</button></div>
       <p class="hint">Limites preventivos: 90 projetos na conta, 200 tentativas por mês. Um projeto por proposta, todos os modelos juntos. Nenhuma contratação automática.</p>
@@ -1321,7 +1321,7 @@ function buildMsg(l, which){
   const tpl = which === 0 ? (s.msg0 || MSG0[msgVariant(l)]) : which === 2 ? (l.publishedAt ? (s.msg2||MSG2) : MSG3) : (s.msg1||MSG1);
   const nota = l.rating ? l.rating.toFixed(1).replace('.',',') : '';
   const elogio = (l.rating >= 4.3 && l.reviewsCount >= 10) ? ` (nota ${nota} com ${l.reviewsCount} avaliações, parabéns!)` : '';
-  const v = { presenca: presencaTxt(l), busca: buscaTxt(l), empresa:l.name, cidade:l.city||'', link: l.slug ? previewUrl(l) : '[publique a prévia primeiro]', diagnostico: diagnosis(l), elogio, nota, avaliacoes: l.reviewsCount||'', meu_nome: s.myName||'', minha_empresa: s.myCompany||'', preco: s.price ? money(s.price) : '' };
+  const v = { presenca: presencaTxt(l), busca: buscaTxt(l), empresa:l.name, cidade:l.city||'', link: l.publishedAt&&!['removed','delete_pending','failed','failed_removed'].includes(l.hostingState) ? previewUrl(l) : '[publique a prévia primeiro]', diagnostico: diagnosis(l), elogio, nota, avaliacoes: l.reviewsCount||'', meu_nome: s.myName||'', minha_empresa: s.myCompany||'', preco: s.price ? money(s.price) : '' };
   return tpl.replace(/\{(\w+)\}/g, (m,k) => k in v ? v[k] : m).replace(/Aqui é , da /,'Aqui é da ').replace(/ ,/g,',');
 }
 const waLink = (l, text) => `https://wa.me/${l.wa}?text=${encodeURIComponent(text)}`;
@@ -1434,7 +1434,7 @@ async function publish(leads, onStep = t => toast(t)){
     if(r.preserved){l.previewUrl=r.url;l.publishedAt=l.publishedAt||Date.now();toast('Link existente preservado. Nenhum modelo enviado foi substituído.');continue;}
     l.hosting=r.hosting||'legacy';
     if (r.imgs) { l.imgs = r.imgs; delete l.stockPhotos; }
-    l.pubModels = TPL.modelsOf(l);
+    l.pubModels = r.models || TPL.modelsOf(l);
     l.previewUrl = r.url; l.publishedAt = Date.now(); if (l.status === 'novo') l.status = 'previa';
   }
   save(); render();
@@ -1460,12 +1460,24 @@ async function addPhotos(l, files){
   for (const f of [...files].slice(0, 10)) { if (!/^image\//.test(f.type)) continue; const data = await shrink(f); const r = await api('/api/media', { method:'POST', body: JSON.stringify({ data }) }); if (!l.extraPhotos.includes(r.url)) l.extraPhotos.push(r.url); }
   l.extraPhotos = l.extraPhotos.slice(0, 12); save();
 }
+async function declineLead(l){
+  try{
+    let r=null;
+    if(l.slug&&(l.hosting==='cloudflare'||PSTATS[l.slug]?.hosting_state)){
+      r=await api('/api/cf/decline',{method:'POST',body:JSON.stringify({slug:l.slug,confirm:l.slug})});
+    }
+    l.status='perdido';l.lostReason='Recusou pelo WhatsApp';l.declinedAt=new Date().toISOString();
+    save();render();toast(r?.pending?'Recusa registrada; exclusão pendente nas configurações.':r?.removed?'Recusa registrada e prévia removida.':'Lead marcado como recusado e arquivado.',!!r?.pending);
+    loadStats();
+  }catch(e){toast(e.message,true);}
+}
 function applyStats(){
   let changed = 0;
   for (const l of S.leads) {
     const ps = l.slug && PSTATS[l.slug]; if (!ps) continue;
     if (ps.declined_at && !l.declinedAt && l.status!=='fechado') { l.declinedAt = ps.declined_at; l.status = 'perdido'; l.lostReason = 'Recusou pela prévia'; changed++; }
-    if(ps.hosting_state&&l.hostingState!==ps.hosting_state){l.hostingState=ps.hosting_state;changed++;}
+    if(ps.hosting_state&&l.hostingState!==ps.hosting_state){l.hostingState=ps.hosting_state;l.hosting='cloudflare';changed++;}
+    if(ps.hosting_url&&l.previewUrl!==ps.hosting_url){l.previewUrl=ps.hosting_url;changed++;}
     const pk = ps.picks && ps.picks.length ? ps.picks[ps.picks.length-1] : null;
     if (pk && (l.chosenModel !== pk.n || !l.chosenAt)) { l.chosenModel = pk.n; l.chosenAt = pk.at; if (['novo','previa','enviado','respondeu'].includes(l.status)) l.status = 'negociando'; changed++; }
   }
@@ -1666,7 +1678,7 @@ function renderSheet(){
           <button class="btn sm d" data-act="site-remove" data-i="${i}">Remover</button>
         </div>
       </div>`).join('')}</div>
-      <p class="hint">${siteFilesOf(l).length === 1 ? 'Esse arquivo vira a prévia direto nesse link, sem galeria de modelos. Adicione outro acima se quiser mandar mais de uma opção pro cliente escolher.' : `Com ${siteFilesOf(l).length} opções, o link mostra uma página onde o cliente escolhe entre elas, igual antes — só que com os modelos que você montou.`}</p>`
+      <p class="hint">${siteFilesOf(l).length === 1 ? 'Na hospedagem automática, o link mostra a opção e os botões para aceitar ou recusar. Na hospedagem antiga, abre diretamente o site. Você pode adicionar mais modelos antes de publicar.' : `Com ${siteFilesOf(l).length} opções, o link mostra uma página onde o cliente escolhe entre elas, igual antes — só que com os modelos que você montou.`}</p>`
       : '<p class="hint">Carregue aqui o(s) arquivo(s) HTML do site pronto. Com 1 arquivo, ele vira a prévia direto nesse link; com 2 ou mais, o cliente abre o link e escolhe entre eles.</p>'}
     <div class="row" style="margin-top:10px"><button class="btn sm p" data-act="publish"${siteFilesOf(l).length ? '' : ' disabled'}>${l.publishedAt ? 'Republicar' : 'Publicar prévia'}</button></div>
     ${l.publishedAt ? `<div class="linkbox" style="margin-top:10px"><a href="${esc(previewUrl(l))}" target="_blank" rel="noopener">${esc(previewUrl(l))}</a><button class="btn sm" data-act="copy-link">Copiar</button></div><p class="hint">No ar desde ${fmtDate(l.publishedAt)}.${PSTATS[l.slug]?.views ? ` O cliente abriu ${PSTATS[l.slug].views}× (última vez ${new Date(PSTATS[l.slug].last_view).toLocaleString('pt-BR')}).` : ' O cliente ainda não abriu.'}</p>` : ''}
@@ -1949,7 +1961,10 @@ document.addEventListener('click', async e => {
     case 'mark-replied': if (l) { l.status = 'respondeu'; l.repliedAt = l.repliedAt || Date.now(); save(); render(); toast('Marcado: respondeu.'); } break;
     case 'mark-wants': if (l) { l.status = 'negociando'; l.repliedAt = l.repliedAt || Date.now(); save(); render(); toast('Marcado: quer o site. Agora é montar a prévia.'); } break;
     case 'batch-send': startQueue(S.leads.filter(x => selLeads.has(x.id))); break;
-    case 'decline': l.status = 'perdido'; l.lostReason = 'Recusou pelo WhatsApp'; l.declinedAt = new Date().toISOString(); save(); render(); toast('Lead marcado como recusado e arquivado.'); break;
+    case 'decline':
+      if(!l||l.status==='fechado') {toast('Proposta fechada preservada.',true);break;}
+      if(!confirm('Registrar a recusa deste cliente? A prévia Cloudflare será retirada do ar se a exclusão automática estiver ativada.'))break;
+      await declineLead(l);break;
     case 'reopen': l.status = l.publishedAt ? 'previa' : 'novo'; delete l.lostReason; delete l.declinedAt; save(); render(); toast('Lead reaberto.'); break;
     case 'audit': await busy(async () => { await audit(l); save(); render(); toast('Teste concluído.'); }, 'Testando… (até 40s)'); break;
     case 'pv': await busy(() => openPreview(l), 'Carregando…'); break;
@@ -2051,7 +2066,16 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const l = S.leads.find(x => x.id === openId);
-  if (e.target.id === 'stSel' && l) { l.status = e.target.value; save(); renderLeads(); renderPainel(); }
+  if (e.target.id === 'stSel' && l) {
+    const next=e.target.value;
+    if(next==='perdido'&&l.status!=='perdido'){
+      e.target.value=l.status;
+      if(l.status==='fechado'){toast('Proposta fechada preservada.',true);return;}
+      if(confirm('Registrar a recusa e retirar a nova prévia, se configurado?'))declineLead(l);
+      return;
+    }
+    l.status=next;save();renderLeads();renderPainel();
+  }
   if (e.target.id === 'fuDate' && l) { l.followUp = e.target.value; save(); }
   if (e.target.id === 'lsort' || e.target.id === 'lcat') renderLeads();
   if (e.target.id === 'mStyle') renderModels();
@@ -2132,7 +2156,8 @@ async function loadCf(verify=false){
     const c=CFST;
     box.innerHTML='<span>Integração</span><b>'+(!c.ready?'Indisponível neste ambiente':c.configured?(c.enabled?'Ativada':'Conectada · publicação desativada'):'Aguardando token API')+'</b><span>Exclusão automática</span><b>'+(c.autoRemove?'Ativada após recusa':'Desativada')+'</b><span>Publicações do mês</span><b>'+Number(c.monthUsed||0)+' / '+Number(c.monthLimit||200)+'</b>'+(c.total!==undefined?'<span>Projetos na conta</span><b>'+Number(c.total)+' / '+Number(c.limit)+'</b>':'')+(c.verified===false?'<span>Verificação</span><b>Falhou · confira as permissões</b>':'');
     $('#cfConnect').hidden=!c.ready||c.configured;$('#cfOptions').hidden=!c.ready||!c.configured;
-    $('#cfEnable').checked=!!c.enabled;$('#cfRemoveAuto').checked=!!c.autoRemove;
+    $('#cfEnable').checked=!!c.enabled;$('#cfEnable').disabled=!c.testPassed;$('#cfRemoveAuto').checked=!!c.autoRemove;
+    $('#cfSmokeResult').textContent=c.smoke?(c.smoke.ok?'Teste real aprovado: publicação, abertura e exclusão confirmadas.':'Teste não concluído. '+(c.smoke.error||c.smoke.cleanupError||'Confira a conexão.')):'O teste cria e remove uma prévia fictícia, sem usar dados dos clientes.';
     const labels={active:'Publicada',publishing:'Publicando',delete_pending:'Exclusão pendente',removed:'Removida',failed:'Falha · revisão necessária',failed_removed:'Falhou · projeto removido'};
     const projects=(c.projects||[]).slice(0,200);
     $('#cfProjects').innerHTML=projects.length?'<h3>Prévias gerenciadas ('+projects.length+')</h3>'+projects.map(p=>{
@@ -2149,8 +2174,16 @@ document.getElementById('cfConnectBtn')?.addEventListener('click',async()=>{
   const btn=$('#cfConnectBtn'),token=$('#cfToken').value.trim(),account=$('#cfAccount').value.trim();
   if(!token||!account)return toast('Informe o Account ID e o token de Pages.',true);
   btn.disabled=true;
-  try{await api('/api/cf/connect',{method:'POST',body:JSON.stringify({account,token})});$('#cfToken').value='';$('#cfAccount').value='';toast('Cloudflare conectado. Ative a publicação nas opções.');await loadCf(true);}
+  try{await api('/api/cf/connect',{method:'POST',body:JSON.stringify({account,token})});$('#cfToken').value='';$('#cfAccount').value='';toast('Cloudflare conectado. Execute o teste real antes de ativar.');await loadCf(true);}
   catch(e){$('#cfToken').value='';toast(e.message,true);}finally{btn.disabled=false;}
+});
+document.getElementById('cfSmokeBtn')?.addEventListener('click',async()=>{
+  const btn=$('#cfSmokeBtn');btn.disabled=true;$('#cfSmokeResult').textContent='Verificando publicação, abertura e exclusão da prévia técnica…';
+  try{
+    const r=await api('/api/cf/smoke',{method:'POST',body:'{}'});
+    toast(r.smoke?.ok?'Teste real aprovado! Ative a publicação e salve.':'Teste não concluído. Confira o resultado.',!r.smoke?.ok);
+    await loadCf();
+  }catch(e){$('#cfSmokeResult').textContent=e.message;toast(e.message,true);}finally{btn.disabled=false;}
 });
 document.getElementById('cfSaveBtn')?.addEventListener('click',async()=>{
   const btn=$('#cfSaveBtn');btn.disabled=true;

@@ -593,10 +593,10 @@ async function cfConfig(){
     else if(s.sealed)credentials=CFP.unseal(SECRET,s.sealed);
     if(credentials&&!CFP.valid(credentials.account,credentials.token))credentials=null;
   }catch(_){credentials=null;}
-  return {s,credentials,enabled:cfReady()&&!!credentials&&s.enabled===true,autoRemove:s.autoRemove!==false};
+  return {s,credentials,enabled:cfReady()&&!!credentials&&s.enabled===true&&s.testPassed===true,autoRemove:s.autoRemove!==false};
 }
 async function cfStatus(verify=false){
-  const c=await cfConfig(),r={ready:cfReady(),configured:!!c.credentials,enabled:c.enabled,autoRemove:c.autoRemove,limit:CFP.LIMIT,monthLimit:CFP.MONTH_LIMIT,monthUsed:(await store.kvGet(cfQuotaKey()))?.count||0,projects:await store.cfList()};
+  const c=await cfConfig(),r={ready:cfReady(),configured:!!c.credentials,enabled:c.enabled,testPassed:c.s.testPassed===true,smoke:c.s.smoke||null,autoRemove:c.autoRemove,limit:CFP.LIMIT,monthLimit:CFP.MONTH_LIMIT,monthUsed:(await store.kvGet(cfQuotaKey()))?.count||0,projects:await store.cfList()};
   if(verify&&c.credentials){try{r.total=await CFP.client(c.credentials).count();r.verified=true;}catch(_){r.verified=false;}}
   return r;
 }
@@ -695,17 +695,59 @@ async function cfAdmin(req,res,p){
       const c=await cfConfig();
       if(c.credentials&&c.credentials.account!==account&&(await store.cfList()).some(x=>!['removed','failed_removed'].includes(x.state)))cfFail('Há projetos ativos na conta anterior. Troca de conta bloqueada.');
       const total=await CFP.client({account,token}).count();
-      await store.kvSet('cf:settings',{...c.s,sealed:CFP.seal(SECRET,{account,token}),enabled:false,autoRemove:c.autoRemove});
+      await store.kvSet('cf:settings',{...c.s,sealed:CFP.seal(SECRET,{account,token}),enabled:false,testPassed:false,smoke:null,autoRemove:c.autoRemove});
       return {...await cfStatus(),verified:true,total};
+    }));
+  }
+  if(p==='/api/cf/smoke'&&req.method==='POST'){
+    return json(res,200,await cfSerial(async()=>{
+      const c=await cfConfig();if(!c.credentials)cfFail('Conecte o Cloudflare primeiro.');
+      const api=CFP.client(c.credentials),pending=await store.kvGet('cf:smoke:pending');
+      if(pending?.owned){
+        await api.remove(pending.owned);
+        await store.kvSet('cf:smoke:pending',{});
+      }else if(pending?.name)cfFail('Existe um teste anterior com identidade não confirmada. Confira o projeto '+pending.name+' no Cloudflare antes de prosseguir.');
+      if(await api.count()>=CFP.LIMIT)cfFail('Limite de projetos atingido.',429);
+      const key=cfQuotaKey(),q=await store.kvGet(key)||{count:0};
+      if(q.count>=CFP.MONTH_LIMIT)cfFail('Limite mensal de publicações atingido.',429);
+      const token=crypto.randomBytes(32).toString('hex'),name=CFP.nameOf('teste-integracao'),slug='teste-integracao-'+crypto.randomBytes(5).toString('hex');
+      const html='<html lang="pt-BR"><head><meta charset="utf-8"><title>Teste interno</title></head><body><h1>Teste técnico Prospecta PRO</h1><p>Sem dados de clientes.</p></body></html>';
+      const built=CFP.build({id:slug,slug,name:'Teste técnico interno',siteFiles:[{html},{html:html.replace('Teste interno','Segundo modelo')}]},{},TPL,backBar,CF_ORIGIN,token);
+      await store.kvSet(key,{count:q.count+1});
+      await store.kvSet('cf:smoke:pending',{name});
+      let owned=null,verified=false,deleted=false,report={ok:false,at:new Date().toISOString()};
+      try{
+        owned=await api.create(name);await store.kvSet('cf:smoke:pending',{name,owned});
+        const d=await api.deploy(owned,built.files,token);
+        verified=true;report.url=d.url;
+      }catch(e){report.error=String(e.message).slice(0,240);}
+      if(owned){try{await api.remove(owned);deleted=await api.isGone(owned);if(deleted)await store.kvSet('cf:smoke:pending',{});}catch(e){report.cleanupError=String(e.message).slice(0,240);}}
+      report.ok=verified&&deleted;report.published=verified;report.deleted=deleted;
+      await store.kvSet('cf:settings',{...c.s,testPassed:report.ok,enabled:report.ok&&c.s.enabled===true,smoke:report});
+      return {...await cfStatus(),smoke:report};
     }));
   }
   if(p==='/api/cf/settings'&&req.method==='PUT'){
     const b=await readBody(req,4096);
     return json(res,200,await cfSerial(async()=>{
       const c=await cfConfig();
-      if(b.enabled===true&&!c.credentials)cfFail('Conecte o Cloudflare antes de ativar.');
+      if(b.enabled===true&&(!c.credentials||c.s.testPassed!==true))cfFail('Conecte o Cloudflare e conclua o teste real antes de ativar.');
       await store.kvSet('cf:settings',{...c.s,enabled:b.enabled===true,autoRemove:b.autoRemove===true});
       return cfStatus();
+    }));
+  }
+  if(p==='/api/cf/decline'&&req.method==='POST'){
+    const b=await readBody(req,4096);
+    if(!slugOk(String(b.slug||''))||b.confirm!==b.slug)return json(res,400,{error:'Confirmação inválida.'});
+    return json(res,200,await cfSerial(async()=>{
+      const row=await store.prevGet(b.slug);
+      if(!row?.hosting)return {ok:true,legacy:true};
+      if(await cfIsSold(row))cfFail('Proposta fechada: site preservado.');
+      if(!['active','delete_pending','removed'].includes(row.hosting.state))cfFail('Prévia indisponível.');
+      await store.prevDecline(b.slug);
+      if(!(await cfConfig()).autoRemove)return {ok:true,removed:false};
+      try{return await cfRemove(await store.prevGet(b.slug));}
+      catch(e){await store.cfUpdate(b.slug,{...row.hosting,state:'delete_pending',error:String(e.message).slice(0,240)});return {ok:true,pending:true};}
     }));
   }
   if(p==='/api/cf/remove'&&req.method==='POST'){
@@ -944,7 +986,7 @@ http.createServer(async (req, res) => {
         const slug = String(b.slug || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 50).replace(/^-+|-+$/g, '');   // tolera link fora do padrão em vez de recusar
         if (!slugOk(slug) || !b.lead?.name) return json(res, 400, { error: 'Dados da prévia inválidos.' });
         const prior=await store.prevGet(slug),cf=await cfConfig();
-        if(prior&&(prior.hosting||cf.enabled||prior.declined_at||prior.picks?.length||Number(prior.views)>0||['enviado','respondeu','negociando','fechado','perdido'].includes(b.lead.status))){
+        if(prior&&(prior.hosting||cf.enabled)){
           if(prior.lead?.id&&b.lead.id&&prior.lead.id!==b.lead.id)return json(res,409,{error:'Este identificador pertence a outra proposta. Nenhuma prévia foi alterada.'});
           if(prior.hosting&&prior.hosting.state!=='active')return json(res,409,{error:'Prévia encerrada ou com publicação pendente. Consulte Configurações.'});
           return json(res,200,{url:prior.hosting?.url||previewLink(host,slug),slug,preserved:true,hosting:prior.hosting?'cloudflare':'legacy'});

@@ -118,6 +118,11 @@ function client({account,token,fetcher=globalThis.fetch,hashFn=null,wait=sleep})
     }
     fail('A abertura de todos os modelos ainda não foi confirmada. Nenhum link foi liberado.');
   }
-  return {count,create,remove,deploy};
+  async function isGone(owned){
+    if(!owned||owned.account!==account||!owned.id)fail('Identidade do projeto não confirmada.',409);
+    for(let i=0;i<5;i++){const j=await call(route(owned.name),{missing:true});if(!j)return true;await wait(1000);}
+    return false;
+  }
+  return {count,create,remove,deploy,isGone};
 }
 module.exports={LIMIT,MONTH_LIMIT,valid,seal,unseal,nameOf,sameToken,build,client};
