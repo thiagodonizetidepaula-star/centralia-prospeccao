@@ -631,7 +631,7 @@ let points=[];
 function maskPoints(polys){const m=document.createElement('canvas');m.width=720;m.height=360;const g=m.getContext('2d',{willReadFrequently:true});g.fillStyle='white';for(const poly of polys){g.beginPath();for(const ring of poly){ring.forEach((p,i)=>{const x=(p[0]+180)*2,y=(90-p[1])*2;i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath()}g.fill('evenodd')}const px=g.getImageData(0,0,720,360).data;const out=[];for(let lat=-80;lat<=80;lat+=1.25){for(let lon=-179;lon<179;lon+=1.25/Math.max(.17,Math.cos(lat*rad))){if(px[4*(Math.floor((90-lat)*2)*720+Math.floor((lon+180)*2))+3]>128){const v=Math.abs(Math.sin(lon*12.9898+lat*78.233)*43758.5453)%1;out.push([vec(lon*rad,lat*rad),Math.min(3,Math.floor(v*4))])}}}return out}
 try{points=maskPoints(fallback.map(r=>[r]))}catch(_){}
 fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>{if(!r.ok)throw Error('map');return r.json()}).then(d=>{const tr=d.transform,arcs=d.arcs.map(a=>{let x=0,y=0;return a.map(p=>{x+=p[0];y+=p[1];return[x*tr.scale[0]+tr.translate[0],y*tr.scale[1]+tr.translate[1]]})});const polys=[];for(const geo of d.objects.countries.geometries){for(const poly of geo.type==='Polygon'?[geo.arcs]:geo.arcs){polys.push(poly.map(ring=>ring.flatMap(i=>i>=0?arcs[i]:arcs[~i].slice().reverse())))}}points=maskPoints(polys)}).catch(()=>{});
-function globe(canvas,splash,onTick,onEnd){
+function globe(canvas,splash,onTick,onEnd,scan=false){
 const ctx=canvas.getContext('2d',{alpha:true});if(!ctx){onEnd&&onEnd();return()=>{}}
 let raf=0,last=-100,start=performance.now(),stopped=false;
 const particles=Array.from({length:180},(_,i)=>[i*2.39996,Math.random(),Math.random()]);
@@ -640,19 +640,21 @@ function proj(v,k=1){let x=v[0]*cs+v[2]*sn,z=v[2]*cs-v[0]*sn,y=v[1];return[cx+x*
 let halo=g.createRadialGradient(cx,cy,R*.65,cx,cy,R*2.5);halo.addColorStop(0,splash?'#a64a0033':'#142d4a55');halo.addColorStop(.45,'#58200033');halo.addColorStop(1,'transparent');g.fillStyle=halo;g.fillRect(0,0,w,h);
 for(const p of particles){let r=R*(1.3+p[1]*2.5)+(splash&&!reduced?Math.max(0,1-elapsed/1.7)*w*.5:0),ang=p[0]+t*.13;g.fillStyle='rgba(255,'+(100+p[2]*130|0)+',35,'+(.15+p[2]*.65)+')';g.beginPath();g.arc(cx+Math.cos(ang)*r,cy+Math.sin(ang)*r*.8,.4+p[2]*1.4,0,7);g.fill()}
 function orbit(front){g.save();g.translate(cx,cy);g.rotate(-.48);g.strokeStyle=front?'#ffd07a':'#ffad43';g.lineWidth=front?2.2:1.3;g.shadowColor='#ff7300';g.shadowBlur=12;g.beginPath();g.ellipse(0,0,R*1.65,R*.43,0,front?0:Math.PI,front?Math.PI:Math.PI*2);g.stroke();g.restore()}
-orbit(false);let surf=g.createRadialGradient(cx-R*.35,cy-R*.5,0,cx,cy,R);surf.addColorStop(0,splash?'#382010':'#18283e');surf.addColorStop(.6,splash?'#0c0805':'#07101c');surf.addColorStop(1,splash?'#2c1305':'#111e2d');g.fillStyle=surf;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
-const colors=splash?['#956020','#d68a32','#ffc06b','#ffe3a1']:['#435a72','#607b96','#8ba4bb','#c9d9e6'];
+orbit(false);let surf=g.createRadialGradient(cx-R*.35,cy-R*.5,0,cx,cy,R);surf.addColorStop(0,(splash||scan)?'#382010':'#18283e');surf.addColorStop(.6,(splash||scan)?'#0c0805':'#07101c');surf.addColorStop(1,(splash||scan)?'#2c1305':'#111e2d');g.fillStyle=surf;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
+const colors=(splash||scan)?['#956020','#d68a32','#ffc06b','#ffe3a1']:['#435a72','#607b96','#8ba4bb','#c9d9e6'];
 for(let k=0;k<4;k++){g.fillStyle=colors[k];g.beginPath();for(const p of points){if(p[1]!==k)continue;let q=proj(p[0]);if(q[2]>0){let d=Math.max(.55,R/145)*(.7+q[2]*.4);g.rect(q[0],q[1],d,d)}}g.fill()}
-g.strokeStyle=splash?'#ffc16b':'#8cacc9';g.shadowColor=splash?'#ff7100':'#496b94';g.shadowBlur=12;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.shadowBlur=0;
+g.strokeStyle=(splash||scan)?'#ffc16b':'#8cacc9';g.shadowColor=(splash||scan)?'#ff7100':'#496b94';g.shadowBlur=12;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.shadowBlur=0;
 for(let j=0;j<routes.length;j++){let path=routes[j].map(p=>proj(p[0],p[1]));g.strokeStyle='#ff922c88';g.lineWidth=.8;g.beginPath();for(let n=1;n<path.length;n++){let p=path[n-1],q=path[n];if(p[2]>0&&q[2]>0){g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1])}}g.stroke();let f=(t*.5+j*.17)%1;for(let n=0;n<12;n++){let i=Math.floor(f*50)-n;if(i<0)continue;let q=path[i];if(q[2]>0){g.fillStyle='rgba(255,'+(220-n*7)+',65,'+(1-n/12)+')';g.beginPath();g.arc(q[0],q[1],1.8-n*.08,0,7);g.fill()}}}
 for(let i=0;i<cities.length;i++){let q=proj(cities[i]);if(q[2]<0)continue;let pulse=(1+Math.sin(t*4+i))/2;g.strokeStyle='rgba(255,150,40,'+(.3+pulse*.6)+')';g.beginPath();for(let j=0;j<7;j++){let angle=j*.9+i,l=R*.14*q[2],x=Math.cos(angle)*l,y=Math.sin(angle)*l;g.moveTo(q[0],q[1]);g.lineTo(q[0]+x*.5,q[1]+y*.4);g.lineTo(q[0]+x,q[1]+y);let f=(t*1.2+j*.13)%1;g.fillStyle='#fff3b0';g.fillRect(q[0]+x*f,q[1]+y*f,1.2,1.2)}g.stroke();g.fillStyle='#fff1b6';g.beginPath();g.arc(q[0],q[1],1.5+pulse,0,7);g.fill()}
 orbit(true);
+if(scan){g.save();g.beginPath();g.arc(cx,cy,R,0,Math.PI*2);g.clip();const angle=t*.95;const sweep=g.createConicGradient?g.createConicGradient(angle,cx,cy):null;if(sweep){sweep.addColorStop(0,'rgba(255,193,85,.25)');sweep.addColorStop(.16,'rgba(255,163,49,0)');sweep.addColorStop(1,'rgba(255,163,49,0)');g.fillStyle=sweep;g.fillRect(cx-R,cy-R,R*2,R*2)}g.strokeStyle='rgba(255,209,125,.65)';g.lineWidth=1;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(angle)*R,cy+Math.sin(angle)*R);g.stroke();g.restore();}
 }
 function stop(){stopped=true;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',visibility)}
 function frame(now){if(stopped)return;if(!canvas.isConnected){stop();return}let e=(now-start)/1000;if(splash&&e>=4){onTick&&onTick(4);stop();onEnd&&onEnd();return}if(!document.hidden&&now-last>=(splash?33.33:41.67)){paint(now);last=now;onTick&&onTick(e)}if(!reduced||splash)raf=requestAnimationFrame(frame)}
 function visibility(){if(document.hidden){cancelAnimationFrame(raf);raf=0}else if(!stopped){cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}}
 document.addEventListener('visibilitychange',visibility);raf=requestAnimationFrame(frame);return stop
 }
+window.ppStartScannerGlobe=function(canvas){return globe(canvas,false,null,null,true)};
 window.ppAttachLogin=function(root){if(root.querySelector('.pp-login-art'))return;const art=document.createElement('section');art.className='pp-login-art';art.setAttribute('aria-hidden','true');art.innerHTML='<canvas></canvas><div class="pp-login-brand"></div><div class="pp-login-caption"><strong>Prospecta PRO</strong><span>INTELIGÊNCIA QUE GERA OPORTUNIDADES</span></div>';root.prepend(art);const stop=globe(art.querySelector('canvas'),false);const observer=new MutationObserver(()=>{if(!root.isConnected){stop();observer.disconnect()}});observer.observe(document.body,{childList:true})};
 window.ppOpening=function(){if(reduced)return;try{if(sessionStorage.getItem('pp-opening-v1'))return;sessionStorage.setItem('pp-opening-v1','1')}catch(_){}const o=document.createElement('div');o.id='pp-opening';o.setAttribute('role','region');o.setAttribute('aria-label','Abertura Prospecta PRO');o.innerHTML='<canvas aria-hidden="true"></canvas><div class="pp-intro-brand"></div><div class="pp-intro-copy"><div class="pp-intro-logo">Prospecta <b>PRO</b></div><div class="pp-intro-tag">INTELIGÊNCIA QUE GERA OPORTUNIDADES</div><div class="pp-intro-track"><div class="pp-intro-fill"></div></div><div class="pp-intro-status">INICIALIZANDO</div></div>';document.body.appendChild(o);let stop=()=>{},done=false,timer;function close(){if(done)return;done=true;clearTimeout(timer);stop();o.style.opacity='0';o.style.pointerEvents='none';setTimeout(()=>o.remove(),250)}timer=setTimeout(close,4250);stop=globe(o.querySelector('canvas'),true,e=>{o.querySelector('.pp-intro-fill').style.width=Math.min(100,e/4*100)+'%';o.querySelector('.pp-intro-status').textContent=e<1?'INICIALIZANDO':e<2?'ATIVANDO REDE NEURAL':e<4?'CONECTANDO OPORTUNIDADES':'SISTEMA PRONTO'},close)};
 })();
@@ -800,8 +802,8 @@ window.ppOpening();
 /* ===== Central de varredura: globo holográfico, painéis de alerta/oportunidade e etapas ===== */
 const Scanner = (() => {
   let el, cv, ctx, sp, spx, raf = 0, t0 = 0, W = 0, H = 0, dpr = 1, reduce = false, onDone = null;
-  let globe = [], nodes = [], target = null, stats = {}, hist = [], lastSec = -1, lines = 0;
-  const G = '61,255,154', R = '255,77,77';
+  let nodes = [], target = null, stats = {}, hist = [], lastSec = -1, lines = 0, stopGlobe = null, completed = false;
+  const G = '255,190,82', R = '255,112,126';
   const STEPS = [['Buscar', '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>'], ['Analisar', '<path d="M3 12h4l3-7 4 14 3-7h4"/>'], ['Classificar', '<path d="M4 6h16M7 12h10M10 18h4"/>'], ['Auditar', '<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>'], ['Concluir', '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>']];
   const css = `
 .cc{position:fixed;inset:0;z-index:95;background:radial-gradient(1200px 700px at 50% 55%,#06281a 0,#020806 60%);color:#a8f5cd;font:12px/1.45 ui-monospace,'JetBrains Mono',Menlo,Consolas,monospace;display:none;flex-direction:column;overflow:hidden}
@@ -845,21 +847,35 @@ const Scanner = (() => {
  .cc .gz{flex-direction:column;align-items:flex-start;gap:6px}.cc .gz svg{width:58px;height:58px}.cc .st{width:56px;font-size:8.5px}.cc .st i{width:32px;height:32px}.cc .dash{max-width:10px}
  .cc .hide-m{display:none!important}.cc .lg{height:92px;margin:0 10px 10px}.cc .end{bottom:68px}.cc .al b{font-size:17px}.cc .kp{grid-template-columns:1fr}
 }
-@media(prefers-reduced-motion:reduce){.cc *{animation:none!important}}`;
+
+.cc{background:radial-gradient(ellipse at 50% 45%,#35201466,transparent 52%),#080d15;color:#e1e8f2;font:12px/1.45 'DM Sans',system-ui,sans-serif}
+.cc::after{display:none}.cc .hb{border-color:#75532955;color:#ffcf85}.cc .hb b{color:#fff}.cc .hb i{background:#ffbe52;box-shadow:0 0 10px #ffbe5266}
+.cc .x{background:#182333;border-color:#5b4a38;color:#f8d7a5}
+.cc .p{background:linear-gradient(145deg,#182536,#111925);border-color:#64503666;box-shadow:0 8px 25px -18px #000}
+.cc .p.r{background:linear-gradient(145deg,#2b2028,#171a24);border-color:#a9535b55;color:#ffb9c1}
+.cc .p h6,.cc .kp span,.cc .ph small{color:#ffca79}.cc .kp div,.cc .mon div{border-color:#64503666}
+.cc .kp b,.cc .gz b,.cc .ph b,.cc .log .h{color:#f5f6fa}.cc .lst em,.cc .mon em{color:#ffca79}.cc .mon em.wait,.cc .log .d{color:#a0aec0}
+.cc .ctr{display:flex;flex-direction:column;gap:6px}.cc .ph{position:relative;top:auto;flex:none;padding:6px 0}.cc .ctr canvas.gl{width:100%;flex:1;min-height:0;display:block}
+.cc .scan-live{flex:none;text-align:center;padding:8px 10px;border:1px solid #b47b3f55;background:#151c28;border-radius:10px;min-height:54px}
+.cc .scan-live strong{display:block;font:800 clamp(22px,3vw,34px) Manrope,sans-serif;color:#ffe0a3;line-height:1.1}.cc .scan-live small{color:#b6c4d6;font-size:10px;letter-spacing:.08em;text-transform:uppercase}.cc .scan-live span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f5c57e;font-size:11px;margin-top:3px}
+.cc .st{color:#9cacc0;letter-spacing:.04em}.cc .st i{border-color:#735b3a;background:#141c27}.cc .st.on,.cc .st.ok{color:#ffe0a3}.cc .st.on i,.cc .st.ok i{border-color:#ffbe52;color:#ffbe52;background:#382a1c;box-shadow:0 0 14px #ffb22c33}.cc .dash{border-color:#735b3a}
+.cc .end{position:static;transform:none;text-align:center;flex:none}.cc .end button{background:linear-gradient(110deg,#ffd37d,#ffad30);color:#24160a;box-shadow:none}
+@media(max-width:900px){.cc .main{grid-template-rows:minmax(350px,58dvh) auto}.cc .ctr{min-height:350px}.cc .lg{height:82px}}
+@media(prefers-reduced-motion:reduce){.cc *{animation:none!important;transition:none!important}}`;
 
   const gauge = (id, col) => `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="32" fill="none" stroke="rgba(${col},.15)" stroke-width="7"/><circle class="ring" id="${id}" cx="40" cy="40" r="32" fill="none" stroke="rgb(${col})" stroke-width="7" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="201" transform="rotate(-90 40 40)" style="filter:drop-shadow(0 0 4px rgb(${col}))"/><text id="${id}t" x="40" y="45" text-anchor="middle" fill="#e8fff3" font-family="Manrope,sans-serif" font-weight="800" font-size="17">0%</text></svg>`;
 
   function build() {
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     el = document.createElement('div'); el.className = 'cc'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Central de varredura');
-    el.innerHTML = `<div class="hb"><span><i></i><b>PROSPECT PRO</b><span class="hide-m"> · CENTRAL DE VARREDURA</span></span><span class="sp"></span><span class="hide-m" id="ccQ"></span><span id="ccT">T+00:00</span><button class="x" id="ccX" aria-label="Fechar">×</button></div>
+    el.innerHTML = `<div class="hb"><span><i></i><b>PROSPECTA PRO</b><span class="hide-m"> · CENTRAL DE VARREDURA</span></span><span class="sp"></span><span class="hide-m" id="ccQ"></span><span id="ccT">T+00:00</span><button class="x" id="ccX" aria-label="Fechar">×</button></div>
     <div class="main">
       <div class="col l">
         <div class="p r"><h6><span>Alertas críticos</span></h6><div class="al"><div><span>Sem site</span><b id="a0">0</b></div><div><span>Só rede social</span><b id="a1">0</b></div><div><span>Plataformas e links externos</span><b id="a4">0</b></div><div><span>Fora do ar</span><b id="a2">0</b></div><div><span>Site lento</span><b id="a3">0</b></div></div></div>
         <div class="p r"><div class="gz">${gauge('gR', R)}<p><b>Presença fraca</b>das empresas encontradas</p></div></div>
         <div class="p r hide-m" style="flex:1;min-height:0"><h6><span>Alvos quentes</span><span id="ccHN">0</span></h6><div class="lst" id="ccHot"></div></div>
       </div>
-      <div class="ctr"><div class="ph"><small id="ccP1">Inicializando</small><b id="ccP2">Conectando ao Google Places</b></div><canvas class="gl"></canvas>
+      <div class="ctr"><div class="ph"><small id="ccP1">Inicializando</small><b id="ccP2">Conectando ao Google Places</b></div><canvas class="gl" aria-hidden="true"></canvas><div class="scan-live"><strong id="ccTotal">0</strong><small>Empresas identificadas</small><span id="ccTarget">Aguardando resultados da busca</span></div>
         <div class="pipe" id="ccPipe">${STEPS.map(([n, ic], i) => `${i ? '<span class="dash"></span>' : ''}<div class="st" data-s="${i}"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i>${n}</div>`).join('')}</div>
         <div class="end" id="ccE"><button id="ccGo">Ver oportunidades</button></div></div>
       <div class="col rt">
@@ -875,78 +891,16 @@ const Scanner = (() => {
     el.querySelector('#ccX').onclick = close; el.querySelector('#ccGo').onclick = () => { close(); onDone && onDone(); };
     new ResizeObserver(size).observe(cv);
     reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const N = 1500, ga = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < N; i++) {
-      const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = ga * i;
-      const x = Math.cos(th) * r, z = Math.sin(th) * r, lat = Math.asin(y), lon = Math.atan2(z, x);
-      const land = Math.sin(lon * 2 + 1.3) * Math.cos(lat * 2.6) + .55 * Math.sin(lon * 5 - lat * 3) + .35 * Math.cos(lat * 7 + lon);
-      globe.push({ x, y, z, land: land > .35 });
-    }
   }
   function size() {
-    dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (sp.clientWidth) { sp.width = sp.clientWidth * dpr; sp.height = sp.clientHeight * dpr; spx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    dpr=Math.min(1.25,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;
+    if(sp.clientWidth){sp.width=sp.clientWidth*dpr;sp.height=sp.clientHeight*dpr;spx.setTransform(dpr,0,0,dpr,0,0);}
   }
-  function rot(p, a) { const c = Math.cos(a), s = Math.sin(a), tl = -.32; const x = p.x * c - p.z * s, z = p.x * s + p.z * c; return { x, y: p.y * Math.cos(tl) - z * Math.sin(tl), z: p.y * Math.sin(tl) + z * Math.cos(tl) }; }
   function frame(now) {
-    const t = (now - t0) / 1000, a = reduce ? 0 : t * .22;
-    ctx.clearRect(0, 0, W, H);
-    const cx = W / 2, rad = Math.max(40, Math.min(W * .27, (H - 74) / 2.75)), cy = 56 + rad;
-    const ph = rad * .48, pw = rad * .88, baseY = Math.min(H - 14, cy + rad * 1.05 + ph), topY = baseY - ph;
-    // anéis do chão (vermelho à esquerda, verde à direita)
-    for (let k = 0; k < 3; k++) {
-      const rx = rad * (1.6 + k * .42), ry = rx * .2;
-      ctx.lineWidth = k ? 1 : 1.6;
-      ctx.strokeStyle = `rgba(${R},${.55 - k * .15})`; ctx.beginPath(); ctx.ellipse(cx, baseY, rx, ry, 0, Math.PI * .55, Math.PI * 1.02); ctx.stroke();
-      ctx.strokeStyle = `rgba(${G},${.6 - k * .15})`; ctx.beginPath(); ctx.ellipse(cx, baseY, rx, ry, 0, -Math.PI * .02, Math.PI * .45); ctx.stroke();
-      ctx.strokeStyle = `rgba(${G},${.12 - k * .03})`; ctx.beginPath(); ctx.ellipse(cx, baseY, rx, ry, 0, Math.PI * 1.02, Math.PI * 1.98); ctx.stroke();
-    }
-    // pedestal (cilindro)
-    const cg = ctx.createLinearGradient(cx - pw, 0, cx + pw, 0); cg.addColorStop(0, 'rgba(6,40,26,.95)'); cg.addColorStop(.5, 'rgba(16,86,56,.95)'); cg.addColorStop(1, 'rgba(6,40,26,.95)');
-    ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(cx, baseY, pw, pw * .22, 0, 0, Math.PI); ctx.lineTo(cx - pw, topY); ctx.ellipse(cx, topY, pw, pw * .22, 0, Math.PI, 0, true); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = `rgba(${G},.5)`; ctx.lineWidth = 1; ctx.stroke();
-    for (let k = 1; k < 4; k++) { ctx.strokeStyle = `rgba(${G},.16)`; ctx.beginPath(); ctx.ellipse(cx, topY + ph * k / 4, pw, pw * .22, 0, 0, Math.PI); ctx.stroke(); }
-    // faixas de luz verticais no cilindro
-    for (let k = 0; k < 9; k++) { const xx = cx - pw + (k + .5) * pw * 2 / 9, on = (Math.floor(t * 3) + k) % 4 === 0; ctx.fillStyle = `rgba(${G},${on ? .35 : .08})`; ctx.fillRect(xx - 2, topY + pw * .2, 4, ph * .55); }
-    ctx.fillStyle = 'rgba(10,60,40,.97)'; ctx.beginPath(); ctx.ellipse(cx, topY, pw, pw * .22, 0, 0, 6.283); ctx.fill(); ctx.strokeStyle = `rgba(${G},.85)`; ctx.stroke();
-    ctx.strokeStyle = `rgba(${G},.4)`; for (let k = 1; k <= 3; k++) { ctx.beginPath(); ctx.ellipse(cx, topY, pw * k / 4, pw * .22 * k / 4, 0, 0, 6.283); ctx.stroke(); }
-    ctx.fillStyle = '#e8fff3'; ctx.textAlign = 'center'; ctx.font = `800 ${Math.max(14, ph * .36)}px Manrope,sans-serif`; ctx.fillText(String(stats.total || 0), cx, topY + ph * .78);
-    // feixe vertical do pedestal ao globo
-    const bg = ctx.createLinearGradient(0, topY, 0, cy); bg.addColorStop(0, `rgba(${G},.5)`); bg.addColorStop(1, `rgba(${G},0)`);
-    ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(cx - pw * .3, topY); ctx.lineTo(cx + pw * .3, topY); ctx.lineTo(cx + rad * .85, cy); ctx.lineTo(cx - rad * .85, cy); ctx.closePath(); ctx.fill();
-    // halo e contorno do globo
-    const hg = ctx.createRadialGradient(cx, cy, rad * .2, cx, cy, rad * 1.4); hg.addColorStop(0, `rgba(${G},.16)`); hg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(cx, cy, rad * 1.4, 0, 6.283); ctx.fill();
-    ctx.strokeStyle = `rgba(${G},.35)`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 6.283); ctx.stroke();
-    ctx.strokeStyle = `rgba(${G},.12)`;
-    for (let m = 0; m < 6; m++) { ctx.beginPath(); let pen = false; for (let i = 0; i <= 40; i++) { const la = -Math.PI / 2 + Math.PI * i / 40, lo = m * Math.PI / 6; const q = rot({ x: Math.cos(la) * Math.cos(lo), y: Math.sin(la), z: Math.cos(la) * Math.sin(lo) }, a); if (q.z < 0) { pen = false; continue; } const X = cx + q.x * rad, Y = cy - q.y * rad; pen ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); pen = true; } ctx.stroke(); }
-    for (const p of globe) { const q = rot(p, a); if (q.z < -.05) continue; const al = (p.land ? .9 : .2) * (.35 + q.z * .65); ctx.fillStyle = `rgba(${G},${al})`; const s = p.land ? 2.2 : 1.2; ctx.fillRect(cx + q.x * rad - s / 2, cy - q.y * rad - s / 2, s, s); }
-    // anel orbital
-    ctx.strokeStyle = `rgba(${G},.3)`; ctx.beginPath(); ctx.ellipse(cx, cy, rad * 1.22, rad * .26, -.18, 0, 6.283); ctx.stroke();
-    const oa = t * .9; ctx.fillStyle = `rgb(${G})`; ctx.beginPath(); ctx.arc(cx + Math.cos(oa) * rad * 1.22 * Math.cos(-.18) - Math.sin(oa) * rad * .26 * Math.sin(-.18), cy + Math.cos(oa) * rad * 1.22 * Math.sin(-.18) + Math.sin(oa) * rad * .26 * Math.cos(-.18), 2.6, 0, 6.283); ctx.fill();
-    // empresas no globo e conexões
-    const vis = [];
-    for (const n of nodes) { const q = rot(n.p, a); n.sx = cx + q.x * rad * 1.01; n.sy = cy - q.y * rad * 1.01; n.vis = q.z > 0; if (n.vis) vis.push(n); }
-    ctx.lineWidth = 1;
-    for (let i = 1; i < vis.length && i < 50; i++) { const p1 = vis[i - 1], p2 = vis[i]; ctx.strokeStyle = `rgba(${p2.hot ? R : G},.22)`; ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.quadraticCurveTo((p1.sx + p2.sx) / 2, (p1.sy + p2.sy) / 2 - 22, p2.sx, p2.sy); ctx.stroke(); }
-    for (const n of vis) {
-      const col = n.hot ? R : G, age = t - n.t;
-      ctx.fillStyle = `rgba(${col},.95)`; ctx.beginPath(); ctx.arc(n.sx, n.sy, n === target ? 3.4 : 2.2, 0, 6.283); ctx.fill();
-      if (age < 2.2) { const rr = (age % 1.1) / 1.1; ctx.strokeStyle = `rgba(${col},${.8 * (1 - rr)})`; ctx.beginPath(); ctx.arc(n.sx, n.sy, 4 + rr * 26, 0, 6.283); ctx.stroke(); }
-    }
-    if (target && target.vis) {
-      const col = target.hot ? R : G;
-      ctx.save(); ctx.shadowColor = `rgb(${col})`; ctx.shadowBlur = 12; ctx.strokeStyle = `rgba(${col},.9)`; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(target.sx, target.sy); ctx.stroke(); ctx.restore();
-      ctx.strokeStyle = `rgba(${col},.85)`; ctx.beginPath(); ctx.arc(target.sx, target.sy, 11, 0, 6.283); ctx.stroke();
-      const label = target.name.length > 24 ? target.name.slice(0, 23) + '…' : target.name, tag = ' / ' + target.tag;
-      ctx.font = '700 11px ui-monospace,Menlo,monospace'; ctx.textAlign = 'left'; const w = ctx.measureText(label + tag).width + 16;
-      let lx = target.sx + 18, ly = target.sy - 28; if (lx + w > W - 6) lx = target.sx - 18 - w; if (lx < 6) lx = 6; if (ly < 46) ly = target.sy + 14;
-      ctx.fillStyle = 'rgba(3,16,10,.92)'; ctx.fillRect(lx, ly, w, 22); ctx.strokeStyle = `rgba(${col},.7)`; ctx.strokeRect(lx + .5, ly + .5, w - 1, 21);
-      ctx.fillStyle = '#e8fff3'; ctx.fillText(label, lx + 8, ly + 15); ctx.fillStyle = `rgb(${col})`; ctx.fillText(tag, lx + 8 + ctx.measureText(label).width, ly + 15);
-    }
-    const sec = Math.floor(t); if (sec !== lastSec) { lastSec = sec; hist.push(0); if (hist.length > 40) hist.shift(); drawSpark(); }
-    const tt = el.querySelector('#ccT'); if (tt) tt.textContent = `T+${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
-    raf = requestAnimationFrame(frame);
+    if(!el.classList.contains('on')||completed)return;
+    const sec=Math.floor((now-t0)/1000);
+    if(sec!==lastSec){lastSec=sec;hist.push(0);if(hist.length>40)hist.shift();drawSpark();el.querySelector('#ccT').textContent='T+'+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
+    raf=requestAnimationFrame(frame);
   }
   function drawSpark() {
     const w = sp.clientWidth, h = sp.clientHeight; if (!w) return; spx.clearRect(0, 0, w, h);
@@ -972,8 +926,8 @@ const Scanner = (() => {
     if (i >= 4 && m2.textContent !== 'AGUARD.') { m2.textContent = 'OK'; }
   }
   function node(lead, hot, tag) {
-    let p; for (let k = 0; k < 14; k++) { p = globe[Math.floor(Math.random() * globe.length)]; if (p.land) break; }
-    const n = { p, t: (performance.now() - t0) / 1000, name: lead.name, hot, tag };
+    const n = { t: (performance.now() - t0) / 1000, name: lead.name, hot, tag };
+    el.querySelector('#ccTarget').textContent = lead.name + ' · ' + tag;
     nodes.push(n); target = n; if (nodes.length > 200) nodes.shift();
     if (hist.length) hist[hist.length - 1]++;
     if (hot) { const box = el.querySelector('#ccHot'), d = document.createElement('div'), s = document.createElement('span'), e = document.createElement('em'); s.textContent = lead.name; e.textContent = tag; d.append(s, e); box.prepend(d); while (box.children.length > 12) box.lastChild.remove(); }
@@ -982,24 +936,24 @@ const Scanner = (() => {
     Object.assign(stats, o);
     const set = (id, v) => { const e = el.querySelector('#' + id); if (e && v != null) e.textContent = v; };
     set('a0', stats.none); set('a1', stats.social); set('a2', stats.offline); set('a3', stats.slow); set('a4', stats.external);
-    set('k0', stats.total); set('k2', stats.mobile); set('k3', stats.hot); set('ccHN', stats.hot);
+    set('ccTotal', stats.total); set('k0', stats.total); set('k2', stats.mobile); set('k3', stats.hot); set('ccHN', stats.hot);
     const tot = stats.total || 0;
     setG('gR', tot ? ((stats.none || 0) + (stats.social || 0) + (stats.external || 0) + (stats.offline || 0)) / tot : 0);
     setG('gG', tot ? (stats.opp || 0) / tot : 0);
   }
-  function retarget(name) { const n = nodes.find(x => x.name === name); if (n) target = n; }
+  function retarget(name) { const n=nodes.find(x=>x.name===name);if(n){target=n;el.querySelector('#ccTarget').textContent=n.name+' · '+n.tag;} }
   function open(query) {
     if (!el) build();
-    nodes = []; target = null; stats = {}; hist = [0]; lastSec = -1; lines = 0; onDone = null;
+    nodes = []; target = null; stats = {}; hist = [0]; lastSec = -1; lines = 0; onDone = null; completed=false; el.querySelector('#ccTarget').textContent='Aguardando resultados da busca';
     ['#ccLog', '#ccHot'].forEach(s => el.querySelector(s).innerHTML = '');
     const m1 = el.querySelector('#m1'), m2 = el.querySelector('#m2'); m1.textContent = m2.textContent = 'AGUARD.'; m1.className = m2.className = 'wait';
     stat({ total: 0, none: 0, social: 0, external: 0, offline: 0, slow: 0, mobile: 0, hot: 0, opp: 0 }); step(0);
     el.querySelector('#ccQ').textContent = query; el.querySelector('#ccE').classList.remove('on');
     el.classList.add('on'); document.body.style.overflow = 'hidden';
-    size(); t0 = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+    size(); t0 = performance.now(); cancelAnimationFrame(raf); if(stopGlobe)stopGlobe(); stopGlobe=window.ppStartScannerGlobe(cv); raf = requestAnimationFrame(frame);
   }
-  function done(label, cb) { onDone = cb; step(4); const b = el.querySelector('#ccGo'); b.textContent = label; el.querySelector('#ccE').classList.add('on'); b.focus(); }
-  function close() { if (!el) return; el.classList.remove('on'); cancelAnimationFrame(raf); document.body.style.overflow = ''; }
+  function done(label, cb) { onDone = cb; completed=true; cancelAnimationFrame(raf); if(stopGlobe){stopGlobe();stopGlobe=null;} step(4); const b = el.querySelector('#ccGo'); b.textContent = label; el.querySelector('#ccE').classList.add('on'); b.focus(); }
+  function close() { if (!el) return; el.classList.remove('on'); cancelAnimationFrame(raf); if(stopGlobe){stopGlobe();stopGlobe=null;} document.body.style.overflow = ''; }
   return { open, log, phase, step, node, stat, retarget, done, close, isOpen: () => el && el.classList.contains('on') };
 })();
 
