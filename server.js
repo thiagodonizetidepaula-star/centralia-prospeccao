@@ -618,6 +618,25 @@ function keepAwake() {
   console.log('Status · Manter acordado:', mode === '24h' ? '24h' : '7h–24h (Brasília)', base);
 }
 
+
+/* Prospecta PWA icons: generated from the same verified HD brand asset. */
+const ppIconCache=new Map();
+async function prospectaIcon(size,maskable=false){
+ const key=size+':'+maskable;if(ppIconCache.has(key))return ppIconCache.get(key);
+ const task=(async()=>{
+  const sharp=require('sharp');
+  const source=fs.readFileSync(APP_HTML,'utf8').match(/background-image:url\("data:image\/webp;base64,([A-Za-z0-9+/=]+)"\)/);
+  if(!source)throw Error('Prospecta HD logo missing');
+  const logo=Buffer.from(source[1],'base64');
+  // Crop the globe emblem from the existing brand; no substitute symbol.
+  const emblem=await sharp(logo).extract({left:120,top:0,width:600,height:345}).png().toBuffer();
+  const inner=Math.round(size*(maskable?.68:.92));
+  const art=await sharp(emblem).resize(inner,inner,{fit:'contain',background:{r:0,g:0,b:0,alpha:0}}).png().toBuffer();
+  return sharp({create:{width:size,height:size,channels:4,background:'#080c13'}}).composite([{input:art,gravity:'centre'}]).png().toBuffer();
+ })();
+ ppIconCache.set(key,task);try{return await task}catch(e){ppIconCache.delete(key);throw e}
+}
+
 /* ---------------- Rotas ---------------- */
 http.createServer(async (req, res) => {
   const host = String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
@@ -646,6 +665,12 @@ http.createServer(async (req, res) => {
     const pm = p.match(/^\/p\/([a-z0-9-]+)(\/.*)?$/);
     if (pm) { if (!pm[2]) { res.writeHead(301, { Location: `/p/${pm[1]}/` }); return res.end(); } return servePreview(req, res, pm[1], pm[2], host); }
 
+    if(req.method==='GET'||req.method==='HEAD'){
+      if(p==='/prospecta-v3.webmanifest')return send(res,200,fs.readFileSync(path.join(__dirname,'public','prospecta.webmanifest')),'application/manifest+json; charset=utf-8');
+      if(p==='/prospecta-sw.js')return send(res,200,fs.readFileSync(path.join(__dirname,'public','prospecta-sw.js')),'application/javascript; charset=utf-8',{'Service-Worker-Allowed':'/'});
+      const icon=p.match(/^\/prospecta-icon-v3-(32|180|192|512|maskable-512)\.png$/);
+      if(icon||p==='/favicon.ico'){const variant=icon?icon[1]:'32';const size=variant==='maskable-512'?512:Number(variant);return send(res,200,await prospectaIcon(size,variant==='maskable-512'),'image/png',{'Cache-Control':'public, max-age=86400'});}
+    }
     if (p === '/' || p === '/painel' || p === '/painel/' || p === '/index.html') return send(res, 200, fs.readFileSync(APP_HTML), 'text/html; charset=utf-8', { 'X-Frame-Options': 'DENY', 'X-Robots-Tag': 'noindex' });
     if (p === '/robots.txt') return send(res, 200, 'User-agent: *\nAllow: /privacidade\nAllow: /exclusao-de-dados\nDisallow: /\n', 'text/plain');
     if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');

@@ -6,7 +6,12 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#080c13">
 <title>Prospecta PRO</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2317171b%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23d6ac65%22%2F%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M18%2013H33C43%2013%2049%2020%2049%2028C49%2036%2043%2042%2033%2042H27V53H18V32H33C37%2032%2039%2030%2039%2027C39%2024%2037%2022%2033%2022H18Z%22%2F%3E%3Cellipse%20cx%3D%2232%22%20cy%3D%2232%22%20rx%3D%2229%22%20ry%3D%2215%22%20transform%3D%22rotate(-32%2032%2032)%22%20fill%3D%22none%22%20stroke%3D%22%23eac279%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%2257%22%20cy%3D%2216%22%20r%3D%223%22%20fill%3D%22%23fff4d2%22%2F%3E%3Ccircle%20cx%3D%227%22%20cy%3D%2248%22%20r%3D%223%22%20fill%3D%22%23f0c677%22%2F%3E%3C%2Fsvg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="/prospecta-icon-v3-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/prospecta-icon-v3-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/prospecta-icon-v3-180.png">
+<link rel="manifest" href="/prospecta-v3.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prospecta PRO">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -738,6 +743,7 @@ window.ppOpening();
         <li>Preencha seus dados abaixo para aparecerem nas mensagens e na página do cliente.</li>
       </ol>
     </details>
+    <section class="card" id="pp-install-card" style="margin:0 0 14px"><h2>Instalar Prospecta PRO</h2><p class="sub" id="pp-install-status" style="margin:0 0 12px">Instale o aplicativo na tela inicial ou no computador.</p><button type="button" class="btn p" id="pp-install-button">Instalar aplicativo</button><p id="pp-install-help" class="hint" hidden></p></section>
     <form class="card" id="fSet">
       <h2>Conexões do servidor</h2>
       <div id="healthBox" class="kv" style="margin-bottom:12px"></div>
@@ -2126,6 +2132,20 @@ window.addEventListener('online', () => { if (stateReady && pendingDeletes.size)
  document.addEventListener('pointerout',e=>{if(!e.relatedTarget)reset();},{passive:true});
  window.addEventListener('blur',reset);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
+})();
+</script>
+
+<script>
+(function(){
+ let deferred=null;
+ const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ function refresh(){const b=document.getElementById('pp-install-button'),s=document.getElementById('pp-install-status');if(!b||!s)return;if(standalone()){b.hidden=true;s.textContent='Prospecta PRO aberto como aplicativo instalado.';}else{b.hidden=false;s.textContent=deferred?'O aplicativo está pronto para instalar.':'Instale o aplicativo na tela inicial ou no computador.';}}
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;refresh()});
+ window.addEventListener('appinstalled',()=>{deferred=null;const s=document.getElementById('pp-install-status'),b=document.getElementById('pp-install-button');if(s)s.textContent='Prospecta PRO instalado.';if(b)b.hidden=true;});
+ function init(){refresh();const b=document.getElementById('pp-install-button');if(!b)return;b.addEventListener('click',async()=>{const h=document.getElementById('pp-install-help');if(deferred){const e=deferred;deferred=null;try{await e.prompt();const result=await e.userChoice;if(result.outcome==='accepted'){b.hidden=true;document.getElementById('pp-install-status').textContent='Instalação solicitada.';return}}catch(_){}refresh();}
+ h.hidden=false;h.textContent=/iPad|iPhone|iPod/i.test(navigator.userAgent)?'No Safari, toque em Compartilhar e depois Adicionar à Tela de Início.':'No Chrome ou Edge, abra o menu do navegador e selecione Instalar aplicativo ou Adicionar à tela inicial. Se já estiver instalado, remova o atalho antigo antes de instalar novamente.';});}
+ if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('/prospecta-sw.js',{scope:'/'}).catch(e=>console.warn('Instalação PWA:',e.message));
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
 </body>
