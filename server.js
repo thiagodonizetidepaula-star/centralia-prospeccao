@@ -10,6 +10,7 @@ const TPL = require('./templates.js');
 const IMG = require('./images.js');
 const SEG = require('./segments.js');
 const META = require('./meta.js');
+const CFP = require('./cloudflare-pages.js');
 const dns = require('dns').promises;
 const net = require('net');
 
@@ -42,6 +43,7 @@ async function initDb() {
     create table if not exists cia_previews(slug text primary key, lead jsonb not null, seller jsonb not null default '{}',
       created_at timestamptz default now(), updated_at timestamptz default now(), views int default 0, last_view timestamptz, picks jsonb default '[]');
     alter table cia_previews add column if not exists declined_at timestamptz;
+    alter table cia_previews add column if not exists hosting jsonb;
     create table if not exists cia_media(id text primary key, type text not null, data bytea not null, created_at timestamptz default now());`);
 }
 // Cópia única do banco atual para outro Postgres (MIGRATE_TO). Roda no início, não apaga nada na origem.
@@ -50,10 +52,10 @@ async function migrateTo(url) {
   const dst = new Pool({ connectionString: url, ssl: { rejectUnauthorized: false }, max: 2 });
   const tables = [
     ['cia_kv', ['k', 'v', 'updated_at'], 'k'],
-    ['cia_previews', ['slug', 'lead', 'seller', 'created_at', 'updated_at', 'views', 'last_view', 'picks', 'declined_at'], 'slug'],
+    ['cia_previews', ['slug', 'lead', 'seller', 'created_at', 'updated_at', 'views', 'last_view', 'picks', 'declined_at', 'hosting'], 'slug'],
     ['cia_media', ['id', 'type', 'data', 'created_at'], 'id'],
   ];
-  const JSONB = new Set(['v', 'lead', 'seller', 'picks']);
+  const JSONB = new Set(['v', 'lead', 'seller', 'picks', 'hosting']);
   try {
     for (const [t, cols, key] of tables) {
       const keys = (await pool.query(`select ${key} from ${t}`)).rows.map(r => r[key]);
@@ -110,6 +112,19 @@ const store = {
     const o = mem.previews[slug] || { slug, created_at: new Date().toISOString(), views: 0, picks: [] };
     Object.assign(o, { lead, seller, updated_at: new Date().toISOString() }); mem.previews[slug] = o; flush();
   },
+  async cfReserve(slug,lead,seller,hosting) {
+    if(!pool)throw Error('A hospedagem automática exige banco persistente.');
+    const r=await pool.query('insert into cia_previews(slug,lead,seller,hosting) values($1,$2,$3,$4) on conflict(slug) do nothing returning slug',[slug,lead,seller,hosting]);
+    return r.rowCount===1;
+  },
+  async cfUpdate(slug,hosting) {
+    if(!pool)throw Error('Banco persistente necessário.');
+    await pool.query('update cia_previews set hosting=$2,updated_at=now() where slug=$1 and hosting is not null',[slug,hosting]);
+  },
+  async cfList() {
+    if(!pool)return [];
+    return (await pool.query("select slug, lead->>'name' as name, declined_at, hosting->>'state' as state, hosting->>'url' as url, hosting->>'error' as error from cia_previews where hosting is not null order by created_at desc limit 200")).rows;
+  },
   async prevSetLead(slug, lead) {
     if (pool) { await pool.query('update cia_previews set lead=$2 where slug=$1', [slug, lead]); return; }
     const o = mem.previews[slug]; if (o) { o.lead = lead; flush(); }
@@ -137,7 +152,7 @@ const store = {
     try { return { type: fs.readFileSync(path.join(MEDIA_DIR, id + '.t'), 'utf8'), buf: fs.readFileSync(path.join(MEDIA_DIR, id)) }; } catch (e) { return null; }
   },
   async prevStats() {
-    if (pool) { const r = await pool.query('select slug, views, last_view, picks, declined_at, updated_at from cia_previews'); return r.rows; }
+    if (pool) { const r = await pool.query("select slug, views, last_view, picks, declined_at, updated_at, hosting->>'state' as hosting_state, hosting->>'url' as hosting_url from cia_previews"); return r.rows; }
     return Object.values(mem.previews).map(({ slug, views, last_view, picks, declined_at, updated_at }) => ({ slug, views, last_view, picks, declined_at, updated_at }));
   }
 };
@@ -530,6 +545,10 @@ function backBar(html, base, n, total) {
 async function servePreview(req, res, slug, rest, host) {
   const p = await store.prevGet(slug);
   if (!p) return send(res, 404, notFound(), 'text/html; charset=utf-8');
+  if(p.hosting?.provider==='cloudflare-pages'){
+    if(p.hosting.state==='active'&&p.hosting.url){res.writeHead(302,{Location:p.hosting.url,'Cache-Control':'no-store'});return res.end();}
+    return send(res,410,notFound(),'text/html; charset=utf-8');
+  }
   const lead = { ...p.lead, slug };
   const path0 = new URL(req.url, 'http://x').pathname, base = path0.slice(0, path0.length - (rest || '').length).replace(/\/?$/, '/');
   const trackView = () => { if (!/[?&]preview=1/.test(req.url) && !/bot|crawl|spider|preview|facebookexternalhit|whatsapp/i.test(req.headers['user-agent'] || '')) store.prevView(slug).catch(() => {}); };
@@ -562,6 +581,144 @@ async function servePreview(req, res, slug, rest, host) {
   send(res, 200, html, 'text/html; charset=utf-8', { 'Cache-Control': 'public, max-age=60', 'X-Frame-Options': 'SAMEORIGIN' });
 }
 const notFound = () => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prévia não encontrada</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px system-ui;background:#f4f6fa;color:#152039;text-align:center;padding:24px}</style></head><body><div><h1>Prévia não encontrada</h1><p>Confira o link recebido ou fale com quem te enviou.</p></div></body></html>`;
+
+/* ---------------- Hospedagem Cloudflare Pages ---------------- */
+const CF_ORIGIN=(()=>{try{const u=new URL(process.env.CF_PUBLIC_ORIGIN||process.env.RENDER_EXTERNAL_URL||'https://centralia-prospect-pro.onrender.com');return u.protocol==='https:'?u.origin:'';}catch(_){return '';}})();
+const cfReady=()=>!!pool&&!!PASS&&!!CF_ORIGIN;
+const cfQuotaKey=()=> 'cf:quota:'+new Date().toISOString().slice(0,7);
+async function cfConfig(){
+  const s=await store.kvGet('cf:settings')||{};let credentials=null;
+  try{
+    if(process.env.CLOUDFLARE_ACCOUNT_ID&&process.env.CLOUDFLARE_API_TOKEN)credentials={account:process.env.CLOUDFLARE_ACCOUNT_ID,token:process.env.CLOUDFLARE_API_TOKEN};
+    else if(s.sealed)credentials=CFP.unseal(SECRET,s.sealed);
+    if(credentials&&!CFP.valid(credentials.account,credentials.token))credentials=null;
+  }catch(_){credentials=null;}
+  return {s,credentials,enabled:cfReady()&&!!credentials&&s.enabled===true,autoRemove:s.autoRemove!==false};
+}
+async function cfStatus(verify=false){
+  const c=await cfConfig(),r={ready:cfReady(),configured:!!c.credentials,enabled:c.enabled,autoRemove:c.autoRemove,limit:CFP.LIMIT,monthLimit:CFP.MONTH_LIMIT,monthUsed:(await store.kvGet(cfQuotaKey()))?.count||0,projects:await store.cfList()};
+  if(verify&&c.credentials){try{r.total=await CFP.client(c.credentials).count();r.verified=true;}catch(_){r.verified=false;}}
+  return r;
+}
+let cfQueue=Promise.resolve();
+function cfSerial(fn){const p=cfQueue.then(fn,fn);cfQueue=p.catch(()=>{});return p;}
+function cfFail(message,status=409){const e=Error(message);e.status=status;throw e;}
+async function cfIsSold(row){
+  if(!row)return false;
+  const crm=await store.kvGet('state');
+  return row.lead?.status==='fechado'||(crm?.leads||[]).some(l=>(l.slug===row.slug||(row.lead?.id&&l.id===row.lead.id))&&l.status==='fechado');
+}
+async function cfPublish(slug,lead,seller){
+  return cfSerial(async()=>{
+    const prior=await store.prevGet(slug);
+    if(prior)cfFail('Esse identificador já está em uso. Nenhum link foi substituído.');
+    const c=await cfConfig();if(!c.enabled)cfFail('Ative a hospedagem automática nas Configurações.');
+    const api=CFP.client(c.credentials);
+    if(await api.count()>=CFP.LIMIT)cfFail('Limite preventivo de 90 projetos atingido. Remova apenas prévias não utilizadas.',429);
+    const key=cfQuotaKey(),quota=await store.kvGet(key)||{count:0};
+    if(quota.count>=CFP.MONTH_LIMIT)cfFail('Limite preventivo mensal de publicações atingido.',429);
+    const token=crypto.randomBytes(32).toString('hex'),name=CFP.nameOf(lead.name),built=CFP.build(lead,seller,TPL,backBar,CF_ORIGIN,token);
+    let h={provider:'cloudflare-pages',state:'publishing',name,eventToken:token,models:built.models,createdAt:new Date().toISOString()};
+    if(!await store.cfReserve(slug,lead,seller,h))cfFail('Já existe uma publicação com esse identificador.');
+    let owned=null;
+    try{
+      await store.kvSet(key,{count:quota.count+1});
+      owned=await api.create(name);h={...h,owned};await store.cfUpdate(slug,h);
+      const d=await api.deploy(owned,built.files,token);
+      h={...h,state:'active',url:d.url,deploymentId:d.deploymentId,publishedAt:new Date().toISOString()};
+      await store.cfUpdate(slug,h);
+      return {url:h.url,slug,imgs:lead.imgs||null,hosting:'cloudflare',models:built.models};
+    }catch(e){
+      let cleaned=false;if(owned){try{await api.remove(owned);cleaned=true;}catch(_){}}
+      h={...h,state:cleaned?'failed_removed':'failed',error:String(e.message).slice(0,240)};
+      await store.cfUpdate(slug,h);cfFail('Publicação não concluída. '+h.error,503);
+    }
+  });
+}
+async function cfRemove(row,manual=false){
+  if(row?.hosting?.provider!=='cloudflare-pages')cfFail('Prévia antiga ou não gerenciada. Exclusão bloqueada.');
+  let h=row.hosting;
+  if(['removed','failed_removed'].includes(h.state))return {ok:true,removed:true};
+  if(h.state==='publishing')cfFail('Publicação em andamento. Exclusão bloqueada.');
+  if(await cfIsSold(row))cfFail('Proposta fechada: site preservado.');
+  if(!manual&&!row.declined_at)cfFail('Não há recusa confirmada.');
+  if(!h.owned?.id)cfFail('A identidade do projeto remoto não está confirmada. Nenhum projeto foi excluído.');
+  const c=await cfConfig();if(!c.credentials)cfFail('Cloudflare desconectado. Exclusão pendente.');
+  h={...h,state:'delete_pending',deleteRequestedAt:new Date().toISOString()};await store.cfUpdate(row.slug,h);
+  try{
+    await CFP.client(c.credentials).remove(h.owned);
+    await store.cfUpdate(row.slug,{...h,state:'removed',removedAt:new Date().toISOString(),error:null});
+    return {ok:true,removed:true};
+  }catch(e){
+    await store.cfUpdate(row.slug,{...h,error:String(e.message).slice(0,240)});
+    return {ok:true,removed:false,pending:true};
+  }
+}
+async function cfEvent(req,res){
+  const b=await readBody(req,4096);
+  if(!slugOk(String(b.slug||'')))return json(res,400,{error:'Proposta inválida.'});
+  const row=await store.prevGet(b.slug),h=row?.hosting,origin=String(req.headers.origin||'');
+  if(h?.provider!=='cloudflare-pages'||!h.url||origin!==new URL(h.url).origin||!CFP.sameToken(b.token,h.eventToken))return json(res,403,{error:'Proposta não autorizada.'});
+  const respond=(status,obj)=>send(res,status,obj,'application/json; charset=utf-8',{'Access-Control-Allow-Origin':origin,'Vary':'Origin'});
+  if(b.type==='view'){
+    if(h.state==='active'&&!/bot|crawl|spider|preview|ProspectaVerifier/i.test(req.headers['user-agent']||''))await store.prevView(b.slug);
+    return respond(200,{ok:true});
+  }
+  if(b.type==='pick'){
+    if(h.state!=='active'||row.declined_at)return respond(409,{error:'Proposta indisponível.'});
+    if(!h.models?.includes(Number(b.n)))return respond(400,{error:'Modelo inválido.'});
+    await store.prevPick(b.slug,Number(b.n));return respond(200,{ok:true});
+  }
+  if(b.type!=='decline')return respond(400,{error:'Evento inválido.'});
+  try{
+    const result=await cfSerial(async()=>{
+      const fresh=await store.prevGet(b.slug);
+      if(await cfIsSold(fresh))cfFail('Proposta fechada: site preservado.');
+      if(fresh.hosting.state==='removed')return {ok:true,removed:true};
+      if(!['active','delete_pending'].includes(fresh.hosting.state))cfFail('Proposta indisponível.');
+      await store.prevDecline(b.slug);
+      const c=await cfConfig();
+      if(!c.autoRemove)return {ok:true,removed:false};
+      try{return await cfRemove(await store.prevGet(b.slug));}
+      catch(e){await store.cfUpdate(b.slug,{...fresh.hosting,state:'delete_pending',error:String(e.message).slice(0,240)});return {ok:true,removed:false,pending:true};}
+    });
+    return respond(200,result);
+  }catch(e){return respond(e.status||500,{error:e.message||'Falha ao registrar a recusa.'});}
+}
+async function cfAdmin(req,res,p){
+  if(!cfReady())return json(res,503,{error:'A integração exige senha ativa, HTTPS e banco persistente.'});
+  if(p==='/api/cf/status'&&req.method==='GET')return json(res,200,await cfStatus(new URL(req.url,'http://x').searchParams.get('verify')==='1'));
+  if(p==='/api/cf/connect'&&req.method==='POST'){
+    const b=await readBody(req,4096),account=String(b.account||'').trim(),token=String(b.token||'').trim();
+    if(!CFP.valid(account,token))return json(res,400,{error:'Informe o Account ID e um token API Pages válido.'});
+    return json(res,200,await cfSerial(async()=>{
+      const c=await cfConfig();
+      if(c.credentials&&c.credentials.account!==account&&(await store.cfList()).some(x=>!['removed','failed_removed'].includes(x.state)))cfFail('Há projetos ativos na conta anterior. Troca de conta bloqueada.');
+      const total=await CFP.client({account,token}).count();
+      await store.kvSet('cf:settings',{...c.s,sealed:CFP.seal(SECRET,{account,token}),enabled:false,autoRemove:c.autoRemove});
+      return {...await cfStatus(),verified:true,total};
+    }));
+  }
+  if(p==='/api/cf/settings'&&req.method==='PUT'){
+    const b=await readBody(req,4096);
+    return json(res,200,await cfSerial(async()=>{
+      const c=await cfConfig();
+      if(b.enabled===true&&!c.credentials)cfFail('Conecte o Cloudflare antes de ativar.');
+      await store.kvSet('cf:settings',{...c.s,enabled:b.enabled===true,autoRemove:b.autoRemove===true});
+      return cfStatus();
+    }));
+  }
+  if(p==='/api/cf/remove'&&req.method==='POST'){
+    const b=await readBody(req,4096);
+    if(!slugOk(String(b.slug||''))||b.confirm!==b.slug)return json(res,400,{error:'Confirmação inválida.'});
+    return json(res,200,await cfSerial(async()=>{
+      const row=await store.prevGet(b.slug);
+      if(row?.hosting?.state==='active'&&!(await cfIsSold(row)))await store.prevDecline(b.slug);
+      return cfRemove(await store.prevGet(b.slug),true);
+    }));
+  }
+  return json(res,404,{error:'Rota não encontrada'});
+}
 
 /* ---------------- Homologação: empresas fictícias para testar os modelos ---------------- */
 const DEMO = [
@@ -741,21 +898,23 @@ http.createServer(async (req, res) => {
       console.log('meta exclusao solicitada', code);
       return json(res, 200, { url: `${metaRedirect(req).replace('/api/meta/callback', '')}/exclusao-de-dados?codigo=${code}`, confirmation_code: code });
     }
+    if (p === '/api/cf/event' && req.method === 'POST') return await cfEvent(req,res);
     if (p === '/api/pick' && req.method === 'POST') {
       const b = await readBody(req, 2e3);
-      if (slugOk(String(b.slug || '')) && TPL.has(+b.n)) await store.prevPick(b.slug, +b.n);
+      if (slugOk(String(b.slug || '')) && TPL.has(+b.n) && !(await store.prevGet(b.slug))?.hosting) await store.prevPick(b.slug, +b.n);
       return json(res, 200, { ok: true });
     }
 
     if (p === '/api/decline' && req.method === 'POST') {
       const b = await readBody(req, 2e3);
-      if (slugOk(String(b.slug || ''))) await store.prevDecline(b.slug);
+      if (slugOk(String(b.slug || '')) && !(await store.prevGet(b.slug))?.hosting) await store.prevDecline(b.slug);
       return json(res, 200, { ok: true });
     }
 
     // API protegida
     if (p.startsWith('/api/')) {
       if (!authed(req)) return json(res, 401, { error: 'Entre com sua senha.' });
+      if (p.startsWith('/api/cf/')) return await cfAdmin(req,res,p);
       if (p === '/api/meta/status') return json(res, 200, metaPublic(await metaConn()));
       if (p === '/api/meta/connect') { if (!META.configured()) return json(res, 400, { error: 'Faltam META_APP_ID e META_APP_SECRET no servidor.' }); return json(res, 200, { url: META.loginUrl(metaRedirect(req)) }); }
       if (p === '/api/meta/disconnect' && req.method === 'POST') { await store.kvSet('meta:conn', null); return json(res, 200, { ok: true }); }
@@ -784,7 +943,13 @@ http.createServer(async (req, res) => {
         const b = await readBody(req, 20e6); // lead com até alguns arquivos de site próprio (siteFiles) + overhead do JSON
         const slug = String(b.slug || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 50).replace(/^-+|-+$/g, '');   // tolera link fora do padrão em vez de recusar
         if (!slugOk(slug) || !b.lead?.name) return json(res, 400, { error: 'Dados da prévia inválidos.' });
-        const { _draft, _which, notes, stockPhotos, ...lead } = b.lead;
+        const prior=await store.prevGet(slug),cf=await cfConfig();
+        if(prior&&(prior.hosting||cf.enabled||prior.declined_at||prior.picks?.length||Number(prior.views)>0||['enviado','respondeu','negociando','fechado','perdido'].includes(b.lead.status))){
+          if(prior.lead?.id&&b.lead.id&&prior.lead.id!==b.lead.id)return json(res,409,{error:'Este identificador pertence a outra proposta. Nenhuma prévia foi alterada.'});
+          if(prior.hosting&&prior.hosting.state!=='active')return json(res,409,{error:'Prévia encerrada ou com publicação pendente. Consulte Configurações.'});
+          return json(res,200,{url:prior.hosting?.url||previewLink(host,slug),slug,preserved:true,hosting:prior.hosting?'cloudflare':'legacy'});
+        }
+        const { _draft, _which, notes, stockPhotos, hosting, ...lead } = b.lead;
         lead.slug = slug;
         if (Array.isArray(lead.siteFiles) && lead.siteFiles.length) {
           if (lead.siteFiles.length > 4) return json(res, 400, { error: 'No máximo 4 opções de site por lead.' });
@@ -798,8 +963,9 @@ http.createServer(async (req, res) => {
           }
         } else if (lead.siteHtml) { delete lead.imgs; delete lead.models; } // formato antigo (1 arquivo): idem
         else { try { lead.imgs = await imagesFor(lead, 40000); } catch (e) { console.error('manifesto', slug, e.message); delete lead.imgs; } }
+        if(cf.enabled)return json(res,200,await cfPublish(slug,lead,b.seller||{}));
         await store.prevSet(slug, lead, b.seller || {});
-        return json(res, 200, { url: previewLink(host, slug), slug, imgs: lead.imgs || null });
+        return json(res, 200, { url: previewLink(host, slug), slug, imgs: lead.imgs || null, hosting:'legacy' });
       }
       if (p === '/api/segments') return json(res, 200, SEG.CATALOG.map(x => ({ id: x.id, name: x.name, group: x.group })));
       if (p === '/api/previews') return json(res, 200, await store.prevStats());

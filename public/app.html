@@ -829,6 +829,25 @@ window.ppOpening();
       </ol>
     </details>
     <section class="card" id="pp-install-card" style="margin:0 0 14px"><h2>Instalar Prospecta PRO</h2><p class="sub" id="pp-install-status" style="margin:0 0 12px">Instale o aplicativo na tela inicial ou no computador.</p><button type="button" class="btn p" id="pp-install-button">Instalar aplicativo</button><p id="pp-install-help" class="hint" hidden></p></section>
+    <details class="card blk" id="cfPanel">
+      <summary style="cursor:pointer;font-weight:700">Hospedagem automática · Cloudflare Pages</summary>
+      <p class="sub" style="margin:12px 0">Publicação e remoção de novas prévias nos bastidores. Links antigos não são migrados ou substituídos.</p>
+      <div id="cfStatus" class="kv"><span>Conexão</span><b>Verificando…</b></div>
+      <div id="cfConnect" hidden style="margin-top:14px">
+        <div class="f"><label for="cfAccount">Account ID do Cloudflare</label><input id="cfAccount" autocomplete="off" spellcheck="false" maxlength="32" placeholder="Identificador da conta"></div>
+        <div class="f"><label for="cfToken">Token API (somente Pages · Edit)</label><input id="cfToken" type="password" autocomplete="new-password" spellcheck="false" placeholder="Token de acesso"></div>
+        <button type="button" class="btn sm p" id="cfConnectBtn">Conectar com segurança</button>
+        <p class="hint">Crie um token em <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener noreferrer">API Tokens do Cloudflare</a> com permissão Pages: Edit, restrita à conta de hospedagem. O token fica criptografado no servidor, não no navegador.</p>
+      </div>
+      <div id="cfOptions" hidden style="margin-top:14px">
+        <label class="row" style="margin:10px 0;gap:8px"><input type="checkbox" id="cfEnable" style="width:auto"> Publicar novas prévias automaticamente no Cloudflare</label>
+        <label class="row" style="margin:10px 0;gap:8px"><input type="checkbox" id="cfRemoveAuto" style="width:auto"> Remover prévia após recusa confirmada</label>
+        <button type="button" class="btn sm p" id="cfSaveBtn">Salvar hospedagem</button>
+      </div>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn sm" id="cfVerifyBtn">Verificar conexão e limite</button><button type="button" class="btn sm" id="cfRefreshBtn">Atualizar lista</button></div>
+      <p class="hint">Limites preventivos: 90 projetos na conta, 200 tentativas por mês. Um projeto por proposta, todos os modelos juntos. Nenhuma contratação automática.</p>
+      <div id="cfProjects" style="margin-top:12px"></div>
+    </details>
     <form class="card" id="fSet">
       <h2>Conexões do servidor</h2>
       <div id="healthBox" class="kv" style="margin-bottom:12px"></div>
@@ -1412,6 +1431,8 @@ async function publish(leads, onStep = t => toast(t)){
     if (!l.siteHtml && !l.siteFiles?.length && !l.models && !l.publishedAt) l.models = [TPL.rank(l)[0].n];   // sem arquivo próprio: foco em 1 modelo só (o que mais combina) até a finalização
     const r = await api('/api/publish', { method:'POST', body: JSON.stringify({ slug:l.slug, lead:{...l,siteCandidate:undefined}, seller:seller() }) });
     if (r.slug) l.slug = r.slug;
+    if(r.preserved){l.previewUrl=r.url;l.publishedAt=l.publishedAt||Date.now();toast('Link existente preservado. Nenhum modelo enviado foi substituído.');continue;}
+    l.hosting=r.hosting||'legacy';
     if (r.imgs) { l.imgs = r.imgs; delete l.stockPhotos; }
     l.pubModels = TPL.modelsOf(l);
     l.previewUrl = r.url; l.publishedAt = Date.now(); if (l.status === 'novo') l.status = 'previa';
@@ -1443,7 +1464,8 @@ function applyStats(){
   let changed = 0;
   for (const l of S.leads) {
     const ps = l.slug && PSTATS[l.slug]; if (!ps) continue;
-    if (ps.declined_at && !l.declinedAt) { l.declinedAt = ps.declined_at; l.status = 'perdido'; l.lostReason = 'Recusou pela prévia'; changed++; }
+    if (ps.declined_at && !l.declinedAt && l.status!=='fechado') { l.declinedAt = ps.declined_at; l.status = 'perdido'; l.lostReason = 'Recusou pela prévia'; changed++; }
+    if(ps.hosting_state&&l.hostingState!==ps.hosting_state){l.hostingState=ps.hosting_state;changed++;}
     const pk = ps.picks && ps.picks.length ? ps.picks[ps.picks.length-1] : null;
     if (pk && (l.chosenModel !== pk.n || !l.chosenAt)) { l.chosenModel = pk.n; l.chosenAt = pk.at; if (['novo','previa','enviado','respondeu'].includes(l.status)) l.status = 'negociando'; changed++; }
   }
@@ -1715,6 +1737,7 @@ $('#segs').innerHTML = SEGS.map(s => `<option value="${s}">`).join('');
 let curTab = 'painel';
 function goTab(t){
   curTab = t;
+  if(t==='ajustes'&&document.getElementById('cfPanel')?.open)loadCf();
   document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-'+t));
   render(); scrollTo(0,0);
@@ -2101,6 +2124,47 @@ function renderHealth(){
   box.innerHTML = `<span>Google Places</span>${ok(h.google)}<span>Pesquisa web (Brave Search API)</span>${h.webDiscovery ? ok(true) : '<b style="color:var(--warm)">Desativada · pesquisa manual disponível</b>'}<span>Limite de pesquisa web</span><b>${esc(webQuotaText(h.webQuota))}</b><span>Fonte web</span><a href="https://brave.com/search/api/" target="_blank" rel="noopener noreferrer">Brave Search API</a><span>Banco de dados</span>${h.db === 'postgres' ? ok(true) : '<b style="color:var(--warm)">Temporário (some ao reiniciar)</b>'}<span>Prévias em</span><b>${h.domain ? esc('nome-da-empresa.' + h.domain) : esc(location.host + '/p/nome-da-empresa')}</b>`;
 }
 async function checkHealth(){ try { HEALTH = await api('/api/health'); } catch(e) { HEALTH = {}; } document.querySelectorAll('[data-homolog-demo]').forEach(el=>el.hidden=!HEALTH.homolog); dots(); loadMeta(); }
+let CFST={};
+async function loadCf(verify=false){
+  const box=document.getElementById('cfStatus');if(!box||!TOKEN)return;
+  try{
+    CFST=await api('/api/cf/status'+(verify?'?verify=1':''));
+    const c=CFST;
+    box.innerHTML='<span>Integração</span><b>'+(!c.ready?'Indisponível neste ambiente':c.configured?(c.enabled?'Ativada':'Conectada · publicação desativada'):'Aguardando token API')+'</b><span>Exclusão automática</span><b>'+(c.autoRemove?'Ativada após recusa':'Desativada')+'</b><span>Publicações do mês</span><b>'+Number(c.monthUsed||0)+' / '+Number(c.monthLimit||200)+'</b>'+(c.total!==undefined?'<span>Projetos na conta</span><b>'+Number(c.total)+' / '+Number(c.limit)+'</b>':'')+(c.verified===false?'<span>Verificação</span><b>Falhou · confira as permissões</b>':'');
+    $('#cfConnect').hidden=!c.ready||c.configured;$('#cfOptions').hidden=!c.ready||!c.configured;
+    $('#cfEnable').checked=!!c.enabled;$('#cfRemoveAuto').checked=!!c.autoRemove;
+    const labels={active:'Publicada',publishing:'Publicando',delete_pending:'Exclusão pendente',removed:'Removida',failed:'Falha · revisão necessária',failed_removed:'Falhou · projeto removido'};
+    const projects=(c.projects||[]).slice(0,200);
+    $('#cfProjects').innerHTML=projects.length?'<h3>Prévias gerenciadas ('+projects.length+')</h3>'+projects.map(p=>{
+      const safe=typeof p.url==='string'&&/^https:\/\/[a-z0-9-]+\.pages\.dev\/$/.test(p.url);
+      const removable=['active','delete_pending','failed'].includes(p.state);
+      return '<div class="row" style="gap:8px;flex-wrap:wrap;border-top:1px solid var(--ln);padding:10px 0"><div class="sp" style="min-width:120px"><b>'+esc(p.name||p.slug)+'</b><p class="hint">'+esc(labels[p.state]||p.state||'')+'</p>'+(p.error?'<p class="hint">'+esc(p.error)+'</p>':'')+'</div>'+(safe&&p.state==='active'?'<a class="btn sm" target="_blank" rel="noopener" href="'+esc(p.url)+'">Abrir</a>':'')+(removable?'<button type="button" class="btn sm d" data-cf-remove="'+esc(p.slug)+'">Remover prévia</button>':'')+'</div>';
+    }).join(''):'<p class="hint">Nenhuma nova prévia gerenciada.</p>';
+  }catch(e){box.textContent=e.message||'Não foi possível verificar a hospedagem.';}
+}
+document.getElementById('cfPanel')?.addEventListener('toggle',e=>{if(e.target.open)loadCf()});
+document.getElementById('cfVerifyBtn')?.addEventListener('click',()=>loadCf(true));
+document.getElementById('cfRefreshBtn')?.addEventListener('click',()=>loadCf());
+document.getElementById('cfConnectBtn')?.addEventListener('click',async()=>{
+  const btn=$('#cfConnectBtn'),token=$('#cfToken').value.trim(),account=$('#cfAccount').value.trim();
+  if(!token||!account)return toast('Informe o Account ID e o token de Pages.',true);
+  btn.disabled=true;
+  try{await api('/api/cf/connect',{method:'POST',body:JSON.stringify({account,token})});$('#cfToken').value='';$('#cfAccount').value='';toast('Cloudflare conectado. Ative a publicação nas opções.');await loadCf(true);}
+  catch(e){$('#cfToken').value='';toast(e.message,true);}finally{btn.disabled=false;}
+});
+document.getElementById('cfSaveBtn')?.addEventListener('click',async()=>{
+  const btn=$('#cfSaveBtn');btn.disabled=true;
+  try{await api('/api/cf/settings',{method:'PUT',body:JSON.stringify({enabled:$('#cfEnable').checked,autoRemove:$('#cfRemoveAuto').checked})});toast('Configuração salva.');await loadCf();}
+  catch(e){toast(e.message,true);}finally{btn.disabled=false;}
+});
+document.getElementById('cfProjects')?.addEventListener('click',async e=>{
+  const btn=e.target.closest('[data-cf-remove]');if(!btn)return;
+  const slug=btn.dataset.cfRemove;
+  if(!confirm('Retirar do ar somente esta prévia? O histórico permanece. Propostas fechadas não podem ser excluídas.'))return;
+  btn.disabled=true;
+  try{const r=await api('/api/cf/remove',{method:'POST',body:JSON.stringify({slug,confirm:slug})});toast(r.removed?'Prévia removida.':'Exclusão pendente. Tente novamente nas configurações.',!r.removed);await loadCf();loadStats();}
+  catch(e){toast(e.message,true);}finally{btn.disabled=false;}
+});
 let META_ST = {};
 async function loadMeta(){
   try { META_ST = await api('/api/meta/status'); } catch(e) { META_ST = {}; }
