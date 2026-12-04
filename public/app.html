@@ -447,9 +447,76 @@ main .kpi .kpi-icon{transition:transform .25s,color .25s,background .25s}
 .stamp{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:6px;border:2px solid currentColor;transform:rotate(-2deg);margin:6px 0 2px}
 .stamp.red{color:#b91c1c;background:#fff5f5}.stamp.green{color:#15803d;background:#f3fdf6}.stamp.yellow{color:#a16207;background:#fffbea}
 .sq-out{font-size:13px;color:var(--mut);margin:10px 0 0}
+
+/* Prospecta orbital entry — isolated from dashboard */
+#login.login{padding:0;display:grid;grid-template-columns:minmax(0, 7fr) minmax(320px, 3fr);place-items:stretch;background:#fff;overflow:auto}
+#login .pp-login-art{position:relative;min-height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#15202e,#040609 65%);color:#fff}
+#login .pp-login-art canvas,#pp-opening canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#login .pp-login-caption{position:absolute;left:6%;bottom:7%;right:6%;pointer-events:none}
+#login .pp-login-caption strong{font-size:clamp(24px,3vw,50px);letter-spacing:-1px;display:block;color:white}
+#login .pp-login-caption span{font-size:11px;letter-spacing:3px;color:#c7b5a3}
+#login .pp-login-brand{position:absolute;top:5%;left:6%;font-size:11px;letter-spacing:3px;color:#f0e3d2}
+#login > form.card{align-self:center;justify-self:center;box-sizing:border-box;width:min(100%,420px);padding:clamp(24px,4vw,48px);background:#fff;border:0!important;box-shadow:none!important;border-radius:0;backdrop-filter:none;color:#142744}
+#login > form.card:before,#login > form.card:after{display:none}
+#login > form.card .brand{color:#142744}#login > form.card .brand b{color:#9b6d2e}
+#login > form.card .btn.p{background:#142744;color:#fff;border-color:#142744}
+#pp-opening{position:fixed;inset:0;z-index:2147483000;background:#030201;color:#fff;overflow:hidden;font-family:system-ui,sans-serif;transition:opacity .25s ease}
+#pp-opening .pp-intro-brand{position:absolute;top:5%;left:5%;font-size:10px;letter-spacing:3px;color:#c8b29b}
+#pp-opening .pp-intro-copy{position:absolute;top:58%;width:100%;text-align:center;pointer-events:none}
+#pp-opening .pp-intro-logo{font-size:clamp(35px,7vw,84px);font-weight:650;font-style:italic;letter-spacing:-2px;text-shadow:0 0 30px #ff922b55;line-height:1.2}
+#pp-opening .pp-intro-logo b{font-weight:600;color:#ffac35;border:1px solid #ff9c24;border-radius:7px;padding:0 .14em}
+#pp-opening .pp-intro-tag{font-size:clamp(8px,1.2vw,12px);letter-spacing:3px;margin:18px 12px;color:#e6ddd4}
+#pp-opening .pp-intro-track{width:min(40%,250px);height:3px;background:#432511;margin:24px auto 12px;border-radius:5px;overflow:hidden}
+#pp-opening .pp-intro-fill{width:0;height:100%;background:linear-gradient(90deg,#ed5900,#fff0b3);box-shadow:0 0 15px orange}
+#pp-opening .pp-intro-status{font-size:9px;letter-spacing:2px;color:#c7a88b}
+#pp-opening .pp-intro-skip{position:absolute;bottom:4%;right:4%;padding:9px 14px;border:1px solid #80502c;border-radius:8px;background:#181009;color:#ffcb91;cursor:pointer}
+@media(max-width:760px){#login.login{grid-template-columns:1fr;grid-template-rows:minmax(220px,42dvh) auto;align-content:start}#login .pp-login-art{min-height:220px}#login .pp-login-caption{bottom:5%}#login .pp-login-caption strong{font-size:23px}#login .pp-login-caption span{font-size:8px;letter-spacing:1px}#login > form.card{padding:24px;align-self:start}}
+@media(prefers-reduced-motion:reduce){#pp-opening{transition:none}}
+
 </style>
 </head>
 <body>
+<script>
+(function(){
+'use strict';
+const rad=Math.PI/180,vec=(lon,lat)=>[Math.cos(lat)*Math.sin(lon),Math.sin(lat),Math.cos(lat)*Math.cos(lon)];
+const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cityCoords=[[-46.63,-23.55],[-74,40.7],[-.12,51.5],[139.69,35.68],[55.27,25.2],[-58.38,-34.6],[28.04,-26.2],[103.82,1.35],[-43.17,-22.9],[2.35,48.86],[72.88,19.07],[-118,34],[151,-34],[-99,19],[-77,-12],[31,30],[37,55],[121,31]];
+const cities=cityCoords.map(p=>vec(p[0]*rad,p[1]*rad));
+const routes=[[0,1],[0,2],[0,5],[0,6],[1,2],[2,4],[4,10],[10,7],[7,3],[0,8],[2,9],[1,11],[11,13],[13,14],[14,0],[2,16],[4,15],[7,12],[3,17]].map(([i,k])=>{let v=cities[i],u=cities[k],a=Math.acos(Math.max(-1,Math.min(1,v.reduce((s,x,n)=>s+x*u[n],0))));return Array.from({length:51},(_,j)=>{let f=j/50;return[v.map((x,n)=>(x*Math.sin((1-f)*a)+u[n]*Math.sin(f*a))/(Math.sin(a)||1)),1+.19*Math.sin(Math.PI*f)]})});
+const fallback=[ [[-168,65],[-140,72],[-95,75],[-55,55],[-80,25],[-97,15],[-123,35]], [[-81,12],[-50,10],[-34,-5],[-58,-55],[-73,-42]], [[-10,36],[-10,58],[30,72],[65,76],[130,72],[178,60],[145,35],[105,5],[75,8],[45,30],[30,40]], [[-17,35],[32,36],[51,12],[37,-23],[19,-35],[-5,-5]], [[112,-12],[153,-12],[153,-39],[115,-35]], [[-73,60],[-20,65],[-20,82],[-62,83]] ];
+let points=[];
+function maskPoints(polys){const m=document.createElement('canvas');m.width=720;m.height=360;const g=m.getContext('2d',{willReadFrequently:true});g.fillStyle='white';for(const poly of polys){g.beginPath();for(const ring of poly){ring.forEach((p,i)=>{const x=(p[0]+180)*2,y=(90-p[1])*2;i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath()}g.fill('evenodd')}const px=g.getImageData(0,0,720,360).data;const out=[];for(let lat=-80;lat<=80;lat+=1.25){for(let lon=-179;lon<179;lon+=1.25/Math.max(.17,Math.cos(lat*rad))){if(px[4*(Math.floor((90-lat)*2)*720+Math.floor((lon+180)*2))+3]>128){const v=Math.abs(Math.sin(lon*12.9898+lat*78.233)*43758.5453)%1;out.push([vec(lon*rad,lat*rad),Math.min(3,Math.floor(v*4))])}}}return out}
+try{points=maskPoints(fallback.map(r=>[r]))}catch(_){}
+fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>{if(!r.ok)throw Error('map');return r.json()}).then(d=>{const tr=d.transform,arcs=d.arcs.map(a=>{let x=0,y=0;return a.map(p=>{x+=p[0];y+=p[1];return[x*tr.scale[0]+tr.translate[0],y*tr.scale[1]+tr.translate[1]]})});const polys=[];for(const geo of d.objects.countries.geometries){for(const poly of geo.type==='Polygon'?[geo.arcs]:geo.arcs){polys.push(poly.map(ring=>ring.flatMap(i=>i>=0?arcs[i]:arcs[~i].slice().reverse())))}}points=maskPoints(polys)}).catch(()=>{});
+function globe(canvas,splash,onTick,onEnd){
+const ctx=canvas.getContext('2d',{alpha:true});if(!ctx){onEnd&&onEnd();return()=>{}}
+let raf=0,last=-100,start=performance.now(),stopped=false;
+const particles=Array.from({length:180},(_,i)=>[i*2.39996,Math.random(),Math.random()]);
+function paint(now){const rect=canvas.getBoundingClientRect();const w=Math.round(rect.width),h=Math.round(rect.height);if(!w||!h)return;const scale=Math.min(1.25,window.devicePixelRatio||1);if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)}ctx.setTransform(scale,0,0,scale,0,0);const g=ctx;let elapsed=(now-start)/1000,t=reduced?0:elapsed*.5,R=Math.min(w*(splash?.23:.36),h*(splash?.23:.36)),cx=w/2,cy=h*(splash?.32:.45),a=.55+t*.22,cs=Math.cos(a),sn=Math.sin(a);g.clearRect(0,0,w,h);
+function proj(v,k=1){let x=v[0]*cs+v[2]*sn,z=v[2]*cs-v[0]*sn,y=v[1];return[cx+x*R*k,cy-(y*.98+z*.2)*R*k,z*.98-y*.2]}
+let halo=g.createRadialGradient(cx,cy,R*.65,cx,cy,R*2.5);halo.addColorStop(0,splash?'#a64a0033':'#142d4a55');halo.addColorStop(.45,'#58200033');halo.addColorStop(1,'transparent');g.fillStyle=halo;g.fillRect(0,0,w,h);
+for(const p of particles){let r=R*(1.3+p[1]*2.5)+(splash&&!reduced?Math.max(0,1-elapsed/1.7)*w*.5:0),ang=p[0]+t*.13;g.fillStyle='rgba(255,'+(100+p[2]*130|0)+',35,'+(.15+p[2]*.65)+')';g.beginPath();g.arc(cx+Math.cos(ang)*r,cy+Math.sin(ang)*r*.8,.4+p[2]*1.4,0,7);g.fill()}
+function orbit(front){g.save();g.translate(cx,cy);g.rotate(-.48);g.strokeStyle=front?'#ffd07a':'#ffad43';g.lineWidth=front?2.2:1.3;g.shadowColor='#ff7300';g.shadowBlur=12;g.beginPath();g.ellipse(0,0,R*1.65,R*.43,0,front?0:Math.PI,front?Math.PI:Math.PI*2);g.stroke();g.restore()}
+orbit(false);let surf=g.createRadialGradient(cx-R*.35,cy-R*.5,0,cx,cy,R);surf.addColorStop(0,splash?'#382010':'#18283e');surf.addColorStop(.6,splash?'#0c0805':'#07101c');surf.addColorStop(1,splash?'#2c1305':'#111e2d');g.fillStyle=surf;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
+const colors=splash?['#956020','#d68a32','#ffc06b','#ffe3a1']:['#435a72','#607b96','#8ba4bb','#c9d9e6'];
+for(let k=0;k<4;k++){g.fillStyle=colors[k];g.beginPath();for(const p of points){if(p[1]!==k)continue;let q=proj(p[0]);if(q[2]>0){let d=Math.max(.55,R/145)*(.7+q[2]*.4);g.rect(q[0],q[1],d,d)}}g.fill()}
+g.strokeStyle=splash?'#ffc16b':'#8cacc9';g.shadowColor=splash?'#ff7100':'#496b94';g.shadowBlur=12;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.shadowBlur=0;
+for(let j=0;j<routes.length;j++){let path=routes[j].map(p=>proj(p[0],p[1]));g.strokeStyle='#ff922c88';g.lineWidth=.8;g.beginPath();for(let n=1;n<path.length;n++){let p=path[n-1],q=path[n];if(p[2]>0&&q[2]>0){g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1])}}g.stroke();let f=(t*.5+j*.17)%1;for(let n=0;n<12;n++){let i=Math.floor(f*50)-n;if(i<0)continue;let q=path[i];if(q[2]>0){g.fillStyle='rgba(255,'+(220-n*7)+',65,'+(1-n/12)+')';g.beginPath();g.arc(q[0],q[1],1.8-n*.08,0,7);g.fill()}}}
+for(let i=0;i<cities.length;i++){let q=proj(cities[i]);if(q[2]<0)continue;let pulse=(1+Math.sin(t*4+i))/2;g.strokeStyle='rgba(255,150,40,'+(.3+pulse*.6)+')';g.beginPath();for(let j=0;j<7;j++){let angle=j*.9+i,l=R*.14*q[2],x=Math.cos(angle)*l,y=Math.sin(angle)*l;g.moveTo(q[0],q[1]);g.lineTo(q[0]+x*.5,q[1]+y*.4);g.lineTo(q[0]+x,q[1]+y);let f=(t*1.2+j*.13)%1;g.fillStyle='#fff3b0';g.fillRect(q[0]+x*f,q[1]+y*f,1.2,1.2)}g.stroke();g.fillStyle='#fff1b6';g.beginPath();g.arc(q[0],q[1],1.5+pulse,0,7);g.fill()}
+orbit(true);
+}
+function stop(){stopped=true;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',visibility)}
+function frame(now){if(stopped)return;if(!canvas.isConnected){stop();return}let e=(now-start)/1000;if(splash&&e>=4){onTick&&onTick(4);stop();onEnd&&onEnd();return}if(!document.hidden&&now-last>=(splash?33.33:41.67)){paint(now);last=now;onTick&&onTick(e)}if(!reduced||splash)raf=requestAnimationFrame(frame)}
+function visibility(){if(document.hidden){cancelAnimationFrame(raf);raf=0}else if(!stopped){cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}}
+document.addEventListener('visibilitychange',visibility);raf=requestAnimationFrame(frame);return stop
+}
+window.ppAttachLogin=function(root){if(root.querySelector('.pp-login-art'))return;const art=document.createElement('section');art.className='pp-login-art';art.setAttribute('aria-hidden','true');art.innerHTML='<canvas></canvas><div class="pp-login-brand">CENTRALIA / INTELLIGENCE</div><div class="pp-login-caption"><strong>Prospecta PRO</strong><span>INTELIGÊNCIA QUE GERA OPORTUNIDADES</span></div>';root.prepend(art);const stop=globe(art.querySelector('canvas'),false);const observer=new MutationObserver(()=>{if(!root.isConnected){stop();observer.disconnect()}});observer.observe(document.body,{childList:true})};
+window.ppOpening=function(){if(reduced)return;try{if(sessionStorage.getItem('pp-opening-v1'))return;sessionStorage.setItem('pp-opening-v1','1')}catch(_){}const o=document.createElement('div');o.id='pp-opening';o.setAttribute('role','region');o.setAttribute('aria-label','Abertura Prospecta PRO');o.innerHTML='<canvas aria-hidden="true"></canvas><div class="pp-intro-brand">CENTRALIA / INTELLIGENCE</div><div class="pp-intro-copy"><div class="pp-intro-logo">Prospecta <b>PRO</b></div><div class="pp-intro-tag">INTELIGÊNCIA QUE GERA OPORTUNIDADES</div><div class="pp-intro-track"><div class="pp-intro-fill"></div></div><div class="pp-intro-status">INICIALIZANDO</div></div><button type="button" class="pp-intro-skip">Pular abertura</button>';document.body.appendChild(o);let stop=()=>{},done=false,timer;function close(){if(done)return;done=true;clearTimeout(timer);stop();o.style.opacity='0';o.style.pointerEvents='none';setTimeout(()=>o.remove(),250)}o.querySelector('button').onclick=close;timer=setTimeout(close,4250);stop=globe(o.querySelector('canvas'),true,e=>{o.querySelector('.pp-intro-fill').style.width=Math.min(100,e/4*100)+'%';o.querySelector('.pp-intro-status').textContent=e<1?'INICIALIZANDO':e<2?'ATIVANDO REDE NEURAL':e<4?'CONECTANDO OPORTUNIDADES':'SISTEMA PRONTO'},close)};
+})();
+
+window.ppOpening();
+</script>
 <header class="top">
   <div class="brand"><svg class="pp-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#17171b" stroke="#8f6a36" stroke-width="1.2"/><circle cx="32" cy="32" r="22" stroke="#4b3b23" stroke-width=".7"/><path d="M18 13H33C43 13 49 20 49 28C49 36 43 42 33 42H27V53H18V32H33C37 32 39 30 39 27C39 24 37 22 33 22H18Z" fill="#f9f7f0"/><path d="M31 21L41 27L31 34V29H25V25H31Z" fill="#b48946"/><ellipse class="pp-shine" cx="32" cy="32" rx="30" ry="16" transform="rotate(-32 32 32)" stroke="#eac279" stroke-width="2"/><g class="pp-orbit"><circle cx="32" cy="32" r="30" stroke="#a47e43" stroke-width=".65" opacity=".6"/><circle class="pp-node" cx="62" cy="32" r="3" fill="#fff4d2" stroke="#e3b76a"/><circle class="pp-node" cx="2" cy="32" r="3" fill="#f0c677" stroke="#ffedc0"/></g></svg><div>Portal Prospect <b>PRO</b><small>Central IA</small></div></div>
   <div class="dots"><span class="dot" id="dG"></span>Google <span class="dot" id="dN"></span>Banco</div>
@@ -1869,6 +1936,7 @@ function showLogin(){
     o = document.createElement('div'); o.id = 'login'; o.className = 'login';
     o.innerHTML = `<form class="card"><div class="brand" style="margin-bottom:18px"><svg class="pp-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#17171b" stroke="#8f6a36" stroke-width="1.2"/><circle cx="32" cy="32" r="22" stroke="#4b3b23" stroke-width=".7"/><path d="M18 13H33C43 13 49 20 49 28C49 36 43 42 33 42H27V53H18V32H33C37 32 39 30 39 27C39 24 37 22 33 22H18Z" fill="#f9f7f0"/><path d="M31 21L41 27L31 34V29H25V25H31Z" fill="#b48946"/><ellipse class="pp-shine" cx="32" cy="32" rx="30" ry="16" transform="rotate(-32 32 32)" stroke="#eac279" stroke-width="2"/><g class="pp-orbit"><circle cx="32" cy="32" r="30" stroke="#a47e43" stroke-width=".65" opacity=".6"/><circle class="pp-node" cx="62" cy="32" r="3" fill="#fff4d2" stroke="#e3b76a"/><circle class="pp-node" cx="2" cy="32" r="3" fill="#f0c677" stroke="#ffedc0"/></g></svg><div>Portal Prospect <b>PRO</b><small>Central IA</small></div></div><h2>Entrar</h2><p class="sub" style="margin-bottom:14px">Digite a senha do seu painel.</p><div class="f"><label for="lgPass">Senha</label><input id="lgPass" type="password" autocomplete="current-password" required></div><button class="btn p full">Entrar</button><p class="hint" id="lgErr" style="color:var(--bad)"></p></form>`;
     document.body.appendChild(o);
+    try { window.ppAttachLogin(o); } catch (_) { /* Existing form remains available. */ }
     o.querySelector('form').addEventListener('submit', async e => {
       e.preventDefault(); const b = o.querySelector('button'); b.disabled = true;
       try { const r = await api('/api/login', { method:'POST', body: JSON.stringify({ password: $('#lgPass').value }) }); TOKEN = r.token; try { localStorage.setItem('centralia.token', TOKEN); } catch(_) {} o.remove(); boot(); }
