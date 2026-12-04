@@ -615,6 +615,44 @@ main .hd>div:first-child::after{background:linear-gradient(90deg,#ffb22c,#ffe0a3
 @media(max-width:900px), (hover:none) and (pointer:coarse) and (orientation:portrait){#login .brand .pp-official-logo{width:min(100%,188px)}}
 @media(min-width:901px) and (hover:none) and (pointer:coarse) and (orientation:portrait){#login .brand .pp-official-logo{width:30vw;max-width:300px}}
 
+/* Prospecta premium login refinement — isolated from dashboard and opening */
+#login.login{
+ color-scheme:dark;--ink:#f4f6fa;--mut:#aebcd0;--a:#ffcb78;--a2:#ffe0a3;--bad:#ff9ca9;
+ background:radial-gradient(ellipse at 85% 35%,#182536 0%,#0d1623 47%,#080c13 100%);
+}
+#login > form.card{
+ background:transparent!important;color:#f4f6fa;
+ border:0!important;box-shadow:none!important;backdrop-filter:none;
+}
+#login > form.card .brand{justify-content:center;align-items:center;color:#f4f6fa}
+#login > form.card .brand b{color:#ffcb78}
+#login > form.card h2{color:#f4f6fa}
+#login > form.card .sub,#login > form.card .hint{color:#aebcd0}
+#login > form.card label{color:#dce4ef}
+#login > form.card input{
+ background:#111c2b;color:#f4f6fa;border:1px solid #40516a;
+ border-radius:12px;min-height:48px;box-sizing:border-box;
+}
+#login > form.card input:autofill{color-scheme:dark}
+#login > form.card input:focus,#login #lgPass:focus{
+ outline:none;border-color:#ffcb78;box-shadow:0 0 0 3px #ffcb7833;
+}
+#login > form.card .btn.p{
+ background:linear-gradient(110deg,#ffe0a3,#ffcb78 55%,#e6a747);
+ color:#211609;border:1px solid #ffcb78;border-radius:12px;
+ font-weight:800;box-shadow:0 5px 22px -10px #ffb22c80;
+ transition:box-shadow .2s ease,filter .2s ease;
+}
+#login > form.card .btn.p:focus-visible{outline:2px solid #ffe0a3;outline-offset:4px}
+#login > form.card .btn.p:disabled{opacity:.65;cursor:wait}
+@media(hover:hover){#login > form.card .btn.p:not(:disabled):hover{filter:brightness(1.06);box-shadow:0 5px 26px -8px #ffb22ca0}}
+@media(max-width:900px),(hover:none) and (pointer:coarse) and (orientation:portrait){
+ #login.login{background:linear-gradient(180deg,#080c13,#101b2a 65%,#080c13)}
+ #login > form.card{padding-bottom:max(24px,env(safe-area-inset-bottom))}
+ #login > form.card input{font-size:max(16px,1em)}
+}
+@media(prefers-reduced-motion:reduce){#login > form.card .btn.p{transition:none}}
+
 </style>
 </head>
 <body>
