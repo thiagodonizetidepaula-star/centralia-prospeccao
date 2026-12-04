@@ -9,7 +9,8 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/cloudflare-pages.test.js"
+    "test": "node --test tests/cloudflare-pages.test.js",
+    "postinstall": "npm test && node --check server.js"
   },
   "dependencies": {
     "pg": "^8.13.1",
