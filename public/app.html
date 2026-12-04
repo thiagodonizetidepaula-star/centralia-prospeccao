@@ -653,6 +653,51 @@ main .hd>div:first-child::after{background:linear-gradient(90deg,#ffb22c,#ffe0a3
 }
 @media(prefers-reduced-motion:reduce){#login > form.card .btn.p{transition:none}}
 
+/* Prospecta executive dashboard refinement — restrained gold, semantic colors */
+body{background:radial-gradient(ellipse at 85% 0%,#192b4226,transparent 48%),linear-gradient(145deg,#101927,#080c13 65%) fixed}
+.side{background:linear-gradient(165deg,#141f2e,#0b121d 75%);border-right-color:#29394d;box-shadow:6px 0 24px #0003}
+body > .top,.tabs{border-color:#29394d}
+.side button[data-tab].on{background:#203047;border-color:#40516a;color:#ffe0a3;box-shadow:none}
+.side button[data-tab].on::before{background:#ffcb78;box-shadow:none}
+.side button[data-tab].on .nav-symbol,.tabs button[data-tab].on .nav-symbol{color:#ffcb78;filter:none}
+.tabs button[data-tab].on{background:#ffcb780b;color:#ffcb78}
+main .hd>div:first-child::after,main .hd::after,main .hd h1::after{background:linear-gradient(90deg,#92aeca,transparent)}
+main .hd .sub{color:#b7c5d7}
+main .card h2,main .card h3,.sheet .card h2,.sheet .card h3{color:#f4f6fa}
+main .card,main .kpi,main .kpi:first-child,main .it,main .mc,main details.guide,.sheet .card,.sheet .aud div{
+ background:radial-gradient(ellipse at var(--glass-x,18%) var(--glass-y,0%),rgb(139 178 222 / var(--glass-flare,0)),transparent 60%),linear-gradient(145deg,#182536,#111b29 85%);
+ border-color:#344358;box-shadow:0 10px 26px -20px #000c,inset 0 1px 0 #ffffff07;
+}
+main .kpi:first-child{border-color:#526b89;background:linear-gradient(145deg,#1f324b,#142132 85%)}
+main .kpi b,main .kpi:nth-child(1) b{color:#f4f6fa;text-shadow:none;font-variant-numeric:tabular-nums}
+main .kpi span,main .kpi:nth-child(1) span{color:#d7e1ee}
+main .kpi small,main .kpi:nth-child(1) small{color:#afbed1}
+main .kpi .kpi-icon,main .kpi:nth-child(n) .kpi-icon{background:#a6c9ff16;color:#a6c9ff}
+main .kpi:nth-child(7) .kpi-icon,main .kpi:nth-child(8) .kpi-icon{background:#64dca318;color:#64dca3}
+main .kpi::before,main .kpi:first-child::before{background:linear-gradient(90deg,transparent,#92b4dd,transparent);opacity:.25}
+main .kpi::after,main .mc::after{background:linear-gradient(120deg,transparent 25%,#a6c9ff08 46%,#a6c9ff15 50%,transparent 70%);background-size:240% 100%;background-position:100% 0}
+main .card:focus-within,main details.guide:focus-within,.sheet .card:focus-within{border-color:#7598c4;box-shadow:0 0 0 2px #a6c9ff20}
+:is(main,.sheet,.batch) .btn.p{background:#263f5d;border-color:#56799f;color:#f4f6fa;box-shadow:none}
+:is(main,.sheet,.batch) .btn.p:hover{background:#345373;color:#fff}
+main .hd .btn.p[data-go="buscar"],main #fSearch .btn.p{background:linear-gradient(110deg,#ffe0a3,#ffcb78);border-color:#ffcb78;color:#241a0d;box-shadow:0 5px 18px -12px #ffb22c80}
+main .hd .btn.p[data-go="buscar"]:hover,main #fSearch .btn.p:hover{background:#ffe0a3;color:#241a0d}
+:is(main,.sheet) .btn.s,:is(main,.sheet) .linkbox{background:#1e3046;border-color:#405979;color:#c1d9f6}
+main .chips button.on{background:#263f5d;border-color:#7394bc;color:#e5edf7}
+:is(main,.sheet) input:focus,:is(main,.sheet) select:focus,:is(main,.sheet) textarea:focus{border-color:#9abce5;box-shadow:0 0 0 3px #9abce525}
+:is(main,.sheet,.side,.tabs) button:focus-visible,:is(main,.sheet) a:focus-visible{outline:2px solid #a6c9ff;outline-offset:3px}
+main .fun i,main .bars i::after{background:linear-gradient(90deg,#50769f,#a6c9ff);box-shadow:none}
+@media(hover:hover) and (pointer:fine){
+ main .card:hover,main .kpi:hover,main .kpi:first-child:hover,main .it:hover,main .mc:hover,main details.guide:hover,.sheet .card:hover,.sheet .aud div:hover{--glass-flare:.055;border-color:#6481a4;box-shadow:0 10px 26px -16px #000c,0 0 0 1px #a6c9ff12;transform:translateY(-1px)}
+ main .kpi:hover b,main .kpi:not(:first-child):hover b,main .kpi:first-child:hover b,main .it:hover .nm,main .mc:hover h3{color:#f4f6fa;text-shadow:none}
+ main .kpi:hover::before{opacity:.45}
+ .side button[data-tab]:not(.on):hover,.tabs button[data-tab]:not(.on):hover{background:#1a2a3e;color:#e5edf7}
+ .side button[data-tab]:not(.on):hover .nav-symbol,.tabs button[data-tab]:not(.on):hover .nav-symbol{color:#b9d2ef;filter:none}
+ :is(main,.sheet,.batch) .btn:not(:disabled):hover{box-shadow:0 5px 14px -11px #a6c9ff55}
+}
+@media(prefers-reduced-motion:reduce){
+ main .card:hover,main .kpi:hover,main .kpi:first-child:hover,main .it:hover,main .mc:hover,main details.guide:hover,.sheet .card:hover,.sheet .aud div:hover{transform:none;--glass-flare:0!important}
+}
+
 </style>
 </head>
 <body>
