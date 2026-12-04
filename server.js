@@ -671,7 +671,12 @@ http.createServer(async (req, res) => {
       const icon=p.match(/^\/prospecta-icon-v3-(32|180|192|512|maskable-512)\.png$/);
       if(icon||p==='/favicon.ico'){const variant=icon?icon[1]:'32';const size=variant==='maskable-512'?512:Number(variant);return send(res,200,await prospectaIcon(size,variant==='maskable-512'),'image/png',{'Cache-Control':'public, max-age=86400'});}
     }
-    if (p === '/' || p === '/painel' || p === '/painel/' || p === '/index.html') return send(res, 200, fs.readFileSync(APP_HTML), 'text/html; charset=utf-8', { 'X-Frame-Options': 'DENY', 'X-Robots-Tag': 'noindex' });
+    if (p === '/' || p === '/painel' || p === '/painel/' || p === '/index.html') {
+      const mobile = req.headers['sec-ch-ua-mobile'] === '?1' || /Android|iPhone|iPad|iPod|Mobile/i.test(String(req.headers['user-agent'] || ''));
+      let page = fs.readFileSync(APP_HTML, 'utf8');
+      if (mobile) page = page.replace('<link rel="manifest" href="/prospecta-v3.webmanifest">', '').replace('<meta name="apple-mobile-web-app-capable" content="yes">', '');
+      return send(res, 200, page, 'text/html; charset=utf-8', { 'X-Frame-Options': 'DENY', 'X-Robots-Tag': 'noindex', 'Vary': 'User-Agent, Sec-CH-UA-Mobile' });
+    }
     if (p === '/robots.txt') return send(res, 200, 'User-agent: *\nAllow: /privacidade\nAllow: /exclusao-de-dados\nDisallow: /\n', 'text/plain');
     if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
 

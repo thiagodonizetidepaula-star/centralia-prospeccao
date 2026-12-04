@@ -2092,6 +2092,15 @@ window.addEventListener('online', () => { if (stateReady && pendingDeletes.size)
 <script>
 (function(){
  let deferred=null;
+ const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||navigator.userAgentData?.mobile===true||(navigator.maxTouchPoints>1&&matchMedia('(pointer:coarse) and (hover:none)').matches);
+ if(mobile){
+  document.querySelector('link[rel="manifest"]')?.remove();
+  document.querySelector('meta[name="apple-mobile-web-app-capable"]')?.remove();
+  window.addEventListener('beforeinstallprompt',e=>e.preventDefault());
+  const hideInstall=()=>{const card=document.getElementById('pp-install-card');if(card)card.style.display='none';};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hideInstall,{once:true});else hideInstall();
+  return;
+ }
  const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  function refresh(){const b=document.getElementById('pp-install-button'),s=document.getElementById('pp-install-status');if(!b||!s)return;if(standalone()){b.hidden=true;s.textContent='Prospecta PRO aberto como aplicativo instalado.';}else{b.hidden=false;s.textContent=deferred?'O aplicativo está pronto para instalar.':'Instale o aplicativo na tela inicial ou no computador.';}}
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;refresh()});
