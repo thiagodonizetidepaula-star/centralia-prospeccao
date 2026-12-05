@@ -878,12 +878,12 @@ window.ppOpening();
       <datalist id="segs"></datalist>
       <div class="f"><label for="sBairros">Bairros (opcional, um por linha · cada um busca até 20 empresas)</label><textarea id="sBairros" style="min-height:74px" placeholder="Centro&#10;Cambuí&#10;Taquaral"></textarea></div>
       <div class="grid2">
-        <div class="f"><label for="sFilter">Mostrar</label><select id="sFilter"><option value="opp">Sem site localizado ou fora do ar</option><option value="none">Somente sem site localizado</option><option value="offline">Somente site fora do ar</option></select></div>
+        <div class="f"><label for="sFilter">Mostrar</label><select id="sFilter"><option value="opp">Todas as oportunidades (sem site, redes sociais ou fora do ar)</option><option value="none">Somente sem site localizado</option><option value="social">Somente redes sociais</option><option value="offline">Somente site fora do ar</option></select></div>
         <div class="f"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="sMobile" checked> Só com celular (WhatsApp)</label></div>
       </div>
       <div class="grid2" style="margin-top:-6px">
         <label class="chk"><input type="checkbox" id="sDeep" checked> Busca profunda (até 60 por bairro)</label>
-        <span class="hint">Somente empresas sem site localizado ou com indisponibilidade confirmada entram nos resultados.</span>
+        <span class="hint">Somente empresas sem site localizado, com apenas redes sociais verificadas ou com site confirmado fora do ar entram nos resultados.</span>
       </div>
       <button class="btn p full" id="bSearch">Buscar empresas no Google</button>
       <div class="prog" id="pSearch"><i></i></div><div class="status" id="stSearch"></div>
@@ -955,6 +955,7 @@ window.ppOpening();
       <hr>
       <h2>Mensagens de prospecção</h2><p class="hint">O texto é escolhido automaticamente conforme a situação do site. Você pode editar antes de enviar.</p>
       <div class="f"><label for="msgNoSite">Sem site localizado · oferta de criação</label><textarea id="msgNoSite" style="min-height:180px"></textarea></div>
+      <div class="f"><label for="msgSocial">Somente redes sociais · oferta de criação</label><textarea id="msgSocial" style="min-height:180px"></textarea></div>
       <div class="f"><label for="msgOffline">Site fora do ar · oferta de suporte</label><textarea id="msgOffline" style="min-height:180px"></textarea></div>
       <div class="f"><label for="msgOfflineFollow">Site fora do ar · follow-up</label><textarea id="msgOfflineFollow"></textarea></div>
       <div class="f"><label for="msg1">Proposta com prévia (criação de site)</label><textarea id="msg1" style="min-height:190px"></textarea></div>
@@ -1216,6 +1217,13 @@ Encontrei a *{empresa}* no Google e não localizei um site próprio na pesquisa.
 Trabalho com criação de sites profissionais, com WhatsApp, fotos, serviços e localização. Se tiver interesse, posso preparar uma prévia gratuita e sem compromisso para vocês conhecerem meu trabalho.
 
 Fico à disposição!`;
+const MSG_SOCIAL = `Olá! Tudo bem? Aqui é {meu_nome}, da {minha_empresa}.
+
+Encontrei as redes sociais da *{empresa}* e não localizei um site próprio na pesquisa.
+
+Trabalho com criação de sites profissionais que complementam as redes sociais, reunindo serviços, fotos, localização e contato pelo WhatsApp em um só lugar.
+
+Se tiverem interesse, posso preparar uma prévia gratuita e sem compromisso para vocês conhecerem meu trabalho. Fico à disposição!`;
 const MSG_OFFLINE = `Olá! Tudo bem? Aqui é {meu_nome}, da {minha_empresa}.
 
 Encontrei a *{empresa}* no Google e, ao tentar acessar o site de vocês, percebi que ele estava indisponível.
@@ -1226,7 +1234,7 @@ Se tiverem interesse ou precisarem de alguma ajuda, podem entrar em contato comi
 const MSG_OFFLINE_FOLLOW = `Olá! Tudo bem? Passando para saber se conseguiram resolver a indisponibilidade do site da *{empresa}*.
 
 Caso ainda precisem de ajuda para identificar o problema ou restabelecer o acesso, fico à disposição.`;
-const DEF = { myName:'', myCompany:'Central IA', myWa:'', price:'', msg1:MSG1, msg2:MSG2, msgNoSite:MSG_NO_SITE, msgOffline:MSG_OFFLINE, msgOfflineFollow:MSG_OFFLINE_FOLLOW, followDays:3 };
+const DEF = { myName:'', myCompany:'Central IA', myWa:'', price:'', msg1:MSG1, msg2:MSG2, msgNoSite:MSG_NO_SITE, msgSocial:MSG_SOCIAL, msgOffline:MSG_OFFLINE, msgOfflineFollow:MSG_OFFLINE_FOLLOW, followDays:3 };
 const STATUS = [['novo','Novo'],['previa','Prévia pronta'],['enviado','Enviado'],['respondeu','Respondeu'],['negociando','Negociando'],['fechado','Fechado'],['perdido','Recusado']];
 const STL = Object.fromEntries(STATUS);
 const SEGS = ['dentista','barbearia','salão de beleza','clínica de estética','restaurante','pizzaria','hamburgueria','padaria','academia','oficina mecânica','lava-jato','auto center','pet shop','clínica veterinária','advogado','contabilidade','imobiliária','pousada','escola de idiomas','autoescola','eletricista','encanador','marcenaria','vidraçaria','loja de roupas','ótica','floricultura','psicólogo','fisioterapia','nutricionista'];
@@ -1442,7 +1450,7 @@ function buscaTxt(l){
 function msgVariant(l){ let h = 0; for (const ch of String(l.id||l.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % MSG0.length; }
 function buildMsg(l, which){
   const s = S.settings;
-  const tpl = l.siteKind==='offline' ? (which===2?(s.msgOfflineFollow||MSG_OFFLINE_FOLLOW):(s.msgOffline||MSG_OFFLINE)) : which===0 ? (l.siteKind==='none'?(s.msgNoSite||MSG_NO_SITE):(s.msg0||MSG0[msgVariant(l)])) : which===2 ? (l.publishedAt?(s.msg2||MSG2):MSG3) : (s.msg1||MSG1);
+  const tpl = l.siteKind==='offline' ? (which===2?(s.msgOfflineFollow||MSG_OFFLINE_FOLLOW):(s.msgOffline||MSG_OFFLINE)) : which===0 ? (l.siteKind==='none'?(s.msgNoSite||MSG_NO_SITE):l.siteKind==='social'?(s.msgSocial||MSG_SOCIAL):(s.msg0||MSG0[msgVariant(l)])) : which===2 ? (l.publishedAt?(s.msg2||MSG2):MSG3) : (s.msg1||MSG1);
   const nota = l.rating ? l.rating.toFixed(1).replace('.',',') : '';
   const elogio = (l.rating >= 4.3 && l.reviewsCount >= 10) ? ` (nota ${nota} com ${l.reviewsCount} avaliações, parabéns!)` : '';
   const v = { presenca: presencaTxt(l), busca: buscaTxt(l), empresa:l.name, cidade:l.city||'', link: l.publishedAt&&!['removed','delete_pending','failed','failed_removed'].includes(l.hostingState) ? previewUrl(l) : '[publique a prévia primeiro]', diagnostico: diagnosis(l), elogio, nota, avaliacoes: l.reviewsCount||'', meu_nome: s.myName||'', minha_empresa: s.myCompany||'', preco: s.price ? money(s.price) : '' };
@@ -1907,14 +1915,14 @@ document.addEventListener('click', e => { const g = e.target.closest('[data-go]'
 // empresa), então roda à parte da busca, em lotes, depois que a lista já apareceu na
 // tela. Vai atualizando presença/site/pontuação de cada lead e redesenhando a lista.
 let hiddenContacted=0,lastSearchPool=null,searchRunning=false,searchCheck={partial:0,checked:0};
-function isSearchOpportunity(l){if(!l||l.closed||l.siteCandidate)return false;const p=l.presence;if(l.siteKind==='offline')return !!l.website&&p?.status==='offline'&&p.availability==='offline';if(l.siteKind==='none')return !l.hasSite&&!String(l.website||'').trim()&&(l.noSiteConfirmed===true||(p?.status==='none'&&p.web==='ok'));return false;}
+function isSearchOpportunity(l){if(!l||l.closed||l.siteCandidate)return false;const p=l.presence;if(l.siteKind==='offline')return !!l.website&&p?.status==='offline'&&p.availability==='offline';if(l.siteKind==='none')return !l.hasSite&&!String(l.website||'').trim()&&(l.noSiteConfirmed===true||(p?.status==='none'&&p.web==='ok'));if(l.siteKind==='social')return !l.hasSite&&p?.status==='social'&&p.web==='ok'&&p.availability!=='unknown';return false;}
 function needsSearchReview(l){return l.siteKind==='unknown'||l.presence?.availability==='unknown'||!!l.siteCandidate||(EXTERNAL_KINDS.includes(l.siteKind)&&l.presence?.web!=='ok');}
 function searchAvailable(all){const done=new Map(S.leads.filter(contacted).flatMap(l=>[[l.id,l],...(l.wa?[['wa:'+l.wa,l]]:[])]));return all.filter(l=>!l.closed&&!done.has(l.id)&&!(l.wa&&done.has('wa:'+l.wa)));}
 function showSearchResults(f=$('#sFilter').value,mob=$('#sMobile').checked){if(!lastSearchPool)return;results=applySearchFilter(lastSearchPool,f,mob);const visible=new Set(results.map(l=>l.id));for(const id of selRes)if(!visible.has(id))selRes.delete(id);const known=new Set(S.leads.map(l=>l.id));results.forEach(l=>{if(isSearchOpportunity(l)&&!known.has(l.id))selRes.add(l.id);});const available=searchAvailable(lastSearchPool),opps=available.filter(isSearchOpportunity).length,review=available.filter(needsSearchReview).length,shown=results.filter(isSearchOpportunity).length;$('#stSearch').textContent=lastSearchPool.length+' encontradas · '+opps+' oportunidades na busca · '+results.length+' exibidas ('+shown+' oportunidades) · '+review+' a verificar.'+(searchCheck.partial?' '+searchCheck.partial+' verificações incompletas.':'')+(hiddenContacted?' '+hiddenContacted+' já abordadas.':'');renderResults();}
 function applySearchFilter(all, f, mob){
   const before=all.filter(l=>!l.closed).length;all=searchAvailable(all);hiddenContacted=before-all.length;
   all=all.filter(isSearchOpportunity);
-  if(f==='none'||f==='offline')all=all.filter(l=>l.siteKind===f);
+  if(['none','social','offline'].includes(f))all=all.filter(l=>l.siteKind===f);
   if (mob) all = all.filter(l => l.mobile);
   return all.sort((a,b) => b.score - a.score);
 }
@@ -2229,7 +2237,7 @@ document.addEventListener('change', e => {
 document.addEventListener('click', e => { const w = e.target.closest('#waBtn'); if (w) { const l = S.leads.find(x => x.id === openId); setTimeout(() => markSent(l), 300); } }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#pv').classList.contains('on')) $('#pv').classList.remove('on'); else if (openId) closeSheet(); } });
 
-const SF = ['myName','myCompany','myWa','price','msgNoSite','msgOffline','msgOfflineFollow','msg1','msg2','followDays'];
+const SF = ['myName','myCompany','myWa','price','msgNoSite','msgSocial','msgOffline','msgOfflineFollow','msg1','msg2','followDays'];
 function fillSettings(){ SF.forEach(k => { const el = document.getElementById(k); if (el) el.value = S.settings[k] ?? ''; }); }
 function readSettings(){ SF.forEach(k => { const el = document.getElementById(k); if (el) S.settings[k] = el.value.trim(); }); }
 document.addEventListener('change', async e => {
