@@ -60,17 +60,17 @@ function client({account,token,fetcher=globalThis.fetch,hashFn=null,wait=sleep})
     let r;try{r=await fetcher('https://api.cloudflare.com/client/v4'+path,{method,headers:{Authorization:'Bearer '+auth,...(data===undefined?{}:{'Content-Type':'application/json'})},body:form||(data===undefined?undefined:JSON.stringify(data)),signal:AbortSignal.timeout(18000),redirect:'error'});}catch(_){fail('Cloudflare indisponível ou tempo limite atingido.');}
     if(missing&&r.status===404)return null;
     const j=await r.json().catch(()=>null);
-    if(!r.ok||!j||j.success!==true)fail('Cloudflare recusou a operação (HTTP '+r.status+'). Verifique permissões e limites.',r.status===429?429:503);
+    if(!r.ok||!j||j.success!==true){const ids=Array.isArray(j?.errors)?j.errors.map(e=>String(e?.code||'')).filter(x=>/^\d{3,8}$/.test(x)).slice(0,5):[];fail('Cloudflare recusou a operação (HTTP '+r.status+(ids.length?' · códigos '+ids.join(', '):'')+'). '+(r.status===401||r.status===403?'Confira token, permissão Pages: Edit e conta autorizada.':r.status===400?'Confira Account ID e parâmetros da API.':'Verifique permissões e limites.'),r.status===429?429:503);}
     return j;
   }
   async function count(){
     let total=0;
     for(let page=1;page<=12;page++){
-      const j=await call(base+'?page='+page+'&per_page=50');
+      const j=await call(base+'?page='+page+'&per_page=10');
       if(!Array.isArray(j.result))fail('Não foi possível confirmar a cota.');
       total+=j.result.length;const info=j.result_info||{};
       if(Number.isInteger(info.total_count)&&info.total_count>=total)return info.total_count;
-      if(!j.result.length||total>=LIMIT||j.result.length<(info.per_page||50))return total;
+      if(!j.result.length||total>=LIMIT||j.result.length<(info.per_page||10))return total;
     }
     fail('Não foi possível confirmar o total de projetos.');
   }

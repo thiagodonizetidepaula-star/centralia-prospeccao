@@ -39,3 +39,18 @@ test('direct upload manifest and public verification using mock API',async()=>{
   const d=await api.deploy(owned,{'index.html':'a','1/index.html':'b','robots.txt':'x'},marker);
   assert.equal(d.url,'https://'+owned.subdomain+'/');assert.equal(uploads,3);assert.equal(checked,2);assert.equal(Object.keys(manifest).length,3);
 });
+
+test('Pages listing respects maximum 10 per page and counts all pages',async()=>{
+  const seen=[];
+  const api=C.client({account,token,fetcher:async(u,o)=>{
+    const url=new URL(u),page=Number(url.searchParams.get('page'));
+    assert.equal(url.searchParams.get('per_page'),'10');assert.equal(o.method,'GET');
+    seen.push(page);
+    return result(Array.from({length:page<=2?10:3},()=>({})));
+  }});
+  assert.equal(await api.count(),23);assert.deepEqual(seen,[1,2,3]);
+});
+test('Pages limit blocks further publishing at 90 projects',async()=>{
+  let calls=0;const api=C.client({account,token,fetcher:async()=>{calls++;return result(Array.from({length:10},()=>({})));}});
+  assert.equal(await api.count(),90);assert.equal(calls,9);
+});
