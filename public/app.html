@@ -1052,7 +1052,22 @@ const Scanner = (() => {
 .cc .st{color:#9cacc0;letter-spacing:.04em}.cc .st i{border-color:#735b3a;background:#141c27}.cc .st.on,.cc .st.ok{color:#ffe0a3}.cc .st.on i,.cc .st.ok i{border-color:#ffbe52;color:#ffbe52;background:#382a1c;box-shadow:0 0 14px #ffb22c33}.cc .dash{border-color:#735b3a}
 .cc .end{position:static;transform:none;text-align:center;flex:none}.cc .end button{background:linear-gradient(110deg,#ffd37d,#ffad30);color:#24160a;box-shadow:none}
 @media(max-width:900px){.cc .main{grid-template-rows:minmax(350px,58dvh) auto}.cc .ctr{min-height:350px}.cc .lg{height:82px}}
-@media(prefers-reduced-motion:reduce){.cc *{animation:none!important;transition:none!important}}`;
+@media(prefers-reduced-motion:reduce){.cc *{animation:none!important;transition:none!important}}
+
+/* Scanner: stable geometry, including the finished state. */
+.cc{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.cc .main{flex:1 0 auto;min-height:0;grid-template-columns:minmax(190px,240px) minmax(0,1fr) minmax(190px,240px);align-items:start;padding:14px;gap:12px;overflow:visible}
+.cc .col{overflow:visible;min-height:0}.cc .col .p{flex-shrink:0;min-width:0}.cc .col .p.hide-m{flex:none!important;min-height:100px!important}
+.cc .ctr{min-height:0;gap:10px;align-self:start}.cc .ctr canvas.gl{display:block;flex:none;width:100%;height:clamp(195px,30vh,340px);min-height:195px}
+.cc .ph b{overflow-wrap:anywhere}.cc .scan-live{flex:none;min-height:65px;padding:10px}.cc .scan-live span{white-space:normal;line-height:1.4}
+.cc .pipe{flex:none;min-height:60px}.cc .st{width:clamp(45px,5vw,76px);font-size:9px;letter-spacing:0}
+.cc .end.on{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:48px;padding:4px 0}
+.cc .end button{white-space:normal;background:linear-gradient(110deg,#ffe4ad,#ffbf63)!important;color:#24160b!important;border:1px solid #ffd487!important;opacity:1!important;text-shadow:none}
+.cc .end button.cc-secondary{background:#142941!important;color:#e0efff!important;border-color:#527ba5!important}
+.cc .lg{flex:none;height:104px;min-height:104px;margin:0 14px 14px}.cc .lst{max-height:120px;overflow:auto}.cc .al span{overflow-wrap:anywhere}.cc .kp{grid-template-columns:repeat(3,minmax(0,1fr))}.cc .kp span{font-size:8px;letter-spacing:0}
+@media(max-width:1000px){.cc .main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:10px;padding:10px}.cc .ctr{grid-column:1/-1;grid-row:1;min-height:0}.cc .col.l{grid-column:1;grid-row:2}.cc .col.rt{grid-column:2;grid-row:2}.cc .ctr canvas.gl{height:clamp(195px,32vh,260px)}.cc .lg{margin:0 10px 10px}.cc .kp{grid-template-columns:1fr}.cc .gz{flex-direction:column;align-items:flex-start}}
+@media(max-width:420px){.cc .p{padding:8px}.cc .al div{padding:5px;gap:4px}.cc .al span{font-size:9px}.cc .st{width:52px;font-size:8px}.cc .dash{max-width:9px}}
+`;
 
   const gauge = (id, col) => `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="32" fill="none" stroke="rgba(${col},.15)" stroke-width="7"/><circle class="ring" id="${id}" cx="40" cy="40" r="32" fill="none" stroke="rgb(${col})" stroke-width="7" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="201" transform="rotate(-90 40 40)" style="filter:drop-shadow(0 0 4px rgb(${col}))"/><text id="${id}t" x="40" y="45" text-anchor="middle" fill="#e8fff3" font-family="Manrope,sans-serif" font-weight="800" font-size="17">0%</text></svg>`;
 
@@ -1068,9 +1083,9 @@ const Scanner = (() => {
       </div>
       <div class="ctr"><div class="ph"><small id="ccP1">Inicializando</small><b id="ccP2">Conectando ao Google Places</b></div><canvas class="gl" aria-hidden="true"></canvas><div class="scan-live"><strong id="ccTotal">0</strong><small>Empresas identificadas</small><span id="ccTarget">Aguardando resultados da busca</span></div>
         <div class="pipe" id="ccPipe">${STEPS.map(([n, ic], i) => `${i ? '<span class="dash"></span>' : ''}<div class="st" data-s="${i}"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i>${n}</div>`).join('')}</div>
-        <div class="end" id="ccE"><button id="ccGo">Ver oportunidades</button></div></div>
+        <div class="end" id="ccE"><button id="ccGo">Ver resultados</button><button id="ccAll" class="cc-secondary" hidden>Revisar todas</button></div></div>
       <div class="col rt">
-        <div class="p"><div class="gz">${gauge('gG', G)}<p><b>Oportunidades</b>prontas para proposta</p></div></div>
+        <div class="p"><div class="gz">${gauge('gG', G)}<p><b>Oportunidades</b>no filtro atual</p></div></div>
         <div class="p"><h6><span>Leitura</span></h6><div class="kp"><div><b id="k0">0</b><span>Empresas</span></div><div><b id="k2">0</b><span>Celular</span></div><div><b id="k3">0</b><span>Quentes</span></div></div></div>
         <div class="p"><h6><span>Monitoramento</span></h6><div class="mon"><div><span>Google</span><em id="m0">ATIVO</em></div><div><span>Classificar</span><em id="m1" class="wait">AGUARD.</em></div><div><span>Auditoria</span><em id="m2" class="wait">AGUARD.</em></div></div></div>
         <div class="p hide-m"><h6><span>Fluxo em tempo real</span><span id="ccRate">0/s</span></h6><canvas class="spk"></canvas></div>
@@ -1079,7 +1094,7 @@ const Scanner = (() => {
     <div class="p lg"><h6><span>Terminal</span><span id="ccL">0 linhas</span></h6><div class="log" id="ccLog"></div></div>`;
     document.body.appendChild(el);
     cv = el.querySelector('canvas.gl'); ctx = cv.getContext('2d'); sp = el.querySelector('canvas.spk'); spx = sp.getContext('2d');
-    el.querySelector('#ccX').onclick = close; el.querySelector('#ccGo').onclick = () => { close(); onDone && onDone(); };
+    el.querySelector('#ccX').onclick = close; el.querySelector('#ccGo').onclick = () => { close(); onDone && onDone(false); };el.querySelector('#ccAll').onclick=()=>{close();onDone&&onDone(true);};
     new ResizeObserver(size).observe(cv);
     reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
@@ -1130,7 +1145,7 @@ const Scanner = (() => {
     set('ccTotal', stats.total); set('k0', stats.total); set('k2', stats.mobile); set('k3', stats.hot); set('ccHN', stats.hot);
     const tot = stats.total || 0;
     setG('gR', tot ? ((stats.none || 0) + (stats.social || 0) + (stats.external || 0) + (stats.offline || 0)) / tot : 0);
-    setG('gG', tot ? (stats.opp || 0) / tot : 0);
+    setG('gG',tot?(stats.opp||0)/tot:0);if(Array.isArray(stats.hotList)){const box=el.querySelector('#ccHot');box.replaceChildren();for(const l of stats.hotList.slice(0,12)){const d=document.createElement('div'),s=document.createElement('span'),e=document.createElement('em');s.textContent=l.name;e.textContent=String(l.score);d.append(s,e);box.append(d);}}
   }
   function retarget(name) { const n=nodes.find(x=>x.name===name);if(n){target=n;el.querySelector('#ccTarget').textContent=n.name+' · '+n.tag;} }
   function open(query) {
@@ -1140,10 +1155,10 @@ const Scanner = (() => {
     const m1 = el.querySelector('#m1'), m2 = el.querySelector('#m2'); m1.textContent = m2.textContent = 'AGUARD.'; m1.className = m2.className = 'wait';
     stat({ total: 0, none: 0, social: 0, external: 0, offline: 0, slow: 0, mobile: 0, hot: 0, opp: 0 }); step(0);
     el.querySelector('#ccQ').textContent = query; el.querySelector('#ccE').classList.remove('on');
-    el.classList.add('on'); document.body.style.overflow = 'hidden';
+    el.querySelector('#ccAll').hidden=true;el.classList.add('on');el.scrollTop=0;document.body.style.overflow='hidden';
     size(); t0 = performance.now(); cancelAnimationFrame(raf); if(stopGlobe)stopGlobe(); stopGlobe=window.ppStartScannerGlobe(cv); raf = requestAnimationFrame(frame);
   }
-  function done(label, cb) { onDone = cb; completed=true; cancelAnimationFrame(raf); if(stopGlobe){stopGlobe();stopGlobe=null;} step(4); const b = el.querySelector('#ccGo'); b.textContent = label; el.querySelector('#ccE').classList.add('on'); b.focus(); }
+  function done(label,cb,review=false,failed=false){onDone=cb;completed=true;cancelAnimationFrame(raf);if(!failed)step(4);el.querySelector('#ccRate').textContent='Encerrado';const b=el.querySelector('#ccGo');b.textContent=label;el.querySelector('#ccAll').hidden=!review;el.querySelector('#ccE').classList.add('on');b.focus({preventScroll:true});}
   function close() { if (!el) return; el.classList.remove('on'); cancelAnimationFrame(raf); if(stopGlobe){stopGlobe();stopGlobe=null;} document.body.style.overflow = ''; }
   return { open, log, phase, step, node, stat, retarget, done, close, isOpen: () => el && el.classList.contains('on') };
 })();
@@ -1613,9 +1628,9 @@ function webQuotaText(q){ if (!q) return 'Contador não disponível'; if (q.used
 function renderResults(){
   const box = $('#results');
   const quotaHtml = HEALTH.webQuota ? `<p class="hint" style="margin:12px 0">Pesquisa web: ${esc(webQuotaText(HEALTH.webQuota))} · <a href="https://brave.com/search/api/" target="_blank" rel="noopener noreferrer">Brave Search API</a></p>` : '';
-  if (!results.length) { box.innerHTML = quotaHtml; return; }
+  if(!results.length){box.innerHTML=quotaHtml+(lastSearchPool?'<div class="card blk"><h2>Nenhum resultado neste filtro</h2><p class="sub">A pesquisa encontrou '+lastSearchPool.length+' empresas. Algumas podem estar fora do filtro de celular, já abordadas ou ainda precisar de revisão.</p><div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px"><button type="button" class="btn sm p" data-act="search-review-all">Revisar todas sem nova busca</button><button type="button" class="btn sm" data-act="search-review-pending">Ver empresas a verificar</button></div></div>':'');return;}
   const known = new Set(S.leads.map(l => l.id));
-  const opp = results.filter(l => l.score >= 55).length;
+  const opp=results.filter(isSearchOpportunity).length;
   box.innerHTML = `${quotaHtml}${hiddenContacted ? `<p class="hint" style="margin:14px 0 0">${hiddenContacted} empresa${hiddenContacted>1?'s':''} que já recebe${hiddenContacted>1?'ram':'u'} proposta ficou${hiddenContacted>1?'aram':''} fora desta lista.</p>` : ''}<div class="row" style="margin-top:18px"><b class="sp">${results.length} empresas · ${opp} oportunidades</b><button class="btn sm" data-act="res-all">Marcar oportunidades</button><button class="btn sm p" data-act="res-save">Salvar (${selRes.size})</button></div>
   <div class="list">${results.map(l => `<div class="it" data-res="${esc(l.id)}"><input type="checkbox" ${selRes.has(l.id)?'checked':''} ${known.has(l.id)?'disabled':''} aria-label="Selecionar"><div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(l.category||'')}${l.category?' · ':''}${esc(l.city)}${l.phone?' · '+esc(l.phone):''}</div><div class="tags">${tagsHtml(l)}${known.has(l.id)?'<span class="tg a">Já salvo</span>':''}</div></div>${scoreHtml(l)}</div>`).join('')}</div>`;
 }
@@ -1871,41 +1886,47 @@ document.addEventListener('click', e => { const g = e.target.closest('[data-go]'
 // Verificação cruzada (Brave/site/Instagram) de cada empresa é lenta (segundos por
 // empresa), então roda à parte da busca, em lotes, depois que a lista já apareceu na
 // tela. Vai atualizando presença/site/pontuação de cada lead e redesenhando a lista.
-let hiddenContacted = 0;
+let hiddenContacted=0,lastSearchPool=null,searchRunning=false,searchCheck={partial:0,checked:0};
+function isSearchOpportunity(l){return !l.closed&&!l.hasSite&&l.siteKind!=='unknown'&&l.score>=55&&(!EXTERNAL_KINDS.includes(l.siteKind)||(l.presence?.web==='ok'&&l.presence?.status===l.siteKind));}
+function needsSearchReview(l){return l.siteKind==='unknown'||l.presence?.availability==='unknown'||(EXTERNAL_KINDS.includes(l.siteKind)&&!isSearchOpportunity(l));}
+function searchAvailable(all){const done=new Map(S.leads.filter(contacted).flatMap(l=>[[l.id,l],...(l.wa?[['wa:'+l.wa,l]]:[])]));return all.filter(l=>!l.closed&&!done.has(l.id)&&!(l.wa&&done.has('wa:'+l.wa)));}
+function showSearchResults(f=$('#sFilter').value,mob=$('#sMobile').checked){if(!lastSearchPool)return;results=applySearchFilter(lastSearchPool,f,mob);const visible=new Set(results.map(l=>l.id));for(const id of selRes)if(!visible.has(id))selRes.delete(id);const known=new Set(S.leads.map(l=>l.id));results.forEach(l=>{if(isSearchOpportunity(l)&&!known.has(l.id))selRes.add(l.id);});const available=searchAvailable(lastSearchPool),opps=available.filter(isSearchOpportunity).length,review=available.filter(needsSearchReview).length,shown=results.filter(isSearchOpportunity).length;$('#stSearch').textContent=lastSearchPool.length+' encontradas · '+opps+' oportunidades na busca · '+results.length+' exibidas ('+shown+' oportunidades) · '+review+' a verificar.'+(searchCheck.partial?' '+searchCheck.partial+' verificações incompletas.':'')+(hiddenContacted?' '+hiddenContacted+' já abordadas.':'');renderResults();}
 function applySearchFilter(all, f, mob){
-  const done = new Map(S.leads.filter(contacted).flatMap(l => [[l.id, l], ...(l.wa ? [['wa:' + l.wa, l]] : [])]));
-  const before = all.length; all = all.filter(l => !done.has(l.id) && !(l.wa && done.has('wa:' + l.wa))); hiddenContacted = before - all.length;
+  const before=all.filter(l=>!l.closed).length;all=searchAvailable(all);hiddenContacted=before-all.length;
   if (f === 'none') all = all.filter(l => l.siteKind === 'none');
-  if (f === 'verify') all = all.filter(l => l.siteKind === 'unknown' || l.presence?.availability==='unknown' || (!l.presence && EXTERNAL_KINDS.includes(l.siteKind)));
+  if (f === 'verify') all = all.filter(needsSearchReview);
   if (f === 'social') all = all.filter(l => l.siteKind === 'social' && l.presence?.web==='ok');
   if (f === 'own') all = all.filter(l => ['own','builder'].includes(l.siteKind));
   if (f === 'offline') all = all.filter(l => l.siteKind === 'offline');
-  if (f === 'opp') all = all.filter(l => l.score>=55);
+  if (f === 'opp') all = all.filter(isSearchOpportunity);
   if (mob) all = all.filter(l => l.mobile);
   return all.sort((a,b) => b.score - a.score);
 }
-async function verifyPresenceInBackground(rawPlaces, seen, f, mob, known){
-  const CH = 20;
-  for (let i = 0; i < rawPlaces.length; i += CH) {
-    const chunk = rawPlaces.slice(i, i + CH).map(p => ({ id:p.id, name:p.name, address:p.address, website:p.website, nationalPhone:p.nationalPhone, intlPhone:p.intlPhone, status:p.status }));
-    let out;
-    try { out = await api('/api/presence', { method:'POST', body: JSON.stringify({ places: chunk }) }); }
-    catch(e) { continue; } // 1 lote falhar não derruba o resto da verificação
-    if (out.webQuota) { HEALTH.webQuota = out.webQuota; renderHealth(); }
-    for (const [id, pres] of Object.entries(out.results || {})) {
-      const l = seen.get(id); if (!l) continue;
-      const { siteCandidate, ...p2 } = pres;
-      l.presence = p2; l.siteCandidate = siteCandidate || null;
-      if (p2.url) l.website = p2.url;
-      l.instagram = p2.socials?.instagram || l.instagram || '';
+async function verifySearchPresence(rawPlaces,seen,H,onProgress){
+  const CH=20,active=rawPlaces.filter(p=>!p.status||p.status==='OPERATIONAL');let checked=0,partial=0;
+  for(let i=0;i<active.length;i+=CH){
+    const chunk=active.slice(i,i+CH).map(p=>({id:p.id,name:p.name,address:p.address,website:p.website,nationalPhone:p.nationalPhone,intlPhone:p.intlPhone,status:p.status}));
+    H.phase('Verificação cruzada','Verificando '+Math.min(i+CH,active.length)+' de '+active.length+' empresas');
+    let out;try{out=await api('/api/presence',{method:'POST',body:JSON.stringify({places:chunk})});}
+    catch(e){partial+=chunk.length;H.log('Verificação parcial: '+chunk.length+' empresas precisam de revisão.','w');onProgress();continue;}
+    if(out.webQuota){HEALTH.webQuota=out.webQuota;renderHealth();}
+    for(const p of chunk){
+      const l=seen.get(p.id),pres=out.results?.[p.id];if(!l)continue;
+      if(!pres){partial++;continue;}
+      const {siteCandidate,...p2}=pres,oldWebsite=l.website||'';
+      if(p2.status==='unknown'||p2.availability==='unknown')partial++;else checked++;
+      l.presence=p2;l.siteCandidate=siteCandidate||null;
+      if(typeof p2.url==='string')l.website=p2.url;
+      l.instagram=p2.socials?.instagram||l.instagram||'';
+      if(oldWebsite!==(l.website||''))delete l.audit;
       refresh(l);
     }
-    const all = [...seen.values()].filter(l => !l.closed);
-    results = applySearchFilter(all, f, mob);
-    results.forEach(l => { if (l.score >= 55 && !known.has(l.id)) selRes.add(l.id); });
-    renderResults();
+    H.log('Verificação cruzada: '+Math.min(i+CH,active.length)+'/'+active.length,'d');onProgress();
   }
+  return {checked,partial};
 }
+$('#sFilter').addEventListener('change',()=>{if(!searchRunning)showSearchResults();});
+$('#sMobile').addEventListener('change',()=>{if(!searchRunning)showSearchResults();});
 
 $('#fSearch').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1913,9 +1934,9 @@ $('#fSearch').addEventListener('submit', async e => {
   const bairros = $('#sBairros').value.split('\n').map(s => s.trim()).filter(Boolean);
   const qs = bairros.length ? bairros.map(b => `${seg} em ${b}, ${city}`) : [`${seg} em ${city}`];
   const deep = $('#sDeep').checked, f = $('#sFilter').value, mob = $('#sMobile').checked;
-  const btn = $('#bSearch'); btn.disabled = true; results = []; selRes.clear(); renderResults();
+  const btn=$('#bSearch');if(searchRunning)return;searchRunning=true;lastSearchPool=null;searchCheck={checked:0,partial:0};btn.disabled=true;$('#sFilter').disabled=true;$('#sMobile').disabled=true;results=[];selRes.clear();renderResults();
   const seen = new Map(), H = Scanner, known = new Set(S.leads.map(l => l.id)), rawPlaces = [];
-  const cnt = () => { const v = [...seen.values()].filter(l => !l.closed), k = x => v.filter(l => l.siteKind === x).length; H.stat({ total:v.length, none:k('none'), social:k('social'), external:EXTERNAL_KINDS.filter(x=>x!=='social').reduce((n,x)=>n+k(x),0), offline:k('offline'), slow:v.filter(l => l.audit && !l.audit.error && l.audit.perf < 50).length, mobile:v.filter(l => l.mobile).length, hot:v.filter(l => l.score >= 80).length, opp:v.filter(l => l.score >= 55 && l.mobile).length }); };
+  const cnt=()=>{const v=[...seen.values()].filter(l=>!l.closed),k=x=>v.filter(l=>l.siteKind===x).length,eligible=applySearchFilter(v,f,mob),opps=eligible.filter(isSearchOpportunity),hot=opps.filter(l=>l.score>=80);H.stat({total:v.length,none:k('none'),social:k('social'),external:EXTERNAL_KINDS.filter(x=>x!=='social').reduce((n,x)=>n+k(x),0),offline:k('offline'),slow:v.filter(l=>l.audit&&!l.audit.error&&l.audit.perf<50).length,mobile:v.filter(l=>l.mobile).length,hot:hot.length,hotList:hot,opp:opps.length});};
   H.open(`${seg.toUpperCase()} · ${city.toUpperCase()}`);
   H.log('places.connect  regiao=BR  idioma=pt-BR', 'd');
   H.log(`alvo: "${seg}" em ${city}${bairros.length ? ` · ${bairros.length} bairros` : ''}`, 'h');
@@ -1944,7 +1965,8 @@ $('#fSearch').addEventListener('submit', async e => {
     }
     let all = [...seen.values()].filter(l => !l.closed);
     H.step(2); H.phase('Classificação', 'Calculando a nota de cada empresa'); H.log('classificando presença digital e contato', 'd'); await sleep(600);
-    const own = all.filter(l => l.siteKind === 'own' && (!mob || l.mobile)).sort((a,b) => b.reviewsCount - a.reviewsCount).slice(0, 8);
+    searchCheck=await verifySearchPresence(rawPlaces,seen,H,cnt);all=[...seen.values()].filter(l=>!l.closed);cnt();
+    const own=all.filter(l=>['own','builder'].includes(l.siteKind)&&(!mob||l.mobile)).sort((a,b)=>b.reviewsCount-a.reviewsCount).slice(0,8);
     if (own.length && $('#sAudit').checked) {
       H.step(3); H.phase('Auditoria', `Testando ${own.length} sites no celular`);
       H.log(`pagespeed.mobile  fila=${own.length}  paralelo=3`, 'd');
@@ -1952,21 +1974,19 @@ $('#fSearch').addEventListener('submit', async e => {
       const work = async () => { while (k < own.length) { const l = own[k++]; H.retarget(l.name); try { await audit(l); const a = l.audit; H.log(a.error ? `${l.name.slice(0,30)}  AUDITORIA INCONCLUSIVA` : `${l.name.slice(0,30)}  velocidade ${a.perf} · seo ${a.seo}`, a.error || a.perf < 50 ? 'w' : ''); } catch(err) { H.log(`${l.name.slice(0,30)}  teste falhou`, 'd'); } cnt(); } };
       await Promise.all([work(), work(), work()]);
     }
-    const total = all.length;
-    results = applySearchFilter(all, f, mob);
-    results.forEach(l => { if (l.score >= 55 && !known.has(l.id)) selRes.add(l.id); });
-    const opp = results.filter(l => l.score >= 55).length;
-    H.phase('Varredura concluída', `${total} empresas · ${opp} oportunidades`);
-    H.log(`concluido  empresas=${total}  exibidas=${results.length}  oportunidades=${opp}`, 'h');
-    $('#stSearch').textContent = `${total} encontradas · ${results.length} exibidas · ${opp} oportunidades marcadas.`;
-    H.done(`Ver ${opp} oportunidades`, () => { renderResults(); $('#results').scrollIntoView({ behavior:'smooth' }); });
-    // A lista já está na tela; a verificação cruzada (Brave/site/Instagram) de cada
-    // empresa roda à parte, em segundo plano, e vai atualizando os cartões sozinha.
-    verifyPresenceInBackground(rawPlaces, seen, f, mob, known);
+    lastSearchPool=all;showSearchResults(f,mob);cnt();
+    const total=all.length,available=searchAvailable(all),globalOpp=available.filter(isSearchOpportunity).length,opp=results.filter(isSearchOpportunity).length,review=available.filter(needsSearchReview).length;
+    H.phase(searchCheck.partial?'Varredura concluída · revisão parcial':'Varredura concluída',total+' empresas · '+opp+' oportunidades no filtro');
+    H.log('Oportunidades na busca: '+globalOpp+' | Exibidas: '+results.length+' | A verificar: '+review,'h');
+    H.done(results.length?'Ver '+results.length+' resultados':'Ver resumo da busca',allResults=>{
+      if(allResults){$('#sFilter').value='all';$('#sMobile').checked=false;showSearchResults('all',false);}
+      renderResults();$('#results').scrollIntoView({behavior:'smooth'});
+    },available.length>results.length);
+
   } catch(err) {
     H.log('erro: ' + (err.message || 'falha na busca'), 'w'); H.phase('Interrompido', err.message || 'Falha na busca');
-    H.done('Fechar', () => {}); toast(err.message || 'Falha na busca', true);
-  } finally { btn.disabled = false; renderResults(); }
+    lastSearchPool=[...seen.values()].filter(l=>!l.closed);showSearchResults(f,mob);H.done('Ver resultados parciais',()=>{renderResults();},false,true);toast(err.message||'Falha na busca',true);
+  } finally {searchRunning=false;btn.disabled=false;$('#sFilter').disabled=false;$('#sMobile').disabled=false;renderResults();}
 });
 
 let ISEGS = [];
@@ -2045,7 +2065,9 @@ document.addEventListener('click', async e => {
   const l = S.leads.find(x => x.id === openId);
   const busy = async (fn, label) => { const b = t.closest('button'); const o = b?.textContent; if (b) { b.disabled = true; b.textContent = label||'Aguarde…'; } try { await fn(); } catch(err) { toast(err.message || String(err), true); } finally { if (b && b.isConnected) { b.disabled = false; b.textContent = o; } } };
   switch (act) {
-    case 'res-all': results.forEach(r => { if (r.score >= 55 && !S.leads.some(x => x.id === r.id)) selRes.add(r.id); }); renderResults(); break;
+    case 'search-review-all': $('#sFilter').value='all';$('#sMobile').checked=false;showSearchResults('all',false);break;
+    case 'search-review-pending': $('#sFilter').value='verify';$('#sMobile').checked=false;showSearchResults('verify',false);break;
+    case 'res-all': results.forEach(r => { if (isSearchOpportunity(r) && !S.leads.some(x => x.id === r.id)) selRes.add(r.id); }); renderResults(); break;
     case 'res-save': {
       const add = results.filter(r => selRes.has(r.id) && !S.leads.some(x => x.id === r.id));
       if (!add.length) { toast('Selecione ao menos uma empresa.'); break; }
