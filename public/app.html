@@ -698,6 +698,89 @@ main .fun i,main .bars i::after{background:linear-gradient(90deg,#50769f,#a6c9ff
  main .card:hover,main .kpi:hover,main .kpi:first-child:hover,main .it:hover,main .mc:hover,main details.guide:hover,.sheet .card:hover,.sheet .aud div:hover{transform:none;--glass-flare:0!important}
 }
 
+
+/* Cosmic executive dashboard. Scoped to Visão geral; login and public previews untouched. */
+#v-painel{--pc-blue:#46d6ff;--pc-violet:#b49aff;--pc-gold:#ffd38a;--pc-green:#67e1b3;--pc-muted:#a9bad2;--pc-line:#314d76;color:#f5f8ff}
+#v-painel .pp-cosmos-hero{position:relative;isolation:isolate;min-height:258px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center;overflow:hidden;border:1px solid #4b76ac;border-radius:24px;margin-bottom:24px;padding:26px 24px;background:radial-gradient(ellipse at 80% 15%,#222d655e,transparent 63%),radial-gradient(ellipse at 85% 100%,#1458893d,transparent 55%),linear-gradient(125deg,#091321,#0b1d35 75%,#101332);box-shadow:inset 0 1px 0 #9bd9ff38,0 0 28px #3693ff14,0 18px 38px -24px #000}
+#v-painel .pc-copy{position:relative;z-index:2;min-width:0}
+#v-painel .pc-art{position:relative;display:grid;place-items:center;min-width:0;align-self:stretch}
+#v-painel .pp-cosmos-globe{width:100%;height:100%;max-height:315px;min-height:160px;overflow:visible;filter:drop-shadow(0 0 11px #5287ff65)}
+#v-painel .pc-orbit{filter:drop-shadow(0 0 5px #75a9ff);animation:pc-orbit-breathe 6s ease-in-out infinite alternate}
+@keyframes pc-orbit-breathe{0%{opacity:.65}100%{opacity:1}}
+#v-painel .pc-eyebrow{font-size:10px;letter-spacing:.18em;font-weight:800;color:#b4cceb;display:flex;align-items:center;gap:7px;margin-bottom:10px}
+#v-painel .pc-eyebrow span{height:6px;width:6px;border-radius:50%;background:#67e1b3;box-shadow:0 0 10px #67e1b3}
+#v-painel .pc-copy h1{font-size:clamp(28px,4vw,48px);line-height:1.03;letter-spacing:-.045em;color:#f8fbff;margin:0 0 12px}
+#v-painel .pc-spark{font-size:.48em;color:#ffd38a;margin-left:8px;vertical-align:top;text-shadow:0 0 14px #ffbd54}
+#v-painel .pc-copy .sub{font-size:14px;line-height:1.55;color:#b9cbe2;max-width:350px;margin:0 0 18px}
+#v-painel .pc-cta{display:inline-flex;align-items:center;gap:9px;background:linear-gradient(110deg,#ffe6b2,#ffc463 58%,#de942c)!important;border:1px solid #ffda96!important;color:#1f170b!important;font-weight:800;min-height:45px;box-shadow:0 0 20px #ffb94a45,inset 0 1px 1px #fff7;border-radius:12px}
+#v-painel .pc-cta span{margin-left:8px}
+#v-painel .pc-focus{font-size:12px;color:#d2e4fb;display:flex;align-items:center;gap:7px;margin-top:14px;flex-wrap:wrap}
+#v-painel .pc-focus b{color:var(--pc-blue);font-variant-numeric:tabular-nums}
+#v-painel .pc-section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 11px}
+#v-painel .pc-section-title h2{margin:0;color:#f5f8ff;font-size:17px}
+#v-painel .pc-section-title span,#v-painel .pc-period{font-size:11px;color:var(--pc-muted);font-weight:600}
+#v-painel #kpis{gap:12px;margin-bottom:16px}
+#v-painel #kpis .kpi{--pc-rgb:70 214 255;position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:166px;overflow:hidden;border-radius:18px;padding:14px 14px 12px;border:1px solid rgb(var(--pc-rgb)/.48);background:radial-gradient(ellipse at 0 0,rgb(var(--pc-rgb)/.14),transparent 68%),radial-gradient(ellipse at 100% 100%,rgb(var(--pc-rgb)/.10),transparent 58%),linear-gradient(145deg,#10223a,#091426 72%);box-shadow:inset 0 1px 0 rgb(var(--pc-rgb)/.13),0 0 15px rgb(var(--pc-rgb)/.11),0 10px 23px -15px #000;transform:none;min-width:0}
+#v-painel #kpis .kpi:nth-child(2),#v-painel #kpis .kpi:nth-child(4),#v-painel #kpis .kpi:nth-child(6){--pc-rgb:167 134 255}
+#v-painel #kpis .kpi:nth-child(3),#v-painel #kpis .kpi:nth-child(5){--pc-rgb:255 199 111}
+#v-painel #kpis .kpi:nth-child(7),#v-painel #kpis .kpi:nth-child(8){--pc-rgb:103 225 179}
+#v-painel #kpis .kpi::before{opacity:.8;background:linear-gradient(90deg,transparent,rgb(var(--pc-rgb)/.85),transparent)}
+#v-painel #kpis .kpi::after{display:none}
+#v-painel #kpis .kpi .kpi-icon{width:33px;height:33px;display:grid;place-items:center;border:1px solid rgb(var(--pc-rgb)/.25);border-radius:11px;color:rgb(var(--pc-rgb));background:rgb(var(--pc-rgb)/.10);filter:drop-shadow(0 0 4px rgb(var(--pc-rgb)/.35))}
+#v-painel #kpis .kpi .kpi-icon svg{width:19px;height:19px}
+#v-painel #kpis .kpi b{font-size:clamp(25px,3vw,36px);line-height:1.05;letter-spacing:-.045em;margin:9px 0 3px;color:#f6f9ff;font-variant-numeric:tabular-nums;text-shadow:none}
+#v-painel #kpis .kpi span{font-size:12px;color:#e4edfa;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+#v-painel #kpis .kpi small{margin-top:6px;font-size:10.5px;color:#a8b9d0;line-height:1.4}
+#v-painel .pc-kpi-chart{height:28px;display:flex;gap:4px;align-items:end;width:100%;margin-top:auto;padding-top:7px;color:rgb(var(--pc-rgb))}
+#v-painel .pc-kpi-chart i{display:block;flex:1;max-width:14px;min-width:2px;border-radius:3px 3px 1px 1px;height:var(--pc-h);background:linear-gradient(0deg,rgb(var(--pc-rgb)/.24),rgb(var(--pc-rgb)/.95));box-shadow:0 0 6px rgb(var(--pc-rgb)/.25)}
+#v-painel .pc-kpi-chart.pc-ratio{height:20px;align-items:center;padding-top:8px}
+#v-painel .pc-kpi-chart.pc-ratio>i{height:4px;max-width:none;background:#243952;box-shadow:none;position:relative;overflow:hidden;border-radius:9px}
+#v-painel .pc-ratio>i::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--pc-w);background:rgb(var(--pc-rgb));border-radius:9px}
+#v-painel .pc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+#v-painel .pc-panel,#v-painel .pc-insight{min-width:0;position:relative;border:1px solid #4b6b9d;background:radial-gradient(ellipse at 0 0,#247ac427,transparent 62%),radial-gradient(ellipse at 100% 100%,#6234ac22,transparent 64%),linear-gradient(150deg,#101f35,#091425 75%);border-radius:19px;box-shadow:inset 0 1px 0 #9ed5ff21,0 0 18px #3a8dff12,0 14px 30px -22px #000;padding:17px}
+#v-painel .pc-panel-head{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-bottom:15px;flex-wrap:wrap}
+#v-painel .pc-panel-head h2,#v-painel .pc-panel h2,#v-painel .pc-insight h2{color:#f1f6ff;font-size:15px;margin:0;font-weight:800}
+#v-painel .pc-mini-icon{color:#77dcff;margin-right:4px;text-shadow:0 0 9px #32a8ff85}
+#v-painel .pc-panel .btn.s,#v-painel .pc-insight .btn.s{color:#a9dfff;border-color:#446c9c;background:#15315355;white-space:nowrap}
+#v-painel .pc-panel .fun{gap:12px}
+#v-painel .pc-panel .fun div{grid-template-columns:minmax(68px,1fr) minmax(0,1.2fr) 30px 35px;gap:7px;color:#d7e5f7;font-size:11.5px;font-weight:600}
+#v-painel .pc-panel .fun .pc-track{height:7px;background:#20334c;border-radius:8px;overflow:hidden;display:block}
+#v-painel .pc-panel .fun i{display:block;min-width:0;height:100%;width:var(--pc-w);background:linear-gradient(90deg,var(--pc-tone),#c3f4ff);border-radius:8px;box-shadow:0 0 9px var(--pc-tone)}
+#v-painel .pc-panel .fun small{font-size:10px;color:#9cb3cd;text-align:right}
+#v-painel .pc-panel .bars{display:grid;gap:9px}
+#v-painel .pc-panel .bars div{margin:0;font-size:12px;color:#c7d8ee}
+#v-painel .pc-panel .bars i{background:#20334c;height:7px}
+#v-painel .pc-panel .bars i::after{background:linear-gradient(90deg,#3e96f5,#74dfff);box-shadow:0 0 7px #55bcff}
+#v-painel .pc-ring-area{display:flex;flex-direction:column;align-items:center;gap:8px}
+#v-painel .pc-ring{--pc-p:0%;width:146px;height:146px;max-width:100%;aspect-ratio:1;position:relative;border-radius:50%;display:grid;place-items:center;background:conic-gradient(from -90deg,#55e3ff 0,var(--pc-violet) var(--pc-p),#253a56 var(--pc-p),#253a56 100%);box-shadow:0 0 22px #6098ff27}
+#v-painel .pc-ring:before{content:'';position:absolute;inset:13px;background:linear-gradient(145deg,#101f35,#0b1526);border-radius:50%;box-shadow:inset 0 0 15px #0007}
+#v-painel .pc-ring-content{position:relative;text-align:center;display:grid;gap:2px}
+#v-painel .pc-ring-content b{font-size:33px;color:#fff;line-height:1;font-variant-numeric:tabular-nums}
+#v-painel .pc-ring-content span{font-size:11px;color:#c3d5ee}
+#v-painel .pc-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:7px;margin-top:9px}
+#v-painel .pc-legend div{text-align:center;min-width:0}
+#v-painel .pc-legend b{display:block;font-size:19px;color:#f4f8ff;font-variant-numeric:tabular-nums}
+#v-painel .pc-legend span{font-size:10px;color:#adc0d9;display:block;overflow-wrap:anywhere}
+#v-painel .pc-legend span:before{content:'';display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:var(--pc-tone)}
+#v-painel .pc-trend-value{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:5px 0}
+#v-painel .pc-trend-value b{font-size:29px;letter-spacing:-.03em;color:var(--pc-blue);font-variant-numeric:tabular-nums}
+#v-painel .pc-trend-value span,#v-painel .pc-trend-note{color:#b5c7df;font-size:11px}
+#v-painel .pc-trend-note{margin:0 0 10px}
+#v-painel .pc-trend-chart{width:100%;height:96px;display:block;overflow:visible}
+#v-painel .pc-axis{display:flex;justify-content:space-between;font-size:10px;color:#9fb5d0}
+#v-painel .pc-insight{display:flex;gap:14px;align-items:center;border-color:#6d64b4;background:radial-gradient(ellipse at 0 0,#266dba3e,transparent 65%),radial-gradient(ellipse at 100% 100%,#794bd43b,transparent 65%),linear-gradient(145deg,#132441,#0b1529)}
+#v-painel .pc-insight-copy{flex:1;min-width:0}
+#v-painel .pc-insight-copy em{color:var(--pc-gold);font-style:italic}
+#v-painel .pc-insight-copy .sub{margin:5px 0 0;color:#b7cbe6;font-size:12px;line-height:1.5}
+#v-painel .pc-insight-symbol{width:49px;height:49px;flex-shrink:0;border-radius:15px;display:grid;place-items:center;font-size:31px;color:#b6dfff;border:1px solid #6e8fff;background:linear-gradient(135deg,#1b4275,#43256c);box-shadow:0 0 16px #927bff3f}
+#v-painel #recent td,#v-painel #recent th{border-color:#2c405c}
+#v-painel #recent tr[data-lead]:hover td{background:#1b3450}
+#v-painel #fups{margin-top:12px}
+#v-painel #fups .it{background:#14243a;border-color:#304e72}
+@media(hover:hover){#v-painel #kpis .kpi:hover{border-color:rgb(var(--pc-rgb)/.9);box-shadow:0 0 25px rgb(var(--pc-rgb)/.25),inset 0 0 14px rgb(var(--pc-rgb)/.08);transform:translateY(-2px)}#v-painel .pc-panel:hover,#v-painel .pc-insight:hover{border-color:#7fb9ff;box-shadow:0 0 21px #459bff27;transform:none}}
+@media(max-width:800px){#v-painel .pp-cosmos-hero{padding:19px 16px;min-height:215px;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);margin-bottom:18px}#v-painel .pc-copy h1{font-size:30px}#v-painel .pc-copy .sub{font-size:12px}#v-painel .pc-grid{grid-template-columns:1fr}#v-painel #kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@media(max-width:480px){#v-painel .pp-cosmos-hero{grid-template-columns:minmax(0,1fr);padding:16px;min-height:226px;border-radius:20px}#v-painel .pc-copy{width:68%}#v-painel .pc-art{position:absolute;right:-13%;top:0;bottom:0;width:65%;opacity:.9;z-index:0}#v-painel .pc-copy .sub{max-width:185px}#v-painel .pc-copy h1{font-size:28px}#v-painel .pc-eyebrow{font-size:8px;letter-spacing:.09em}#v-painel .pc-cta{font-size:12px;padding:9px 10px;gap:5px;white-space:nowrap}#v-painel .pc-cta span{margin-left:0}#v-painel .pc-focus{font-size:10px}#v-painel #kpis .kpi{padding:12px;min-height:149px}#v-painel .pc-panel,#v-painel .pc-insight{padding:14px}#v-painel .pc-insight{flex-wrap:wrap;gap:10px}#v-painel .pc-insight .btn{margin-left:59px}#v-painel #recent{min-width:450px}}
+@media(prefers-reduced-motion:reduce){#v-painel .pc-orbit{animation:none}#v-painel #kpis .kpi:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -765,16 +848,37 @@ window.ppOpening();
 <main>
   <!-- VISÃO GERAL -->
   <section class="view on" id="v-painel">
-    <div class="hd"><div><h1>Visão geral</h1><p class="sub" id="pSub">Acompanhe suas oportunidades e prepare a próxima proposta.</p></div><button class="btn p" data-go="buscar">Nova prospecção</button></div>
+    <div class="pp-cosmos-hero"><div class="pc-copy"><div class="pc-eyebrow"><span></span> CENTRAL DE OPORTUNIDADES</div><h1>Visão geral<span class="pc-spark" aria-hidden="true">✦</span></h1><p class="sub" id="pSub">Inteligência que gera oportunidades. Transforme novas conexões em negócios.</p><button class="btn p pc-cta" data-go="buscar"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg> Nova prospecção <span aria-hidden="true">→</span></button><div class="pc-focus" id="pcFocus"></div></div><div class="pc-art"><svg class="pp-cosmos-globe" viewBox="0 0 440 300" aria-hidden="true" focusable="false">
+<defs>
+<radialGradient id="pc-space"><stop stop-color="#176dc5" stop-opacity=".38"/><stop offset=".55" stop-color="#49239b" stop-opacity=".16"/><stop offset="1" stop-color="#061222" stop-opacity="0"/></radialGradient>
+<radialGradient id="pc-sphere" cx=".32" cy=".22" r=".85"><stop stop-color="#286ec8" stop-opacity=".58"/><stop offset=".45" stop-color="#0b284b"/><stop offset=".85" stop-color="#071226"/><stop offset="1" stop-color="#172b60"/></radialGradient>
+<linearGradient id="pc-orbit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#48e7ff"/><stop offset=".48" stop-color="#b48aff"/><stop offset="1" stop-color="#ffca72"/></linearGradient>
+<radialGradient id="pc-star"><stop stop-color="#fff"/><stop offset=".2" stop-color="#baf5ff"/><stop offset=".45" stop-color="#53baff" stop-opacity=".7"/><stop offset="1" stop-color="#367eff" stop-opacity="0"/></radialGradient>
+<clipPath id="pc-clip"><circle cx="222" cy="139" r="98"/></clipPath>
+</defs>
+<ellipse cx="220" cy="140" rx="217" ry="147" fill="url(#pc-space)"/>
+<g fill="#96d6ff" opacity=".8"><circle cx="42" cy="55" r="1.6"/><circle cx="91" cy="28" r="1"/><circle cx="362" cy="34" r="1.6"/><circle cx="399" cy="107" r="1"/><circle cx="383" cy="237" r="1.8"/><circle cx="65" cy="212" r="1.3"/><circle cx="124" cy="260" r="1"/><circle cx="320" cy="277" r="1.2"/><circle cx="15" cy="151" r="1.2"/><circle cx="295" cy="15" r="1.1"/></g>
+<g class="pc-orbit"><ellipse cx="222" cy="139" rx="166" ry="54" transform="rotate(-24 222 139)" fill="none" stroke="#996cff" stroke-width="2.5" opacity=".7"/><ellipse cx="222" cy="139" rx="156" ry="43" transform="rotate(29 222 139)" fill="none" stroke="#2ca8f3" stroke-width="1.3" opacity=".7"/></g>
+<circle cx="222" cy="139" r="103" fill="none" stroke="#5499f6" stroke-width="7" opacity=".17"/><circle cx="222" cy="139" r="98" fill="url(#pc-sphere)" stroke="#92d7ff" stroke-width="1.8"/>
+<g clip-path="url(#pc-clip)" fill="none" stroke="#4899e9" stroke-width=".7" opacity=".55"><ellipse cx="222" cy="139" rx="34" ry="98"/><ellipse cx="222" cy="139" rx="72" ry="98"/><path d="M124 139H320M222 41V237M133 98Q222 144 311 98M133 180Q222 134 311 180M151 68Q222 101 293 68M151 211Q222 176 293 211"/></g>
+<g clip-path="url(#pc-clip)" stroke="#7fb8ff" stroke-width=".95" fill="#72b5ff" fill-opacity=".04"><path d="M139 94 184 56 213 91 260 56 298 100 272 144 309 182 260 217 219 180 178 224 144 177 169 135Z M184 56 169 135 213 91 222 145 260 56 M298 100 222 145 272 144 260 217 222 145 219 180 144 177 169 135 222 145 178 224 M213 91 298 100 M219 180 309 182 M169 135 178 224"/></g>
+<g fill="#90dcff"><circle cx="184" cy="56" r="2.8"/><circle cx="213" cy="91" r="3.2"/><circle cx="260" cy="56" r="2.5"/><circle cx="298" cy="100" r="3.6"/><circle cx="272" cy="144" r="2.9"/><circle cx="222" cy="145" r="4"/><circle cx="309" cy="182" r="2.3"/><circle cx="260" cy="217" r="3"/><circle cx="219" cy="180" r="2.7"/><circle cx="178" cy="224" r="2.6"/><circle cx="144" cy="177" r="2.4"/><circle cx="169" cy="135" r="3.1"/><circle cx="139" cy="94" r="2.3"/></g>
+<g class="pc-orbit" fill="none" stroke-linecap="round"><path d="M69 202C113 231 334 127 372 75" stroke="url(#pc-orbit)" stroke-width="3"/><path d="M86 75C114 110 336 224 366 203" stroke="#a2c9ff" stroke-width="1.5" opacity=".85"/><ellipse cx="222" cy="267" rx="92" ry="13" stroke="#427df8" stroke-width="2" opacity=".6"/><ellipse cx="222" cy="267" rx="64" ry="8" stroke="#a68aff" opacity=".8"/></g>
+<g fill="url(#pc-star)"><circle cx="184" cy="56" r="14"/><circle cx="298" cy="100" r="19"/><circle cx="222" cy="145" r="21"/><circle cx="169" cy="135" r="16"/><circle cx="260" cy="217" r="17"/><circle cx="90" cy="206" r="13"/><circle cx="371" cy="76" r="15"/><circle cx="222" cy="267" r="20"/></g>
+<g fill="#ffd98f"><circle cx="90" cy="206" r="3"/><circle cx="371" cy="76" r="3.5"/></g>
+</svg></div></div>
     <div class="card blk" data-homolog-demo hidden style="border:1px solid #90a9d4;background:#f4f7fd;color:#172039"><div class="row" style="flex-wrap:wrap;gap:12px"><div class="sp"><h2 style="margin:0">Cliente de demonstração · Navalha de Ouro Barbearia</h2><p class="sub" style="margin:6px 0 0;color:#40516d">Empresa fictícia para testar os seis modelos, sem enviar mensagens nem criar leads reais.</p></div><a class="btn p" href="/p/demo-barbearia/" target="_blank" rel="noopener">Testar os 6 sites</a><a class="btn" href="/homolog" target="_blank" rel="noopener">Outros clientes de teste</a></div></div>
-    <h2>Indicadores comerciais</h2>
+    <div class="pc-section-title"><h2>Indicadores comerciais</h2><span>Dados do seu CRM</span></div>
     <div class="kpis" id="kpis"></div>
-    <div class="two">
-      <div class="card"><h2>Presença digital</h2><div class="bars" id="presence"></div></div>
-      <div class="card"><div class="row" style="margin-bottom:12px"><h2 class="sp" style="margin:0">Funil comercial</h2><button class="btn sm s" data-go="leads">Ver etapas</button></div><div class="fun" id="funnel"></div></div>
+    <div class="pc-grid">
+      <div class="card pc-panel"><div class="pc-panel-head"><h2><span class="pc-mini-icon" aria-hidden="true">◇</span> Funil comercial</h2><button class="btn sm s" data-go="leads">Ver etapas →</button></div><div class="fun" id="funnel"></div></div>
+      <div class="card pc-panel"><div class="pc-panel-head"><h2><span class="pc-mini-icon" aria-hidden="true">◉</span> Conversão comercial</h2><span class="pc-period">Carteira atual</span></div><div id="pcConversion"></div></div>
+      <div class="card pc-panel"><div class="pc-panel-head"><h2><span class="pc-mini-icon" aria-hidden="true">▥</span> Presença digital</h2></div><div class="bars" id="presence"></div></div>
+      <div class="card pc-panel"><div class="pc-panel-head"><h2><span class="pc-mini-icon" aria-hidden="true">↗</span> Desempenho do mês</h2><span class="pc-period" id="pcMonth"></span></div><div id="pcTrend"></div></div>
     </div>
-    <div class="card blk"><h2>Follow-up para hoje</h2><div id="fups"></div></div>
-    <div class="card blk"><div class="row" style="margin-bottom:8px"><h2 class="sp" style="margin:0">Oportunidades recentes</h2><button class="btn sm s" data-go="leads">Ver todas</button></div><div style="overflow-x:auto"><table class="t" id="recent"></table></div></div>
+    <div class="card pc-insight blk"><span class="pc-insight-symbol" aria-hidden="true">✦</span><div class="pc-insight-copy"><h2>Radar Prospecta <em>PRO</em></h2><p class="sub" id="pcInsight"></p></div><button class="btn sm s" data-go="leads">Ver oportunidades →</button></div>
+    <div class="card blk pc-panel"><h2>Follow-up para hoje</h2><div id="fups"></div></div>
+    <div class="card blk pc-panel"><div class="pc-panel-head"><h2>Oportunidades recentes</h2><button class="btn sm s" data-go="leads">Ver todas →</button></div><div style="overflow-x:auto"><table class="t" id="recent"></table></div></div>
   </section>
 
   <!-- PROSPECÇÃO -->
@@ -1595,27 +1699,49 @@ function dueFollowups(){
   return S.leads.filter(l => l.wa && ((l.followUp && new Date(l.followUp+'T00:00').getTime() <= now) || (!l.followUp && l.status==='enviado' && l.sentAt && now - (l.lastFollow||l.sentAt) >= d)));
 }
 function renderPainel(){
-  const L = S.leads, c = k => L.filter(l => l.status === k).length;
-  const sent = L.filter(l => l.sentAt).length, won = c('fechado'), pub = L.filter(l => l.publishedAt).length;
-  const resp = c('respondeu') + c('negociando') + won;
-  const rev = won * (Number(String(S.settings.price).replace(',','.'))||0);
-  const k = [
-    ['Empresas encontradas', L.length, 'Leads salvos no seu funil.'],
-    ['Sites criados', pub, 'Empresas com as 3 prévias publicadas.'],
-    ['Propostas enviadas', sent, 'Mensagens abertas no WhatsApp.'],
-    ['Propostas visualizadas', L.filter(l => l.slug && PSTATS[l.slug]?.views).length, 'Clientes que abriram o link da prévia.'],
-    ['Escolheram um modelo', L.filter(l => l.slug && PSTATS[l.slug]?.picks?.length).length, 'Tocaram em “Quero este” na prévia.'],
-    ['Clientes que responderam', resp, 'Responderam, negociando ou fechados.'],
-    ['Vendas realizadas', won, 'Empresas na etapa Fechado.'],
-    ['Taxa de conversão', sent ? Math.round(won/sent*100)+'%' : '—', 'Fechados entre os que receberam proposta.'],
+  const L=S.leads,c=k=>L.filter(l=>l.status===k).length;
+  const sent=L.filter(l=>l.sentAt).length,won=c('fechado'),pub=L.filter(l=>l.publishedAt).length;
+  const viewed=L.filter(l=>l.slug&&PSTATS[l.slug]?.views).length,picked=L.filter(l=>l.slug&&PSTATS[l.slug]?.picks?.length).length;
+  const resp=c('respondeu')+c('negociando')+won,converted=L.filter(l=>l.sentAt&&l.status==='fechado').length;
+  const pct=sent?Math.round(converted/sent*100):0,fmt=v=>typeof v==='number'?v.toLocaleString('pt-BR'):v;
+  const total=Math.max(1,L.length),now=new Date(),dayStart=(offset=0)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset).getTime();
+  const daily=fn=>Array.from({length:7},(_,i)=>{const a=dayStart(i-6),b=dayStart(i-5);return L.filter(l=>{const t=Number(fn(l));return t>=a&&t<b;}).length;});
+  const k=[
+    ['Empresas encontradas',L.length,'Leads salvos no funil.',daily(l=>l.created)],
+    ['Sites criados',pub,'Empresas com prévia publicada.',daily(l=>l.publishedAt)],
+    ['Propostas enviadas',sent,'Envios registrados no CRM.',daily(l=>l.sentAt)],
+    ['Propostas visualizadas',viewed,'Empresas que abriram a prévia.',daily(l=>Date.parse(PSTATS[l.slug]?.last_view||''))],
+    ['Escolheram um modelo',picked,'Seleções registradas.',null],
+    ['Clientes que responderam',resp,'Respondeu, negociando ou fechado.',null],
+    ['Vendas realizadas',won,'Leads na etapa Fechado.',null],
+    ['Taxa de conversão',sent?pct+'%':'—','Fechados com proposta registrada.',null]
   ];
   const kpiIcons = ["<path d=\"M3 21h18M5 21V8l7-4 7 4v13M9 21v-4h6v4M9 11h.01M15 11h.01M9 14h.01M15 14h.01\"/>","<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9h18m-11 3-3 3 3 3m4-6 3 3-3 3\"/>","<path d=\"m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13\"/>","<path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","<path d=\"m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5\"/>","<path d=\"M20 11.5a7.5 7.5 0 0 1-7.5 7.5H4l1.5-4A7.5 7.5 0 1 1 20 11.5Z\"/><path d=\"M8 11h8m-8 4h5\"/>","<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8 12 3 3 5-6\"/>","<path d=\"m3 17 6-6 4 4 8-9m-6 0h6v6\"/>"];
-  $('#kpis').innerHTML = k.map(([n,v,d],i) => `<div class="kpi"><div class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${kpiIcons[i]}</svg></div><span>${n}</span><b>${v}</b><small>${d}</small></div>`).join('');
-  const tot = Math.max(1, L.length), cnt = f => L.filter(f).length;
-  const pres = Object.entries(KIND).map(([kind,[label]]) => [label, cnt(l => l.siteKind===kind)]);
-  $('#presence').innerHTML = pres.map(([n,v]) => `<div><p><span>${n}</span><b>${v}</b></p><i style="--w:${v/tot*100}%"></i></div>`).join('');
-  const max = Math.max(1, ...STATUS.map(([k]) => c(k)));
-  $('#funnel').innerHTML = L.length ? STATUS.map(([k,n]) => `<div><span>${n}</span><i style="width:${c(k)/max*100}%"></i><b>${c(k)}</b></div>`).join('') : '<p class="sub">Nenhuma empresa no funil.</p>';
+  const pctFor=[0,0,0,0,picked/total*100,resp/total*100,won/total*100,pct];
+  $('#kpis').innerHTML=k.map(([n,v,d,history],i)=>{
+    let chart='';
+    if(history){const max=Math.max(1,...history);chart='<div class="pc-kpi-chart" role="img" aria-label="Últimos sete dias: '+history.join(', ')+'">'+history.map(x=>'<i style="--pc-h:'+(x?Math.max(12,x/max*100):3)+'%"></i>').join('')+'</div>';}
+    else chart='<div class="pc-kpi-chart pc-ratio" aria-hidden="true"><i style="--pc-w:'+Math.min(100,pctFor[i])+'%"></i></div>';
+    return '<div class="kpi"><div class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+kpiIcons[i]+'</svg></div><b>'+fmt(v)+'</b><span>'+n+'</span><small>'+d+'</small>'+chart+'</div>';
+  }).join('');
+  const pres=Object.entries(KIND).map(([kind,[label]])=>[label,L.filter(l=>l.siteKind===kind).length]);
+  $('#presence').innerHTML=pres.map(([n,v])=>'<div><p><span>'+esc(n)+'</span><b>'+fmt(v)+'</b></p><i style="--w:'+v/total*100+'%"></i></div>').join('');
+  const tones=['#43d8ff','#8d91ff','#ffc66f','#5bb7ff','#b49aff','#67e1b3','#ff7788'];
+  $('#funnel').innerHTML=L.length?STATUS.map(([key,n],i)=>{const v=c(key),share=v/total*100;return '<div><span>'+esc(n)+'</span><span class="pc-track"><i style="--pc-w:'+share+'%;--pc-tone:'+tones[i]+'"></i></span><b>'+fmt(v)+'</b><small>'+Math.round(share)+'%</small></div>';}).join(''):'<p class="sub">Nenhuma empresa no funil. Inicie uma prospecção.</p>';
+  $('#pcConversion').innerHTML='<div class="pc-ring-area"><div class="pc-ring" style="--pc-p:'+pct+'%" role="img" aria-label="Conversão '+(sent?pct+' por cento':'sem propostas registradas')+'"><div class="pc-ring-content"><b>'+(sent?pct+'%':'—')+'</b><span>Conversão</span></div></div><p class="sub" style="font-size:11px;text-align:center;margin:0">Vendas entre propostas enviadas</p><div class="pc-legend">'+[[sent,'Enviadas','#b49aff'],[viewed,'Visualizadas','#46d6ff'],[converted,'Fechadas','#67e1b3']].map(([v,n,t])=>'<div><b>'+fmt(v)+'</b><span style="--pc-tone:'+t+'">'+n+'</span></div>').join('')+'</div></div>';
+  const first=new Date(now.getFullYear(),now.getMonth(),1).getTime(),prevFirst=new Date(now.getFullYear(),now.getMonth()-1,1).getTime();
+  const prevComparable=new Date(now.getFullYear(),now.getMonth()-1,Math.min(now.getDate(),new Date(now.getFullYear(),now.getMonth(),0).getDate())+1).getTime();
+  const monthCount=L.filter(l=>Number(l.created)>=first&&Number(l.created)<dayStart(1)).length,prevCount=L.filter(l=>Number(l.created)>=prevFirst&&Number(l.created)<prevComparable).length;
+  const delta=prevCount?Math.round((monthCount-prevCount)/prevCount*100):null;
+  const countDays=now.getDate(),buckets=Array.from({length:countDays},(_,i)=>L.filter(l=>{const t=Number(l.created);return t>=new Date(now.getFullYear(),now.getMonth(),i+1).getTime()&&t<new Date(now.getFullYear(),now.getMonth(),i+2).getTime();}).length);
+  let accumulated=0;const series=buckets.map(v=>accumulated+=v);if(series.length===1)series.unshift(0);
+  const peak=Math.max(1,...series),coords=series.map((v,i)=>[6+i/(series.length-1)*288,82-v/peak*65]);
+  const line=coords.map(([x,y],i)=>(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)).join(' ');
+  $('#pcMonth').textContent=now.toLocaleDateString('pt-BR',{month:'short',year:'numeric'});
+  $('#pcTrend').innerHTML='<div class="pc-trend-value"><b>'+fmt(monthCount)+'</b><span>novos leads neste mês</span></div><p class="pc-trend-note">'+(delta===null?'Sem base comparável no mês anterior.':(delta>=0?'+':'')+delta+'% vs. mesmo período anterior ('+fmt(prevCount)+' leads)')+'</p><svg class="pc-trend-chart" viewBox="0 0 300 92" preserveAspectRatio="none" role="img" aria-label="Evolução acumulada de '+monthCount+' leads no mês"><defs><linearGradient id="pc-trend-fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4bd5ff" stop-opacity=".35"/><stop offset="1" stop-color="#875cff" stop-opacity="0"/></linearGradient><linearGradient id="pc-trend-line"><stop stop-color="#42d6ff"/><stop offset="1" stop-color="#bc9bff"/></linearGradient></defs><g stroke="#263c57" stroke-width=".7"><path d="M6 17H294M6 39H294M6 61H294M6 82H294"/></g><path d="'+line+' L294 82 L6 82Z" fill="url(#pc-trend-fill)"/><path d="'+line+'" fill="none" stroke="url(#pc-trend-line)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+coords.at(-1)[0]+'" cy="'+coords.at(-1)[1]+'" r="3.5" fill="#c8b1ff"/></svg><div class="pc-axis"><span>Dia 1</span><span>Dia '+countDays+'</span></div>';
+  const due=dueFollowups().length,ready=c('previa'),neg=c('negociando');
+  $('#pcFocus').innerHTML='<b>'+fmt(due)+'</b> '+(due===1?'retorno pendente':'retornos pendentes')+' <span aria-hidden="true">·</span> <b>'+fmt(ready)+'</b> '+(ready===1?'prévia pronta':'prévias prontas');
+  $('#pcInsight').textContent=due?'Você tem '+fmt(due)+' follow-up(s) pendente(s). Priorize os retornos antes de novas abordagens.':ready?'Há '+fmt(ready)+' prévia(s) pronta(s) para preparar a próxima abordagem.':neg?'Há '+fmt(neg)+' oportunidade(s) em negociação. Acompanhe as próximas conversas.':L.length?'Sua carteira tem '+fmt(L.length)+' empresa(s). Revise as oportunidades e planeje a próxima prospecção.':'Comece uma nova prospecção para alimentar o radar com dados reais.';
   const F = dueFollowups();
   $('#fups').innerHTML = F.length ? `<div class="list" style="margin-top:0">${F.map(l => `<div class="it" data-lead="${esc(l.id)}" style="grid-template-columns:1fr auto;box-shadow:none"><div><div class="nm">${esc(l.name)}</div><div class="meta">Enviado ${fmtDate(l.sentAt)}${l.followUp?' · lembrete '+new Date(l.followUp+'T00:00').toLocaleDateString('pt-BR'):''}</div></div><a class="btn sm wa" data-fu="${esc(l.id)}" href="${esc(waLink(l, buildMsg(l,2)))}" target="_blank" rel="noopener">Follow-up</a></div>`).join('')}</div>` : '<p class="sub">Nenhum follow-up pendente. Tudo em dia.</p>';
   const R = [...L].sort((a,b) => b.created - a.created).slice(0,6);
