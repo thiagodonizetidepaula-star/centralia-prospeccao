@@ -1435,11 +1435,11 @@ const SITE_FILES_MAX = 4;
 const SITE_FILE_DEFAULT_LABELS = ['Site 1 Clássico', 'Site 2 Moderno'];
 // Normaliza pro formato novo (lista), aceitando leads antigos que ainda têm só o siteHtml singular.
 function siteFilesOf(l){ return l.siteFiles?.length ? l.siteFiles : (l.siteHtml ? [{ name: l.siteFileName||'', label:'', html: l.siteHtml }] : []); }
+function hasOwnSite(l){ return l.hasSite || ['own','builder'].includes(l.siteKind); }
 function presencaTxt(l){
   if (l.siteKind === 'social') return 'na ficha de vocês no Google aparecem só as redes sociais, sem um site';
   if (l.waFromSite || /wa\.me|whatsapp\.com/i.test(String(l.website||''))) return 'na ficha de vocês no Google o link leva direto para o WhatsApp, sem um site';
   if (['orders','links','contact','platform'].includes(l.siteKind)) return `na ficha de vocês no Google o link leva para ${providerName(l.website)}, e não para um site próprio`;
-  if (l.siteKind === 'builder' && l.website) return `o site de vocês está num endereço gratuito (${siteHost(l.website)}), e não num endereço próprio como .com.br`;
   if (l.siteKind === 'offline' && l.website) return `o site que aparece na ficha de vocês no Google (${siteHost(l.website)}) não está abrindo`;
   return 'não aparece um site de vocês na ficha do Google';
 }
@@ -1450,7 +1450,7 @@ function buscaTxt(l){
 function msgVariant(l){ let h = 0; for (const ch of String(l.id||l.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % MSG0.length; }
 function buildMsg(l, which){
   const s = S.settings;
-  const tpl = l.siteKind==='offline' ? (which===2?(s.msgOfflineFollow||MSG_OFFLINE_FOLLOW):(s.msgOffline||MSG_OFFLINE)) : which===0 ? (l.siteKind==='none'?(s.msgNoSite||MSG_NO_SITE):l.siteKind==='social'?(s.msgSocial||MSG_SOCIAL):(s.msg0||MSG0[msgVariant(l)])) : which===2 ? (l.publishedAt?(s.msg2||MSG2):MSG3) : (s.msg1||MSG1);
+  const tpl = l.siteKind==='offline' ? (which===2?(s.msgOfflineFollow||MSG_OFFLINE_FOLLOW):(s.msgOffline||MSG_OFFLINE)) : which===0 ? (l.siteKind==='social'?(s.msgSocial||MSG_SOCIAL):(s.msgNoSite||MSG_NO_SITE)) : which===2 ? (l.publishedAt?(s.msg2||MSG2):MSG3) : (s.msg1||MSG1);
   const nota = l.rating ? l.rating.toFixed(1).replace('.',',') : '';
   const elogio = (l.rating >= 4.3 && l.reviewsCount >= 10) ? ` (nota ${nota} com ${l.reviewsCount} avaliações, parabéns!)` : '';
   const v = { presenca: presencaTxt(l), busca: buscaTxt(l), empresa:l.name, cidade:l.city||'', link: l.publishedAt&&!['removed','delete_pending','failed','failed_removed'].includes(l.hostingState) ? previewUrl(l) : '[publique a prévia primeiro]', diagnostico: diagnosis(l), elogio, nota, avaliacoes: l.reviewsCount||'', meu_nome: s.myName||'', minha_empresa: s.myCompany||'', preco: s.price ? money(s.price) : '' };
@@ -1837,12 +1837,12 @@ function renderSheet(){
     <div class="row" style="margin-top:10px"><button class="btn sm p" data-act="publish"${siteFilesOf(l).length ? '' : ' disabled'}>${l.publishedAt ? 'Republicar' : 'Publicar prévia'}</button></div>
     ${l.publishedAt ? `<div class="linkbox" style="margin-top:10px"><a href="${esc(previewUrl(l))}" target="_blank" rel="noopener">${esc(previewUrl(l))}</a><button class="btn sm" data-act="copy-link">Copiar</button></div><p class="hint">No ar desde ${fmtDate(l.publishedAt)}.${PSTATS[l.slug]?.views ? ` O cliente abriu ${PSTATS[l.slug].views}× (última vez ${new Date(PSTATS[l.slug].last_view).toLocaleString('pt-BR')}).` : ' O cliente ainda não abriu.'}</p>` : ''}
   </div>
-  <div class="card blk"><div class="row" style="flex-wrap:wrap;gap:10px"><h2 style="margin:0;flex:1 0 auto">Mensagem</h2><div class="chips"><button data-msg="0" class="${w===0?'on':''}">${l.siteKind==='offline'?'Oferecer suporte':'Oferta'}</button>${l.siteKind==='offline'?'':`<button data-msg="1" class="${w===1?'on':''}">Com prévia</button>`}<button data-msg="2" class="${w===2?'on':''}">Follow-up</button></div></div>
+  ${hasOwnSite(l) && !l.publishedAt && !contacted(l) ? `<div class="card blk"><h2 style="margin:0">Mensagem</h2><p class="hint" style="margin-top:8px">Esta empresa já tem site próprio no ar (${esc(siteHost(l.website)||'site')}). O app só envia mensagem para quem não tem site (oferta de criação) ou está com o site fora do ar (oferta de suporte).</p><div class="row" style="margin-top:10px"><button class="btn sm" data-act="decline">Arquivar</button></div></div>` : `<div class="card blk"><div class="row" style="flex-wrap:wrap;gap:10px"><h2 style="margin:0;flex:1 0 auto">Mensagem</h2><div class="chips"><button data-msg="0" class="${w===0?'on':''}">${l.siteKind==='offline'?'Oferecer suporte':'Oferta'}</button>${l.siteKind==='offline'?'':`<button data-msg="1" class="${w===1?'on':''}">Com prévia</button>`}<button data-msg="2" class="${w===2?'on':''}">Follow-up</button></div></div>
     <textarea id="msgBox" style="min-height:200px;margin-top:10px">${esc(msg)}</textarea>
     <div class="row" style="margin-top:10px">${l.wa ? `<a class="btn wa" id="waBtn" href="${esc(waLink(l, msg))}" target="_blank" rel="noopener">Abrir no WhatsApp</a>` : '<span class="hint">Sem telefone: copie a mensagem e envie por outro canal.</span>'}<button class="btn" data-act="copy-msg">Copiar</button></div>
     ${l.siteKind!=='offline' && !l.publishedAt && w === 1 ? '<p class="hint" style="color:var(--warm)">Essa mensagem leva o link da prévia: publique antes de enviar, ou use a mensagem "Oferta".</p>' : ''}
     ${l.status !== 'perdido' ? `<div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap"><span class="hint" style="margin:0">A empresa respondeu?</span><button class="btn sm${l.status==='respondeu'?' p':''}" data-act="mark-replied">Respondeu</button><button class="btn sm${l.status==='negociando'?' p':''}" data-act="mark-wants">Quer o site</button><button class="btn sm d" data-act="decline">Não quer</button></div>` : ''}
-  </div>
+  </div>`}
   ${l.status==='perdido' ? `<div class="card blk" style="border-color:#fbd5d5;background:#fff6f6"><h2 style="margin:0">Proposta recusada</h2><p class="hint">${esc(l.lostReason||'Marcado como recusado')}${l.declinedAt ? ' em '+new Date(l.declinedAt).toLocaleString('pt-BR') : ''}. Este lead fica arquivado e não volta nas buscas.</p><div class="row" style="margin-top:10px"><button class="btn sm" data-act="reopen">Reabrir lead</button></div></div>` : ''}
   <div class="card blk"><div class="row"><h2 class="sp" style="margin:0">Dados da empresa</h2><button class="btn sm s" data-act="edit">${editing ? 'Cancelar' : 'Editar'}</button></div>
     ${editing ? `<form id="fEdit" style="margin-top:14px">
