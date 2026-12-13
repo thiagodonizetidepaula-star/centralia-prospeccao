@@ -198,6 +198,12 @@ http.createServer(async (req, res) => {
     if (p === '/api/ids') { const ids = (u.searchParams.get('ids') || '').split(',').slice(0, 200); const s = new Set(ids); return send(res, 200, DB.imoveis.filter(x => s.has(x.id))); }
     let m;
     if ((m = p.match(/^\/api\/detalhe\/(\d{6,20})$/))) return send(res, 200, await detalhe(m[1]));
+    if (p === '/api/lista-bruta') {
+      const clean = v => String(v ?? '').replace(/[;\r\n]/g, ' ');
+      const txt = ['N° do imóvel;UF;Cidade;Bairro;Endereço;Preço;Valor de avaliação;Desconto;Financiamento;Descrição;Modalidade de venda;Link de acesso',
+        ...DB.imoveis.map(x => [x.id, x.uf, x.cidade, x.bairro, x.endereco, x.preco, x.avaliacao, x.desconto, x.financiamento ? 'Sim' : 'Não', x.descricao, x.modalidade, x.link].map(clean).join(';'))].join('\n');
+      return send(res, 200, txt, 'text/plain; charset=utf-8', { 'X-Atualizado': DB.atualizado || '' });
+    }
     if (p === '/api/exportar.csv') {
       const L = filtrar(u.searchParams); const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
       const csv = '﻿' + ['id;uf;cidade;bairro;endereco;tipo;quartos;preco;avaliacao;desconto;financiamento;modalidade;link', ...L.map(x => [x.id, x.uf, x.cidade, x.bairro, x.endereco, x.tipo, x.quartos, x.preco, x.avaliacao, x.desconto, x.financiamento ? 'Sim' : 'Não', x.modalidade, x.link].map(esc).join(';'))].join('\n');

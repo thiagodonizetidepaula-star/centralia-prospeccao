@@ -1,9 +1,6 @@
 name: Atualizar lista da Caixa
 on:
   workflow_dispatch:
-  push:
-    branches: [prospecta-leiloes]
-    paths: [.github/workflows/lista-caixa.yml]
 permissions:
   contents: write
 jobs:

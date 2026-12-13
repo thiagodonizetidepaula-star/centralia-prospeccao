@@ -100,12 +100,24 @@ const saveFav=()=>{try{localStorage.setItem('pl-fav',JSON.stringify(FAV))}catch(
 try{const s=JSON.parse(localStorage.getItem('pl-filtros')||'{}');for(const [k,v] of Object.entries(s)){const e=$('#F').elements[k];if(e){if(e.type==='checkbox')e.checked=!!v;else e.dataset.v=v}}}catch(e){}
 
 async function j(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+// cópia da lista no aparelho: devolve ao servidor quando ele acorda vazio
+const idb=(mode,fn)=>new Promise((res,rej)=>{let o;try{o=indexedDB.open('prospecta-leiloes',1)}catch(e){return rej(e)}o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=()=>rej(o.error);o.onsuccess=()=>{const tx=o.result.transaction('kv',mode);const r=fn(tx.objectStore('kv'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)}});
+const getLocal=()=>idb('readonly',s=>s.get('lista')).catch(()=>null);
+const setLocal=v=>idb('readwrite',s=>s.put(v,'lista')).catch(()=>{});
+async function sincronizar(s){
+  const loc=await getLocal();
+  if(!s.total&&loc&&loc.csv){$('#aviso').innerHTML='<div class="warn">Recarregando a lista guardada neste aparelho…</div>';
+    const r=await fetch('/api/upload',{method:'POST',headers:{'Content-Type':'text/plain'},body:loc.csv});return r.ok}
+  if(s.total&&(!loc||loc.t!==s.atualizado)){try{const r=await fetch('/api/lista-bruta');if(r.ok)setLocal({t:s.atualizado,csv:await r.text()})}catch(e){}}
+  return false;
+}
 async function init(){
-  const s=await j('/api/status');
+  let s=await j('/api/status');
+  if(await sincronizar(s))s=await j('/api/status');
   $('#uf').innerHTML='<option value="">Todos carregados</option>'+UF.filter(u=>s.ufs.includes(u)).map(u=>`<option>${u}</option>`).join('');
   const mods=await j('/api/modalidades');$('#mod').innerHTML='<option value="">Todas</option>'+mods.map(m=>`<option>${esc(m)}</option>`).join('');
   for(const e of $('#F').elements)if(e.dataset.v!==undefined){e.value=e.dataset.v}
-  $('#st').innerHTML=`<div><b>${s.total.toLocaleString('pt-BR')}</b><span>imóveis Caixa em ${s.ufs.join(', ')}</span></div><div><b>${s.financiamento.toLocaleString('pt-BR')}</b><span>aceitam financiamento</span></div><div><b>${s.novos}</b><span>novos desde a última atualização</span></div><div><b>${s.atualizado?new Date(s.atualizado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'–'}</b><span>lista de ${esc(s.fonte||'–')}</span></div>`;
+  $('#st').innerHTML=`<div><b>${s.total.toLocaleString('pt-BR')}</b><span>imóveis Caixa em ${s.ufs.join(', ')}</span></div><div><b>${s.financiamento.toLocaleString('pt-BR')}</b><span>aceitam financiamento</span></div><div><b>${s.novos}</b><span>novos desde a última atualização</span></div><div><b>${s.atualizado?new Date(s.atualizado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'–'}</b><span>origem: ${esc(s.fonte||'–')}</span></div>`;
   const errs=Object.entries(s.erros||{}).filter(([k,v])=>v);
   $('#aviso').innerHTML=!s.total?'<div class="warn">Ainda não há lista carregada. Use <b>Atualizar lista</b> abaixo.</div>':'';
   $('#upd').hidden=!!s.total&&!new URLSearchParams(location.search).has('atualizar');
