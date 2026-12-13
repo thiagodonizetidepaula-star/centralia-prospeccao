@@ -1,0 +1,10 @@
+{
+  "name": "prospecta-leiloes",
+  "version": "1.0.0",
+  "description": "Prospecta Leilões: imóveis da Caixa que aceitam financiamento, com fotos",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED",
+  "private": true
+}

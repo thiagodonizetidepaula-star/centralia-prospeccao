@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: prospecta-leiloes
+    runtime: node
+    plan: free
+    buildCommand: "echo sem dependencias"
+    startCommand: node server.js
+    envVars:
+      - key: UFS
+        value: SP
+      - key: REFRESH_HOURS
+        value: "12"
