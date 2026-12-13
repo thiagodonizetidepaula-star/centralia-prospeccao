@@ -69,6 +69,13 @@ pre{white-space:pre-wrap;font:14px/1.5 inherit;font-family:inherit;color:var(--m
     <label class="sw" style="align-self:end"><input type="checkbox" name="novos" value="1"> Só imóveis novos na lista</label>
   </form>
   <div class="stat" id="st"></div>
+  <div style="margin-top:14px"><button type="button" id="updBtn" style="background:transparent;color:#cfe6ff;border-color:#2a5a86">Atualizar lista da Caixa</button></div>
+  <div id="upd" hidden class="warn" style="background:#0f3253;color:#eaf4ff">
+    <b>Atualizar a lista com o arquivo novo da Caixa</b>
+    <ol style="margin:.4em 0;padding-left:1.2em"><li><a style="color:#8fd3ff" id="dlLink" href="https://venda-imoveis.caixa.gov.br/listaweb/Lista_imoveis_SP.csv" target="_blank" rel="noopener">Toque aqui para baixar a lista de SP</a> (arquivo .csv).</li><li>Depois toque em <b>Enviar arquivo</b> e escolha o arquivo baixado.</li></ol>
+    <label class="btn pri" style="display:inline-flex;width:auto">Enviar arquivo<input type="file" id="upFile" accept=".csv,text/csv,text/plain" hidden></label>
+    <span id="upMsg" style="margin-left:8px"></span>
+  </div>
   <div id="aviso"></div>
 </div></header>
 
@@ -85,7 +92,7 @@ pre{white-space:pre-wrap;font:14px/1.5 inherit;font-family:inherit;color:var(--m
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
-const img=u=>'/img?u='+encodeURIComponent(u);
+const foto=id=>'https://venda-imoveis.caixa.gov.br/fotos/F'+id+'21.jpg';
 const UF='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 let page=1,total=0,modo='busca',itens=[];
 let FAV=[];try{FAV=JSON.parse(localStorage.getItem('pl-fav')||'[]')}catch(e){}
@@ -98,9 +105,10 @@ async function init(){
   $('#uf').innerHTML='<option value="">Todos carregados</option>'+UF.filter(u=>s.ufs.includes(u)).map(u=>`<option>${u}</option>`).join('');
   const mods=await j('/api/modalidades');$('#mod').innerHTML='<option value="">Todas</option>'+mods.map(m=>`<option>${esc(m)}</option>`).join('');
   for(const e of $('#F').elements)if(e.dataset.v!==undefined){e.value=e.dataset.v}
-  $('#st').innerHTML=`<div><b>${s.total.toLocaleString('pt-BR')}</b><span>imóveis Caixa em ${s.ufs.join(', ')}</span></div><div><b>${s.financiamento.toLocaleString('pt-BR')}</b><span>aceitam financiamento</span></div><div><b>${s.novos}</b><span>novos desde a última atualização</span></div><div><b>${s.atualizado?new Date(s.atualizado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'–'}</b><span>última atualização</span></div>`;
+  $('#st').innerHTML=`<div><b>${s.total.toLocaleString('pt-BR')}</b><span>imóveis Caixa em ${s.ufs.join(', ')}</span></div><div><b>${s.financiamento.toLocaleString('pt-BR')}</b><span>aceitam financiamento</span></div><div><b>${s.novos}</b><span>novos desde a última atualização</span></div><div><b>${s.atualizado?new Date(s.atualizado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'–'}</b><span>lista de ${esc(s.fonte||'–')}</span></div>`;
   const errs=Object.entries(s.erros||{}).filter(([k,v])=>v);
-  $('#aviso').innerHTML=!s.total?'<div class="warn">A lista ainda está sendo baixada do site da Caixa. Aguarde um minuto e recarregue a página.</div>':errs.length?`<div class="warn">${errs.map(([k,v])=>esc(k+': '+v)).join(' · ')}</div>`:'';
+  $('#aviso').innerHTML=!s.total?'<div class="warn">Ainda não há lista carregada. Use <b>Atualizar lista</b> abaixo.</div>':'';
+  $('#upd').hidden=!!s.total&&!new URLSearchParams(location.search).has('atualizar');
   cidades();buscar();
 }
 async function cidades(){const c=await j('/api/cidades?uf='+encodeURIComponent($('#uf').value));$('#cids').innerHTML=c.map(([n,q])=>`<option value="${esc(n)}">${q} imóveis</option>`).join('')}
@@ -114,9 +122,9 @@ async function buscar(mais){
 }
 function card(x){
   const fav=FAV.includes(x.id),eco=x.avaliacao-x.preco,d=x.detalhe;
-  const pag=d&&d.pagamento||[];
+  const pag=[];
   return `<article class="card" data-id="${esc(x.id)}">
-  <button class="ph" data-open="${esc(x.id)}" aria-label="Ver fotos e detalhes">${d&&d.fotos&&d.fotos[0]?`<img src="${esc(img(d.fotos[0]))}" alt="" loading="lazy">`:'<span>Carregando foto…</span>'}${x.desconto?`<span class="off">-${Math.round(x.desconto)}%</span>`:''}${x.novo?'<span class="nv">NOVO</span>':''}</button>
+  <button class="ph" data-open="${esc(x.id)}" aria-label="Ver fotos e detalhes"><span>Sem foto</span><img src="${esc(foto(x.id))}" alt="" loading="lazy" referrerpolicy="no-referrer">${x.desconto?`<span class="off">-${Math.round(x.desconto)}%</span>`:''}${x.novo?'<span class="nv">NOVO</span>':''}</button>
   <div class="bd"><div class="tags">${x.financiamento?'<span class="tag">Aceita financiamento</span>':x.financiamento===false?'<span class="tag p">Só à vista</span>':''}${pag.includes('FGTS')?'<span class="tag">FGTS</span>':''}<span class="tag b">${esc(x.modalidade)}</span></div>
   <h3>${esc(x.tipo||'Imóvel')}${x.quartos?` · ${x.quartos} quarto${x.quartos>1?'s':''}`:''}${x.areaPrivativa?` · ${Math.round(x.areaPrivativa)} m²`:''}</h3>
   <span class="mut sm">${esc(x.bairro)} · ${esc(x.cidade)}/${esc(x.uf)}</span>
@@ -129,29 +137,28 @@ function render(novos,append){
   if(!itens.length){$('#G').innerHTML=`<div class="empty">${modo==='fav'?'Você ainda não salvou nenhum imóvel. Toque em ☆ Salvar nos cards.':'Nenhum imóvel com esses filtros. Tente diminuir o desconto mínimo ou trocar a cidade.'}</div>`;$('#mais').hidden=true;return}
   $('#G').insertAdjacentHTML('beforeend',novos.map(card).join(''));
   $('#mais').hidden=modo==='fav'||itens.length>=total;
-  for(const x of novos)if(!x.detalhe)fotos(x);
 }
 const fila=[];let rodando=0;
 function fotos(x){fila.push(x);roda()}
 async function roda(){while(rodando<3&&fila.length){const x=fila.shift();rodando++;
   j('/api/detalhe/'+x.id).then(d=>{x.detalhe=d;const el=document.querySelector(`.card[data-id="${CSS.escape(x.id)}"]`);if(el)el.outerHTML=card(x)}).catch(()=>{}).finally(()=>{rodando--;roda()})}}
 
-$('#G').addEventListener('error',e=>{if(e.target.tagName==='IMG'){const p=e.target.parentElement;e.target.remove();if(!p.querySelector('span:not(.off):not(.nv)'))p.insertAdjacentHTML('afterbegin','<span>Sem foto disponível</span>')}},true);
+document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
 $('#G').addEventListener('click',e=>{
   const o=e.target.closest('[data-open]');if(o){abrir(itens.find(x=>x.id===o.dataset.open));return}
   const f=e.target.closest('[data-fav]');if(f){const id=f.dataset.fav;FAV=FAV.includes(id)?FAV.filter(x=>x!==id):[...FAV,id];saveFav();const x=itens.find(i=>i.id===id);f.closest('.card').outerHTML=card(x);if(modo==='fav'&&!FAV.includes(id)){itens=itens.filter(i=>i.id!==id);$('#G').innerHTML='';render(itens)}}
 });
 async function abrir(x){
   if(!x)return;$('#Dc').innerHTML='<div class="dl">Carregando detalhes…</div>';try{$('#D').showModal()}catch(e){}
-  let d=x.detalhe;try{d=d||await j('/api/detalhe/'+x.id);x.detalhe=d}catch(e){d={fotos:[],pagamento:[]}}
+  const d={fotos:[foto(x.id)],pagamento:[],texto:''};
   const ws=`https://wa.me/?text=${encodeURIComponent(`${x.tipo} em ${x.bairro}, ${x.cidade}/${x.uf} por ${brl(x.preco)} (${Math.round(x.desconto)}% de desconto). ${x.link}`)}`;
-  $('#Dc').innerHTML=`${d.fotos&&d.fotos.length?`<div class="gal">${d.fotos.map(f=>`<img src="${esc(img(f))}" alt="Foto do imóvel" loading="lazy">`).join('')}</div>${d.fotos.length>1?`<p class="sm mut" style="margin:6px 18px 0">${d.fotos.length} fotos · deslize para o lado</p>`:''}`:''}
+  $('#Dc').innerHTML=`${d.fotos&&d.fotos.length?`<div class="gal">${d.fotos.map(f=>`<img src="${esc(f)}" alt="Foto do imóvel" referrerpolicy="no-referrer">`).join('')}</div>${d.fotos.length>1?`<p class="sm mut" style="margin:6px 18px 0">${d.fotos.length} fotos · deslize para o lado</p>`:''}`:''}
   <div class="dl"><div class="tags">${x.financiamento?'<span class="tag">Aceita financiamento</span>':'<span class="tag p">Só à vista</span>'}${(d.pagamento||[]).map(p=>`<span class="tag b">${esc(p)}</span>`).join('')}<span class="tag b">${esc(x.modalidade)}</span></div>
   <h2 style="font-size:26px">${esc(x.tipo)} · ${esc(x.bairro)}, ${esc(x.cidade)}/${esc(x.uf)}</h2>
   <span class="mut">${esc(x.endereco)}</span>
   <div class="kv"><div><span class="sm mut">Preço</span><b>${brl(x.preco)}</b></div><div><span class="sm mut">Avaliação</span><b>${brl(x.avaliacao)}</b></div><div><span class="sm mut">Desconto</span><b style="color:var(--pink)">${Math.round(x.desconto)}%</b></div><div><span class="sm mut">Economia</span><b style="color:var(--ok)">${brl(x.avaliacao-x.preco)}</b></div></div>
   <pre>${esc(d.texto||x.descricao)}</pre>
-  <p class="sm mut" style="margin:0">Nº do imóvel ${esc(x.id)}. Confirme condições, financiamento e FGTS na página da Caixa antes de fazer proposta.</p>
+  <p class="sm mut" style="margin:0">Nº do imóvel ${esc(x.id)}. Na página da Caixa você vê se aceita FGTS, as regras de condomínio e IPTU e o edital. Confirme tudo lá antes de fazer proposta.</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" href="${esc(x.link)}" target="_blank" rel="noopener">Abrir na Caixa</a><a class="btn" href="${esc(ws)}" target="_blank" rel="noopener">Enviar no WhatsApp</a><button id="Dx">Fechar</button></div></div>`;
   $('#Dx').onclick=()=>$('#D').close();
 }
@@ -162,6 +169,12 @@ $('#mais').addEventListener('click',()=>{page++;buscar(true)});
 const tab=()=>{$('#tBusca').setAttribute('aria-pressed',modo==='busca');$('#tFav').setAttribute('aria-pressed',modo==='fav')};
 $('#tBusca').addEventListener('click',()=>{modo='busca';tab();buscar()});
 $('#tFav').addEventListener('click',async()=>{modo='fav';tab();$('#G').innerHTML='';const r=FAV.length?await j('/api/ids?ids='+FAV.join(',')):[];itens=r;total=r.length;render(r)});
+$('#updBtn').addEventListener('click',()=>{$('#upd').hidden=!$('#upd').hidden});
+$('#uf').addEventListener('change',()=>{const u=$('#uf').value||'SP';$('#dlLink').href=`https://venda-imoveis.caixa.gov.br/listaweb/Lista_imoveis_${u}.csv`;$('#dlLink').textContent=`Toque aqui para baixar a lista de ${u}`});
+$('#upFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('#upMsg').textContent='Enviando…';
+  try{const r=await fetch('/api/upload',{method:'POST',headers:{'Content-Type':'text/plain'},body:await f.arrayBuffer()});const d=await r.json();
+    if(!r.ok)throw new Error(d.erro||'falha');$('#upMsg').textContent=`Pronto: ${d.total} imóveis, ${d.financiamento} aceitam financiamento.`;init()}
+  catch(err){$('#upMsg').textContent='Não deu certo: '+err.message}});
 saveFav();init().catch(()=>{$('#cont').textContent='Servidor indisponível no momento.'});
 }
 </script>

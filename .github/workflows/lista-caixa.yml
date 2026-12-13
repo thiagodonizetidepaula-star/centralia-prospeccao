@@ -1,0 +1,36 @@
+name: Atualizar lista da Caixa
+on:
+  workflow_dispatch:
+  push:
+    branches: [prospecta-leiloes]
+    paths: [.github/workflows/lista-caixa.yml]
+permissions:
+  contents: write
+jobs:
+  baixar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: prospecta-leiloes
+      - name: Baixar lista
+        run: |
+          mkdir -p data
+          for UF in SP; do
+            code=$(curl -sS -L -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0" -H "Accept-Language: pt-BR" \
+              -o "/tmp/l.csv" -w "%{http_code}" "https://venda-imoveis.caixa.gov.br/listaweb/Lista_imoveis_${UF}.csv" || echo 000)
+            echo "UF $UF HTTP $code"
+            if [ "$code" = "200" ] && iconv -f latin1 -t utf-8 /tmp/l.csv | grep -qi "cidade"; then
+              cp /tmp/l.csv "data/Lista_imoveis_${UF}.csv"
+            fi
+          done
+          echo "status=$code" > data/ultima-tentativa.txt
+          date -u +%Y-%m-%dT%H:%M:%SZ >> data/ultima-tentativa.txt
+          if ls data/Lista_imoveis_*.csv >/dev/null 2>&1; then date -u +%Y-%m-%dT%H:%M:%SZ > data/atualizado.txt; fi
+      - name: Salvar
+        run: |
+          git config user.name "prospecta-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Lista da Caixa atualizada"
+          git push

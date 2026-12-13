@@ -9,7 +9,8 @@ const path = require('path');
 const PORT = +process.env.PORT || 3000;
 const UFS = (process.env.UFS || 'SP').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
 const REFRESH_H = +process.env.REFRESH_HOURS || 12;
-const SAMPLE_DIR = process.env.SAMPLE_DIR || '';          // testes: lê CSV local em vez da Caixa
+const SAMPLE_DIR = process.env.SAMPLE_DIR || '';
+const DATA_DIR = path.join(__dirname, 'data');                // lista salva no repositório (atualizada pelo GitHub)          // testes: lê CSV local em vez da Caixa
 const CACHE_DIR = process.env.CACHE_DIR || path.join(__dirname, 'cache');
 const CAIXA = 'https://venda-imoveis.caixa.gov.br';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
@@ -67,6 +68,19 @@ try { const c = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); Object.assign(DB
 
 function rebuild() { DB.imoveis = Object.values(DB.porUF).flat(); }
 
+function carregarArquivoDoRepo() {
+  for (const uf of UFS) {
+    const f = path.join(DATA_DIR, `Lista_imoveis_${uf}.csv`);
+    try {
+      const { rows } = parseCsv(decode(fs.readFileSync(f)), uf);
+      if (rows.length && (!DB.porUF[uf] || !DB.porUF[uf].length)) { DB.porUF[uf] = rows; DB.fonte = 'arquivo do repositório'; DB.atualizado = DB.atualizado || fs.statSync(f).mtime.toISOString(); log(`lista ${uf} do repositório: ${rows.length}`); }
+    } catch { }
+  }
+  rebuild();
+}
+carregarArquivoDoRepo();
+try { DB.dataLista = fs.readFileSync(path.join(DATA_DIR, 'atualizado.txt'), 'utf8').trim(); } catch { }
+
 async function atualizarLista() {
   for (const uf of UFS) {
     try {
@@ -74,12 +88,12 @@ async function atualizarLista() {
       const { rows, hasFin } = parseCsv(decode(buf), uf);
       const antigos = new Set((DB.porUF[uf] || []).map(x => x.id));
       if (antigos.size) rows.forEach(x => { if (!antigos.has(x.id)) DB.novos.add(x.id); });
-      DB.porUF[uf] = rows; DB.erros[uf] = hasFin ? null : 'lista sem coluna de financiamento';
+      DB.porUF[uf] = rows; DB.fonte = 'site da Caixa'; DB.erros[uf] = hasFin ? null : 'lista sem coluna de financiamento';
       log(`lista ${uf}: ${rows.length} imóveis, ${rows.filter(x => x.financiamento).length} aceitam financiamento`);
-    } catch (e) { DB.erros[uf] = 'falha ao baixar: ' + e.message; log('erro lista', uf, e.message); }
+    } catch (e) { DB.erros[uf] = (DB.porUF[uf] || []).length ? null : 'a Caixa bloqueou o download automático'; log('erro lista', uf, e.message); }
     await sleep(1500);
   }
-  rebuild(); DB.atualizado = new Date().toISOString();
+  rebuild(); if (DB.fonte === 'site da Caixa') DB.atualizado = new Date().toISOString();
   try { fs.writeFileSync(cacheFile, JSON.stringify({ porUF: DB.porUF, atualizado: DB.atualizado })); } catch { }
 }
 
@@ -174,7 +188,7 @@ const PUB = path.join(__dirname, 'public');
 http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'); const p = u.pathname;
   try {
-    if (p === '/api/status') return send(res, 200, { ufs: UFS, total: DB.imoveis.length, financiamento: DB.imoveis.filter(x => x.financiamento).length, atualizado: DB.atualizado, erros: DB.erros, novos: DB.novos.size });
+    if (p === '/api/status') return send(res, 200, { ufs: UFS, total: DB.imoveis.length, financiamento: DB.imoveis.filter(x => x.financiamento).length, atualizado: DB.dataLista || DB.atualizado, fonte: DB.fonte || null, erros: DB.erros, novos: DB.novos.size });
     if (p === '/api/cidades') { const uf = (u.searchParams.get('uf') || '').toUpperCase(); const m = {}; for (const x of DB.imoveis) if (!uf || x.uf === uf) m[x.cidade] = (m[x.cidade] || 0) + 1; return send(res, 200, Object.entries(m).sort((a, b) => a[0].localeCompare(b[0], 'pt'))); }
     if (p === '/api/modalidades') return send(res, 200, [...new Set(DB.imoveis.map(x => x.modalidade).filter(Boolean))].sort());
     if (p === '/api/imoveis') {
@@ -194,6 +208,27 @@ http.createServer(async (req, res) => {
       catch { return send(res, 404, 'sem imagem', 'text/plain'); }
     }
     if (p === '/api/atualizar' && req.method === 'POST') { atualizarLista(); return send(res, 202, { ok: true }); }
+    if (p === '/api/upload') {
+      const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+      if (req.method === 'OPTIONS') return send(res, 204, '', 'text/plain', cors);
+      if (req.method !== 'POST') return send(res, 405, { erro: 'use POST' }, undefined, cors);
+      const chunks = []; let size = 0;
+      for await (const c of req) { size += c.length; if (size > 20e6) return send(res, 413, { erro: 'arquivo grande demais' }, undefined, cors); chunks.push(c); }
+      let parsed;
+      try { parsed = parseCsv(decode(Buffer.concat(chunks)), ''); } catch { return send(res, 400, { erro: 'Este arquivo não parece a lista de imóveis da Caixa.' }, undefined, cors); }
+      if (parsed.rows.length < 20) return send(res, 400, { erro: 'Lista vazia ou incompleta.' }, undefined, cors);
+      const ufs = [...new Set(parsed.rows.map(x => x.uf))];
+      for (const uf of ufs) {
+        const novas = parsed.rows.filter(x => x.uf === uf);
+        const antigos = new Set((DB.porUF[uf] || []).map(x => x.id));
+        if (antigos.size) novas.forEach(x => { if (!antigos.has(x.id)) DB.novos.add(x.id); });
+        DB.porUF[uf] = novas; DB.erros[uf] = null;
+      }
+      rebuild(); DB.atualizado = new Date().toISOString(); DB.dataLista = null; DB.fonte = 'enviada pelo app';
+      try { fs.writeFileSync(cacheFile, JSON.stringify({ porUF: DB.porUF, atualizado: DB.atualizado })); } catch { }
+      log('lista enviada pelo app', ufs.join(','), parsed.rows.length);
+      return send(res, 200, { ok: true, total: parsed.rows.length, ufs, financiamento: parsed.rows.filter(x => x.financiamento).length }, undefined, cors);
+    }
     // arquivos estáticos
     const f = path.normalize(path.join(PUB, p === '/' ? 'index.html' : p));
     if (!f.startsWith(PUB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return send(res, 404, 'não encontrado', 'text/plain');
