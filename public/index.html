@@ -58,14 +58,14 @@ pre{white-space:pre-wrap;font:14px/1.5 inherit;font-family:inherit;color:var(--m
   <form class="f" id="F">
     <label>Estado<select name="uf" id="uf"></select></label>
     <label style="grid-column:span 2">Cidades (vírgula)<input name="cidade" id="cid" list="cids" placeholder="Ex.: Santo André, Mauá"><datalist id="cids"></datalist></label>
-    <label>Financiamento<select name="fin"><option value="1" selected>Aceita financiamento</option><option value="">Todos</option><option value="0">Só à vista</option></select></label>
+    <label>Financiamento<select name="fin"><option value="">Todos (financiamento primeiro)</option><option value="1">Só os que aceitam financiamento</option><option value="0">Só à vista</option></select></label>
     <label>Tipo<select name="tipo"><option value="">Todos</option><option>Casa</option><option>Apartamento</option><option>Terreno</option><option>Sobrado</option><option>Comercial</option></select></label>
     <label>Quartos (mín.)<select name="quartos"><option value="">Qualquer</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
     <label>Desconto mín. %<input name="descMin" type="number" inputmode="numeric" placeholder="0"></label>
     <label>Preço até R$<input name="precoMax" type="number" inputmode="numeric" placeholder="sem limite"></label>
     <label>Modalidade<select name="mod" id="mod"><option value="">Todas</option></select></label>
     <label>Bairro / texto<input name="q" placeholder="Ex.: centro, garagem"></label>
-    <label>Ordenar<select name="ord"><option value="desconto">Maior desconto</option><option value="economia">Maior economia em R$</option><option value="preco">Menor preço</option><option value="precoDesc">Maior preço</option></select></label>
+    <label>Ordenar<select name="ord"><option value="finPrimeiro">Financiamento primeiro</option><option value="desconto">Maior desconto</option><option value="economia">Maior economia em R$</option><option value="preco">Menor preço</option><option value="precoDesc">Maior preço</option></select></label>
     <label class="sw" style="align-self:end"><input type="checkbox" name="novos" value="1"> Só imóveis novos na lista</label>
   </form>
   <div class="stat" id="st"></div>
@@ -81,7 +81,7 @@ pre{white-space:pre-wrap;font:14px/1.5 inherit;font-family:inherit;color:var(--m
 
 <main class="wrap">
   <div class="bar"><b id="cont">Carregando…</b><a class="btn" id="exp" href="#">Exportar planilha (CSV)</a></div>
-  <div class="grid" id="G"></div>
+  <div id="dica"></div><div class="grid" id="G"></div>
   <div style="text-align:center;margin:20px 0 40px"><button id="mais" hidden>Carregar mais</button></div>
 </main>
 
@@ -97,7 +97,7 @@ const UF='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR S
 let page=1,total=0,modo='busca',itens=[];
 let FAV=[];try{FAV=JSON.parse(localStorage.getItem('pl-fav')||'[]')}catch(e){}
 const saveFav=()=>{try{localStorage.setItem('pl-fav',JSON.stringify(FAV))}catch(e){};$('#favN').textContent=FAV.length?`(${FAV.length})`:''};
-try{const s=JSON.parse(localStorage.getItem('pl-filtros')||'{}');for(const [k,v] of Object.entries(s)){const e=$('#F').elements[k];if(e){if(e.type==='checkbox')e.checked=!!v;else e.dataset.v=v}}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('pl-filtros2')||'{}');for(const [k,v] of Object.entries(s)){const e=$('#F').elements[k];if(e){if(e.type==='checkbox')e.checked=!!v;else e.dataset.v=v}}}catch(e){}
 
 async function j(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
 // cópia da lista no aparelho: devolve ao servidor quando ele acorda vazio
@@ -124,7 +124,7 @@ async function init(){
   cidades();buscar();
 }
 async function cidades(){const c=await j('/api/cidades?uf='+encodeURIComponent($('#uf').value));$('#cids').innerHTML=c.map(([n,q])=>`<option value="${esc(n)}">${q} imóveis</option>`).join('')}
-const qs=()=>{const fd=new FormData($('#F'));const o=Object.fromEntries(fd);try{localStorage.setItem('pl-filtros',JSON.stringify(o))}catch(e){};if(!o.novos)o.novos='';return new URLSearchParams(o).toString()};
+const qs=()=>{const fd=new FormData($('#F'));const o=Object.fromEntries(fd);try{localStorage.setItem('pl-filtros2',JSON.stringify(o))}catch(e){};if(!o.novos)o.novos='';return new URLSearchParams(o).toString()};
 
 async function buscar(mais){
   if(!mais){page=1;itens=[];$('#G').innerHTML=''}
@@ -145,7 +145,14 @@ function card(x){
   <div class="acts"><button data-open="${esc(x.id)}">Detalhes</button><button data-fav="${esc(x.id)}" aria-pressed="${fav}">${fav?'★ Salvo':'☆ Salvar'}</button></div></article>`;
 }
 function render(novos,append){
+  const nf=itens.filter(x=>x.financiamento).length;
   $('#cont').textContent=modo==='fav'?`${itens.length} favoritos`:`${total.toLocaleString('pt-BR')} imóveis encontrados`;
+  const F=$('#F').elements;$('#dica').innerHTML='';
+  if(modo==='busca'&&!append&&total<10){const b=[];
+    if(F.fin.value==='1')b.push('<button type="button" data-amp="fin">Mostrar também os à vista</button>');
+    if(F.descMin.value||F.precoMax.value||F.tipo.value||F.quartos.value||F.mod.value||F.q.value)b.push('<button type="button" data-amp="filtros">Limpar os outros filtros</button>');
+    if(F.cidade.value)b.push('<button type="button" data-amp="cidade">Ver o estado todo</button>');
+    if(b.length)$('#dica').innerHTML=`<div class="empty" style="text-align:left;margin-bottom:14px"><b>Poucos resultados.</b> A Caixa tem poucos imóveis nessa busca. Amplie:<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${b.join('')}</div></div>`}
   if(!itens.length){$('#G').innerHTML=`<div class="empty">${modo==='fav'?'Você ainda não salvou nenhum imóvel. Toque em ☆ Salvar nos cards.':'Nenhum imóvel com esses filtros. Tente diminuir o desconto mínimo ou trocar a cidade.'}</div>`;$('#mais').hidden=true;return}
   $('#G').insertAdjacentHTML('beforeend',novos.map(card).join(''));
   $('#mais').hidden=modo==='fav'||itens.length>=total;
@@ -178,6 +185,8 @@ $('#D').addEventListener('click',e=>{if(e.target.id==='D')$('#D').close()});
 let t=null;$('#F').addEventListener('input',e=>{if(e.target.id==='uf')cidades();clearTimeout(t);t=setTimeout(()=>{modo='busca';tab();buscar()},450)});
 $('#F').addEventListener('submit',e=>e.preventDefault());
 $('#mais').addEventListener('click',()=>{page++;buscar(true)});
+$('#dica').addEventListener('click',e=>{const b=e.target.closest('[data-amp]');if(!b)return;const F=$('#F').elements,k=b.dataset.amp;
+  if(k==='fin')F.fin.value='';if(k==='cidade')F.cidade.value='';if(k==='filtros')['descMin','precoMax','tipo','quartos','mod','q'].forEach(n=>F[n].value='');buscar()});
 const tab=()=>{$('#tBusca').setAttribute('aria-pressed',modo==='busca');$('#tFav').setAttribute('aria-pressed',modo==='fav')};
 $('#tBusca').addEventListener('click',()=>{modo='busca';tab();buscar()});
 $('#tFav').addEventListener('click',async()=>{modo='fav';tab();$('#G').innerHTML='';const r=FAV.length?await j('/api/ids?ids='+FAV.join(',')):[];itens=r;total=r.length;render(r)});

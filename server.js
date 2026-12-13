@@ -173,8 +173,9 @@ function filtrar(q) {
     x.desconto >= dmin && (!pmax || x.preco <= pmax) && x.preco >= pmin &&
     (!mod || x.modalidade === mod) && (!tipo || norm(x.tipo).includes(tipo)) && (!qmin || (x.quartos || 0) >= qmin) &&
     (!txt || norm(x.bairro + ' ' + x.endereco + ' ' + x.descricao).includes(txt)) && (!so || DB.novos.has(x.id)));
-  const ord = q.get('ord') || 'desconto';
-  const S = { desconto: (a, b) => b.desconto - a.desconto, preco: (a, b) => a.preco - b.preco, precoDesc: (a, b) => b.preco - a.preco, economia: (a, b) => (b.avaliacao - b.preco) - (a.avaliacao - a.preco) };
+  const ord = q.get('ord') || 'finPrimeiro';
+  const finPrim = (a, b) => (b.financiamento === true) - (a.financiamento === true) || b.desconto - a.desconto;
+  const S = { finPrimeiro: finPrim, desconto: (a, b) => b.desconto - a.desconto, preco: (a, b) => a.preco - b.preco, precoDesc: (a, b) => b.preco - a.preco, economia: (a, b) => (b.avaliacao - b.preco) - (a.avaliacao - a.preco) };
   L.sort(S[ord] || S.desconto);
   return L;
 }
