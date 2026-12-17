@@ -44,6 +44,31 @@ h3{font:800 14px Manrope,sans-serif;margin:0 0 4px}
 .sub{color:var(--mut);margin:0;font-size:15.5px}
 .card{background:var(--c1);border:1px solid var(--ln);border-radius:var(--r);padding:20px;box-shadow:var(--sh)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.regs{display:grid;gap:10px}
+.rg{border:1px solid var(--ln);border-radius:14px;background:var(--c2);overflow:hidden;color:var(--ink)}
+.rg>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;font-weight:700;font-size:15px}
+.rg>summary::-webkit-details-marker{display:none}
+.rg>summary .n{margin-left:auto;font-weight:600;font-size:12.5px;color:var(--mut)}
+.rg>summary .n b{color:var(--a)}
+.rg>summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);opacity:.5;transition:transform .2s;margin-left:6px}
+.rg[open]>summary::after{transform:rotate(225deg)}
+.rg input[type=checkbox]{width:19px;height:19px;accent-color:var(--a);flex:none}
+.rg-body{padding:4px 14px 14px;border-top:1px solid var(--ln)}
+.rg-zone{margin-top:10px}
+.rg-zone>label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin-bottom:6px}
+.rg-opts{display:flex;flex-wrap:wrap;gap:6px}
+.rg-opts label{display:inline-flex;align-items:center;gap:6px;padding:6px 10px 6px 8px;border:1px solid var(--ln);color:var(--ink);border-radius:999px;font-size:13.5px;font-weight:600;cursor:pointer;user-select:none;transition:background .15s,border-color .15s}
+.rg-opts label:has(input:checked){background:color-mix(in srgb,var(--a) 12%,transparent);border-color:var(--a)}
+.rg-opts input{width:16px!important;height:16px!important}
+.regx{margin:-4px 0 10px}.regx summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--a)}
+.regest{margin:0 0 12px;font-weight:600}
+.rgrp{margin-top:18px;border:1px solid var(--ln);border-radius:16px;padding:14px;background:var(--c1);color:var(--ink)}
+.rgrp-hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rgrp-hd h3{margin:0;font-size:17px;flex:1 1 200px}
+.rgrp-hd h3 small{display:block;font-weight:500;font-size:12.5px;color:var(--mut);margin-top:2px}
+.rgrp .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.lgrp{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+
 label{display:block;font-size:13px;color:#c6c1b7;margin:0 0 6px;font-weight:700}
 .f{margin-bottom:14px}
 input,select,textarea{width:100%;background:#17181d;border:1px solid var(--ln);border-radius:12px;padding:12px 14px;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
@@ -873,16 +898,18 @@ window.ppOpening();
       <div class="segpick" id="segPick" aria-label="Escolha o segmento"><div class="sp-hd"><span class="sp-t">Escolha o segmento</span><div class="sp-tabs" id="segTabs" role="tablist"></div></div><div class="sp-grid" id="segGrid"></div></div>
       <div class="grid2">
         <div class="f"><label for="sSeg">Segmento escolhido <span class="hint" style="font-weight:500">(ou digite outro)</span></label><input id="sSeg" list="segs" placeholder="Escolha um cartão acima ou digite: dentista, barbearia…" required></div>
-        <div class="f"><label for="sCity">Cidade</label><input id="sCity" placeholder="Ex.: Campinas, SP" required></div>
+        <div class="f"><label for="sCity">Outra cidade <span class="hint" style="font-weight:500">(opcional)</span></label><input id="sCity" placeholder="Ex.: Campinas, SP"></div>
       </div>
       <datalist id="segs"></datalist>
-      <div class="f"><label for="sBairros">Bairros (opcional, um por linha · cada um busca até 20 empresas)</label><textarea id="sBairros" style="min-height:74px" placeholder="Centro&#10;Cambuí&#10;Taquaral"></textarea></div>
+      <div class="f"><label>Onde buscar <span class="hint" style="font-weight:500">(marque quantas quiser)</span></label><div class="regs" id="regions"></div></div>
+      <details class="regx"><summary>Bairros da "outra cidade" (opcional)</summary><div class="f" style="margin-top:10px"><label for="sBairros">Um por linha · cada bairro busca até 60 empresas</label><textarea id="sBairros" style="min-height:74px" placeholder="Centro&#10;Cambuí&#10;Taquaral"></textarea></div></details>
+      <p class="hint regest" id="regEst"></p>
       <div class="grid2">
-        <div class="f"><label for="sFilter">Mostrar</label><select id="sFilter"><option value="opp">Todas as oportunidades (sem site, redes sociais ou fora do ar)</option><option value="none">Somente sem site localizado</option><option value="social">Somente redes sociais</option><option value="offline">Somente site fora do ar</option></select></div>
+        <div class="f"><label for="sFilter">Mostrar</label><select id="sFilter"><option value="opp">Todas as oportunidades (separadas em grupos)</option><option value="none">Somente sem site localizado</option><option value="social">Somente redes sociais</option><option value="offline">Somente site fora do ar</option></select></div>
         <div class="f"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="sMobile" checked> Só com celular (WhatsApp)</label></div>
       </div>
       <div class="grid2" style="margin-top:-6px">
-        <label class="chk"><input type="checkbox" id="sDeep" checked> Busca profunda (até 60 por bairro)</label>
+        <div><label class="chk"><input type="checkbox" id="sDeep" checked> Busca profunda (até 60 por área)</label><label class="chk" style="margin-top:-8px"><input type="checkbox" id="sSplit" checked> Dividir cidades grandes em bairros (varredura completa)</label></div>
         <span class="hint">Somente empresas sem site localizado, com apenas redes sociais verificadas ou com site confirmado fora do ar entram nos resultados.</span>
       </div>
       <button class="btn p full" id="bSearch">Buscar empresas no Google</button>
@@ -896,7 +923,7 @@ window.ppOpening();
     <div class="hd"><div><h1>Oportunidades</h1><p class="sub">Toque em uma empresa para testar o site, gerar os 6 modelos, escolher os melhores, publicar e enviar no WhatsApp.</p></div><button class="btn" data-act="add-manual">+ Adicionar manualmente</button></div>
     <div class="card blk" data-homolog-demo hidden style="border:1px solid #90a9d4;background:#f4f7fd;color:#172039"><div class="row" style="flex-wrap:wrap;gap:12px"><div class="sp"><h2 style="margin:0">Cliente de demonstração · Navalha de Ouro Barbearia</h2><p class="sub" style="margin:6px 0 0;color:#40516d">Empresa fictícia para testar os seis modelos, sem enviar mensagens nem criar leads reais.</p></div><a class="btn p" href="/p/demo-barbearia/" target="_blank" rel="noopener">Testar os 6 sites</a><a class="btn" href="/homolog" target="_blank" rel="noopener">Outros clientes de teste</a></div></div>
     <div class="row" style="margin-bottom:12px"><input id="lq" placeholder="Buscar por nome, cidade ou segmento" style="flex:1 1 240px"><select id="lcat" aria-label="Categoria" style="width:auto;flex:1 1 170px;max-width:100%"><option value="">Todas as categorias</option></select><select id="lsort" style="width:auto;flex:0 0 auto"><option value="score">Mais quentes</option><option value="new">Mais recentes</option><option value="name">Nome</option></select></div>
-    <div class="chips" id="lchips"></div>
+    <div class="lgrp" id="lgrp"></div><div class="chips" id="lchips"></div>
     <div class="lead-toolbar" id="leadToolbar" hidden><span id="leadVisibleCount" class="hint"></span><button class="btn sm" data-act="lead-all">Selecionar visíveis</button><button class="btn sm d" data-act="batch-delete" id="leadDeleteSelected" disabled><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg> Excluir selecionados</button></div><div class="list" id="leadList"></div>
   </section>
 
@@ -1593,6 +1620,7 @@ async function addPhotos(l, files){
   l.extraPhotos = l.extraPhotos.slice(0, 12); save();
 }
 async function declineLead(l){
+  regAdd(l, 'declined');
   try{
     let r=null;
     if(l.slug&&(l.hosting==='cloudflare'||PSTATS[l.slug]?.hosting_state)){
@@ -1658,9 +1686,11 @@ function renderResults(){
   const quotaHtml = HEALTH.webQuota ? `<p class="hint" style="margin:12px 0">Pesquisa web: ${esc(webQuotaText(HEALTH.webQuota))} · <a href="https://brave.com/search/api/" target="_blank" rel="noopener noreferrer">Brave Search API</a></p>` : '';
   if(!results.length){box.innerHTML=quotaHtml+(lastSearchPool?'<div class="card blk"><h2>Nenhum resultado neste filtro</h2><p class="sub">A pesquisa encontrou '+lastSearchPool.length+' empresas. Sites ativos e casos não confirmados ficam fora dos leads. O filtro de celular também pode reduzir a lista.</p><div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px"><button type="button" class="btn sm p" data-act="search-review-all">Ver todas as elegíveis (inclusive sem celular)</button></div></div>':'');return;}
   const known = new Set(S.leads.map(l => l.id));
-  const opp=results.filter(isSearchOpportunity).length;
-  box.innerHTML = `${quotaHtml}${hiddenContacted ? `<p class="hint" style="margin:14px 0 0">${hiddenContacted} empresa${hiddenContacted>1?'s':''} que já recebe${hiddenContacted>1?'ram':'u'} proposta ficou${hiddenContacted>1?'aram':''} fora desta lista.</p>` : ''}<div class="row" style="margin-top:18px"><b class="sp">${results.length} empresas · ${opp} oportunidades</b><button class="btn sm" data-act="res-all">Marcar oportunidades</button><button class="btn sm p" data-act="res-save">Salvar (${selRes.size})</button></div>
-  <div class="list">${results.map(l => `<div class="it" data-res="${esc(l.id)}"><input type="checkbox" ${selRes.has(l.id)?'checked':''} ${known.has(l.id)?'disabled':''} aria-label="Selecionar"><div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(l.category||'')}${l.category?' · ':''}${esc(l.city)}${l.phone?' · '+esc(l.phone):''}</div><div class="tags">${tagsHtml(l)}${known.has(l.id)?'<span class="tg a">Já salvo</span>':''}</div></div>${scoreHtml(l)}</div>`).join('')}</div>`;
+  const regHidden = lastSearchPool ? lastSearchPool.filter(l => regOf(l) && !known.has(l.id)).length : 0;
+  const itemHtml = l => `<div class="it" data-res="${esc(l.id)}"><input type="checkbox" ${selRes.has(l.id)?'checked':''} ${known.has(l.id)?'disabled':''} aria-label="Selecionar"><div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(l.category||'')}${l.category?' · ':''}${esc(l.city)}${l.phone?' · '+esc(l.phone):''}</div><div class="tags">${tagsHtml(l)}${known.has(l.id)?'<span class="tg a">Já salvo</span>':''}</div></div>${scoreHtml(l)}</div>`;
+  const groups = GROUPS.map(([k,name,desc,color]) => [k,name,desc,color,results.filter(l => groupOf(l) === k)]).filter(g => g[4].length);
+  box.innerHTML = `${quotaHtml}${hiddenContacted||regHidden ? `<p class="hint" style="margin:14px 0 0">${(hiddenContacted||0)} empresa(s) já registrada(s) — salvas, abordadas, que não quiseram ou apagadas — ficaram fora desta lista: já estão nos seus leads ou no registro, para não receberem mensagem de novo.</p>` : ''}<div class="row" style="margin-top:18px"><b class="sp">${results.length} oportunidades em ${groups.length} grupo${groups.length>1?'s':''}</b></div>`
+   + groups.map(([k,name,desc,color,list]) => { const free = list.filter(l => !known.has(l.id)), sel = free.filter(l => selRes.has(l.id)).length; return `<section class="rgrp" data-grp="${k}"><div class="rgrp-hd"><h3><span class="dot" style="background:${color}"></span>${name} · ${list.length}<small>${desc}</small></h3><button class="btn sm" data-act="grp-all" data-g="${k}">Marcar todos</button><button class="btn sm p" data-act="grp-save" data-g="${k}" ${sel?'':'disabled'}>Salvar e enviar (${sel})</button></div><div class="list" style="margin-top:10px">${list.map(itemHtml).join('')}</div></section>`; }).join('');
 }
 
 // Categoria do Google normalizada (ex.: "Pet Shop" e "pet shop" viram a mesma)
@@ -1684,6 +1714,9 @@ function renderLeads(){
   visibleLeadIds = L.map(l => l.id);
   $('#leadToolbar').hidden = !L.length && !selLeads.size;
   $('#leadVisibleCount').textContent = L.length + ' visível(is) · ' + selLeads.size + ' selecionado(s)';
+  const toSend = k => S.leads.filter(l => l.wa && !contacted(l) && isSendable(l) && (k === 'offline' ? l.siteKind === 'offline' : l.siteKind !== 'offline'));
+  const gs = toSend('none').length, go = toSend('offline').length;
+  $('#lgrp').innerHTML = gs || go ? `<span class="hint" style="align-self:center;margin:0">Ainda sem mensagem:</span>${gs ? `<button class="btn sm p" data-act="send-grp" data-g="none">Enviar para os sem site (${gs})</button>` : ''}${go ? `<button class="btn sm" data-act="send-grp" data-g="offline" style="border-color:#dc2626;color:#dc2626">Enviar para os fora do ar (${go})</button>` : ''}` : '';
   $('#leadDeleteSelected').disabled = !selLeads.size || deletingLeads;
   $('#leadList').innerHTML = L.length ? L.map(l => { const st = stampOf(l); return `<div class="it${st ? ' st-'+st[0] : ''}" data-lead="${esc(l.id)}"><input type="checkbox" ${selLeads.has(l.id)?'checked':''} aria-label="Selecionar"><div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(STL[l.status])}${l.city?' · '+esc(l.city):''}${l.sentAt?' · enviado '+fmtDate(l.sentAt):''}</div>${st ? `<span class="stamp ${st[0]}">${st[1]}</span>` : ''}<div class="tags">${tagsHtml(l)}${l.publishedAt?'<span class="tg a">Prévia no ar</span>':''}</div></div><div class="lead-actions">${scoreHtml(l)}<button type="button" class="lead-delete" data-act="lead-delete" aria-label="Excluir lead" title="Excluir lead"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg><span>Excluir</span></button></div></div>`; }).join('')
     : `<div class="empty"><b>${S.leads.length ? 'Nada com esse filtro' : 'Nenhum lead ainda'}</b>${S.leads.length ? 'Troque o filtro ou a busca.' : 'Use a aba Buscar para encontrar empresas e salvar aqui.'}</div>`;
@@ -1712,7 +1745,7 @@ async function deleteLeads(ids){
   deletingLeads = true;
   try {
     if (!await confirmLeadDeletion(leads)) return;
-    const removed = new Set(leads.map(l => l.id));
+    const removed = new Set(leads.map(l => l.id)); regAdd(leads, 'deleted');
     for (const id of removed) { pendingDeletes.add(id); selLeads.delete(id); selRes.delete(id); }
     if (removed.has(openId)) closeSheet();
     S.leads = S.leads.filter(l => !removed.has(l.id));
@@ -1913,26 +1946,135 @@ document.addEventListener('click', e => { const g = e.target.closest('[data-go]'
 
 // Verificação cruzada (Brave/site/Instagram) de cada empresa é lenta (segundos por
 // empresa), então roda à parte da busca, em lotes, depois que a lista já apareceu na
+
+// ---------- Regiões para marcar ----------
+const REGIONS = [
+  { id:'spc', name:'Cidade de São Paulo', city:'São Paulo', uf:'SP', zones:[
+    ['Centro',['Sé','República','Bela Vista','Liberdade','Consolação','Santa Cecília','Bom Retiro','Cambuci']],
+    ['Zona Norte',['Santana','Casa Verde','Vila Maria','Jaçanã','Tucuruvi','Freguesia do Ó','Pirituba','Perus']],
+    ['Zona Sul',['Vila Mariana','Saúde','Jabaquara','Santo Amaro','Cidade Ademar','Campo Limpo','Capão Redondo',"M'Boi Mirim",'Capela do Socorro','Grajaú','Parelheiros']],
+    ['Zona Leste',['Mooca','Tatuapé','Penha','Aricanduva','Vila Prudente','Sapopemba','Itaquera','São Mateus','Ermelino Matarazzo','São Miguel Paulista','Itaim Paulista','Guaianases','Cidade Tiradentes']],
+    ['Zona Oeste',['Lapa','Pinheiros','Butantã','Perdizes','Vila Leopoldina','Jaguaré']] ] },
+  { id:'abc', name:'Grande ABC', uf:'SP', cities:['Santo André','São Bernardo do Campo','São Caetano do Sul','Diadema','Mauá','Ribeirão Pires','Rio Grande da Serra'] },
+  { id:'rmsp', name:'Grande São Paulo (outras cidades)', uf:'SP', cities:['Guarulhos','Osasco','Barueri','Carapicuíba','Santana de Parnaíba','Taboão da Serra','Embu das Artes','Cotia','Itapecerica da Serra','Mogi das Cruzes','Suzano','Itaquaquecetuba','Poá','Ferraz de Vasconcelos','Arujá'] },
+  { id:'int', name:'Interior e litoral de SP', uf:'SP', cities:['Campinas','Jundiaí','Sorocaba','São José dos Campos','Taubaté','Santos','São Vicente','Praia Grande','Guarujá','Ribeirão Preto','Piracicaba','Bauru','São José do Rio Preto','Americana','Indaiatuba'] },
+  { id:'uf', name:'Outros estados (capitais e grandes cidades)', cities:['Rio de Janeiro, RJ','Niterói, RJ','Belo Horizonte, MG','Contagem, MG','Curitiba, PR','Londrina, PR','Florianópolis, SC','Joinville, SC','Porto Alegre, RS','Brasília, DF','Goiânia, GO','Campo Grande, MS','Cuiabá, MT','Vitória, ES','Salvador, BA','Recife, PE','Fortaleza, CE','Natal, RN','João Pessoa, PB','Maceió, AL','Aracaju, SE','Teresina, PI','São Luís, MA','Belém, PA','Manaus, AM'] }
+];
+// Cidades grandes divididas em bairros na varredura completa (cada área busca até 60 empresas)
+const BIG = {
+  'Santo André':['Centro','Vila Assunção','Bairro Jardim','Utinga','Parque das Nações','Vila Luzita','Camilópolis','Parque Capuava'],
+  'São Bernardo do Campo':['Centro','Rudge Ramos','Assunção','Baeta Neves','Nova Petrópolis','Planalto','Demarchi','Jardim do Mar'],
+  'Diadema':['Centro','Piraporinha','Serraria','Eldorado','Taboão','Conceição'],
+  'Mauá':['Centro','Jardim Zaíra','Vila Bocaina','Parque São Vicente','Jardim Itapark','Matriz'],
+  'São Caetano do Sul':['Centro','Santa Paula','Barcelona','Santo Antônio'],
+  'Guarulhos':['Centro','Vila Galvão','Cumbica','Bonsucesso','Pimentas','Taboão','Picanço','Macedo'],
+  'Osasco':['Centro','Presidente Altino','Jardim Piratininga','Vila Yara','Km 18','Rochdale'],
+  'Campinas':['Centro','Cambuí','Taquaral','Barão Geraldo','Jardim Proença','Ouro Verde','Campo Grande','Sousas'],
+  'Santos':['Centro','Gonzaga','Boqueirão','Ponta da Praia','Aparecida','Vila Mathias'],
+  'Rio de Janeiro, RJ':['Centro','Copacabana','Tijuca','Barra da Tijuca','Campo Grande','Madureira','Méier','Botafogo','Bangu','Jacarepaguá'],
+  'Belo Horizonte, MG':['Centro','Savassi','Pampulha','Barreiro','Venda Nova','Buritis','Floresta'],
+  'Curitiba, PR':['Centro','Batel','Água Verde','Portão','Boqueirão','Santa Felicidade','Cajuru'],
+  'Porto Alegre, RS':['Centro Histórico','Moinhos de Vento','Menino Deus','Sarandi','Partenon','Cristal'],
+  'Salvador, BA':['Centro','Barra','Pituba','Itapuã','Liberdade','Cabula','Brotas'],
+  'Recife, PE':['Boa Viagem','Centro','Casa Amarela','Afogados','Madalena','Imbiribeira'],
+  'Fortaleza, CE':['Centro','Aldeota','Messejana','Meireles','Parangaba','Montese'],
+  'Brasília, DF':['Asa Sul','Asa Norte','Taguatinga','Ceilândia','Águas Claras','Samambaia','Gama'],
+  'Goiânia, GO':['Centro','Setor Bueno','Setor Oeste','Jardim América','Campinas','Setor Marista'],
+  'Manaus, AM':['Centro','Adrianópolis','Cidade Nova','Compensa','Flores','Japiim'],
+  'Belém, PA':['Centro','Nazaré','Marco','Umarizal','Pedreira','Batista Campos']
+};
+const REG_KEY = 'centralia.regions.v1';
+let regSel = new Set(); try { regSel = new Set(JSON.parse(localStorage.getItem(REG_KEY) || '[]')); } catch(e) {}
+const cityOfItem = c => c.includes(',') ? c : c + ', SP';
+function regItems(r){ return r.zones ? r.zones.flatMap(([z, list]) => list.map(b => ({ key:r.id+':'+b, label:b, zone:z }))) : r.cities.map(c => ({ key:r.id+':'+c, label:c.replace(/, [A-Z]{2}$/,'') + (/, [A-Z]{2}$/.test(c) && r.id==='uf' ? ' ('+c.slice(-2)+')' : ''), city:c })); }
+function renderRegions(){
+  const box = $('#regions'); if (!box) return;
+  const opened = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.r));
+  box.innerHTML = REGIONS.map(r => {
+    const items = regItems(r), on = items.filter(i => regSel.has(i.key)).length;
+    const all = `<input type="checkbox" data-rall="${r.id}" ${on===items.length?'checked':''} aria-label="Marcar toda a região ${esc(r.name)}">`;
+    const opt = i => `<label><input type="checkbox" data-reg="${esc(i.key)}" ${regSel.has(i.key)?'checked':''}>${esc(i.label)}</label>`;
+    const body = r.zones ? r.zones.map(([z, list]) => { const zi = items.filter(i => i.zone===z), zon = zi.filter(i => regSel.has(i.key)).length; return `<div class="rg-zone"><label><input type="checkbox" data-rzone="${r.id}|${esc(z)}" ${zon===zi.length?'checked':''}>${esc(z)} <span class="hint" style="font-weight:500">(${zi.length} áreas)</span></label><div class="rg-opts">${zi.map(opt).join('')}</div></div>`; }).join('')
+      : `<div class="rg-opts" style="margin-top:10px">${items.map(opt).join('')}</div>`;
+    return `<details class="rg" data-r="${r.id}" ${opened.has(r.id)?'open':''}><summary>${all}<span>${esc(r.name)}${r.id==='spc'?' <span class="hint" style="font-weight:500">· toda a cidade</span>':''}</span><span class="n">${on ? `<b>${on}</b> de ` : ''}${items.length}</span></summary><div class="rg-body">${body}</div></details>`;
+  }).join('');
+  regEstimate();
+}
+function saveReg(){ try { localStorage.setItem(REG_KEY, JSON.stringify([...regSel])); } catch(e) {} }
+// Caixa "toda a região" fica dentro do título que abre/fecha a lista: marca sem abrir/fechar
+document.addEventListener('click', e => { const t = e.target; if (!t.matches?.('[data-rall]')) return; e.preventDefault(); e.stopPropagation();
+  const r = REGIONS.find(x => x.id === t.dataset.rall), items = regItems(r), on = !items.every(i => regSel.has(i.key)); items.forEach(i => on ? regSel.add(i.key) : regSel.delete(i.key)); saveReg(); renderRegions(); }, true);
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset?.reg) { t.checked ? regSel.add(t.dataset.reg) : regSel.delete(t.dataset.reg); saveReg(); renderRegions(); }
+  else if (t.dataset?.rzone) { const [rid, z] = t.dataset.rzone.split('|'), r = REGIONS.find(x => x.id === rid); regItems(r).filter(i => i.zone === z).forEach(i => t.checked ? regSel.add(i.key) : regSel.delete(i.key)); saveReg(); renderRegions(); }
+  else if (['sDeep','sSplit'].includes(t.id)) regEstimate();
+});
+document.addEventListener('input', e => { if (['sCity','sBairros'].includes(e.target.id)) regEstimate(); });
+// Lista de áreas a varrer: cada área vira uma busca "<segmento> em <área>" de até 60 empresas
+function searchTargets(){
+  const split = $('#sSplit')?.checked, out = [];
+  for (const r of REGIONS) for (const i of regItems(r)) {
+    if (!regSel.has(i.key)) continue;
+    if (r.zones) { out.push({ q:`${i.label}, ${r.city} - ${r.uf}`, city:r.city, label:`${i.label} (${r.city})` }); continue; }
+    const full = cityOfItem(i.city), cname = full.split(',')[0];
+    if (split && BIG[i.city]) BIG[i.city].forEach(b => out.push({ q:`${b}, ${full}`, city:cname, label:`${b} (${cname})` }));
+    else out.push({ q:full, city:cname, label:cname });
+  }
+  const other = ($('#sCity')?.value || '').trim(), bairros = ($('#sBairros')?.value || '').split('\n').map(x => x.trim()).filter(Boolean);
+  if (other) { const cname = other.split(',')[0].trim(); if (bairros.length) bairros.forEach(b => out.push({ q:`${b}, ${other}`, city:cname, label:`${b} (${cname})` })); else out.push({ q:other, city:cname, label:cname }); }
+  const seen = new Set(); return out.filter(t => !seen.has(t.q) && seen.add(t.q));
+}
+let GQ = null; // buscas no Google neste mês
+function regEstimate(){
+  const el = $('#regEst'); if (!el) return; const n = searchTargets().length, calls = n * ($('#sDeep')?.checked ? 3 : 1);
+  el.innerHTML = n ? `${n} área${n>1?'s':''} marcada${n>1?'s':''} · até ${(n*($('#sDeep')?.checked?60:20)).toLocaleString('pt-BR')} empresas · até ${calls} consulta${calls>1?'s':''} ao Google${GQ?.used!=null ? ` <span style="font-weight:500">(este mês: ${GQ.used} de ${GQ.free} grátis)</span>` : ''}` : 'Marque ao menos uma área ou digite outra cidade.';
+}
+
+// ---------- Registro permanente: quem já foi salvo, abordado, recusou ou foi apagado ----------
+// Fica no servidor e não some quando um lead é excluído, para nunca abordar a mesma empresa duas vezes.
+const REGK = { saved:1, deleted:2, sent:3, declined:4 };
+const REGL = { saved:'já salva', deleted:'apagada', sent:'mensagem enviada', declined:'não quis' };
+let REG = {};
+async function loadRegistry(){ try { const r = await api('/api/registry'); REG = r.entries || {}; GQ = r.gq || GQ; regEstimate(); } catch(e) {} }
+function regOf(l){ return REG['id:'+l.id] || (l.wa ? REG['wa:'+l.wa] : null) || null; }
+function regAdd(list, kind){
+  const items = [];
+  for (const l of [].concat(list)) { if (!l) continue; const cur = regOf(l); if (cur && (REGK[cur.k]||0) >= REGK[kind]) continue;
+    const rec = { n:l.name, k:kind, at:Date.now() }; REG['id:'+l.id] = rec; if (l.wa) REG['wa:'+l.wa] = rec; items.push({ id:l.id, wa:l.wa||'', name:l.name, kind }); }
+  if (items.length) api('/api/registry', { method:'POST', body: JSON.stringify({ items }) }).catch(() => {});
+}
+// Grupos de resultado: cada um tem sua mensagem e sua fila de envio
+const GROUPS = [
+  ['none', 'Sem site', 'Não encontramos site próprio. Recebem a oferta de criação.', '#16a34a'],
+  ['social', 'Só redes sociais', 'Têm só Instagram/Facebook. Recebem a oferta de criação que complementa as redes.', '#0ea5e9'],
+  ['offline', 'Site fora do ar', 'O site não abre. Recebem a oferta de suporte para voltar ao ar.', '#dc2626'],
+  ['pend', 'Sem site na ficha do Google (não confirmado)', 'A ficha do Google não tem site, mas a checagem extra não terminou (limite de pesquisa). Confira antes de enviar.', '#d97706']
+];
+function groupOf(l){ if (isSearchOpportunity(l)) return l.siteKind; if (isPendingNoSite(l)) return 'pend'; return null; }
+function isPendingNoSite(l){ return !!l && !l.closed && !l.hasSite && !String(l.website||'').trim() && !l.siteCandidate && l.siteKind==='unknown'; }
+function isSendable(l){ return !!l && !hasOwnSite(l) && (isSearchOpportunity(l) || isPendingNoSite(l) || ['none','social','offline'].includes(l.siteKind) || (l.siteKind==='unknown' && !String(l.website||'').trim())); }
+
 // tela. Vai atualizando presença/site/pontuação de cada lead e redesenhando a lista.
 let hiddenContacted=0,lastSearchPool=null,searchRunning=false,searchCheck={partial:0,checked:0};
 function isSearchOpportunity(l){if(!l||l.closed||l.siteCandidate)return false;const p=l.presence;if(l.siteKind==='offline')return !!l.website&&p?.status==='offline'&&p.availability==='offline';if(l.siteKind==='none')return !l.hasSite&&!String(l.website||'').trim()&&(l.noSiteConfirmed===true||(p?.status==='none'&&p.web==='ok'));if(l.siteKind==='social')return !l.hasSite&&p?.status==='social'&&p.web==='ok'&&p.availability!=='unknown';return false;}
 function needsSearchReview(l){return l.siteKind==='unknown'||l.presence?.availability==='unknown'||!!l.siteCandidate||(EXTERNAL_KINDS.includes(l.siteKind)&&l.presence?.web!=='ok');}
-function searchAvailable(all){const done=new Map(S.leads.filter(contacted).flatMap(l=>[[l.id,l],...(l.wa?[['wa:'+l.wa,l]]:[])]));return all.filter(l=>!l.closed&&!done.has(l.id)&&!(l.wa&&done.has('wa:'+l.wa)));}
+function searchAvailable(all){const done=new Map(S.leads.filter(contacted).flatMap(l=>[[l.id,l],...(l.wa?[['wa:'+l.wa,l]]:[])]));const saved=new Set(S.leads.map(l=>l.id));return all.filter(l=>!l.closed&&!done.has(l.id)&&!(l.wa&&done.has('wa:'+l.wa))&&!saved.has(l.id)&&!regOf(l));}
 function showSearchResults(f=$('#sFilter').value,mob=$('#sMobile').checked){if(!lastSearchPool)return;results=applySearchFilter(lastSearchPool,f,mob);const visible=new Set(results.map(l=>l.id));for(const id of selRes)if(!visible.has(id))selRes.delete(id);const known=new Set(S.leads.map(l=>l.id));results.forEach(l=>{if(isSearchOpportunity(l)&&!known.has(l.id))selRes.add(l.id);});const available=searchAvailable(lastSearchPool),opps=available.filter(isSearchOpportunity).length,review=available.filter(needsSearchReview).length,shown=results.filter(isSearchOpportunity).length;$('#stSearch').textContent=lastSearchPool.length+' encontradas · '+opps+' oportunidades na busca · '+results.length+' exibidas ('+shown+' oportunidades) · '+review+' a verificar.'+(searchCheck.partial?' '+searchCheck.partial+' verificações incompletas.':'')+(hiddenContacted?' '+hiddenContacted+' já abordadas.':'');renderResults();}
 function applySearchFilter(all, f, mob){
   const before=all.filter(l=>!l.closed).length;all=searchAvailable(all);hiddenContacted=before-all.length;
-  all=all.filter(isSearchOpportunity);
-  if(['none','social','offline'].includes(f))all=all.filter(l=>l.siteKind===f);
+  all=all.filter(l=>groupOf(l));
+  if(['none','social','offline'].includes(f))all=all.filter(l=>l.siteKind===f&&isSearchOpportunity(l));
   if (mob) all = all.filter(l => l.mobile);
   return all.sort((a,b) => b.score - a.score);
 }
 async function verifySearchPresence(rawPlaces,seen,H,onProgress){
-  const CH=20,active=rawPlaces.filter(p=>!p.status||p.status==='OPERATIONAL');let checked=0,partial=0;
-  for(let i=0;i<active.length;i+=CH){
+  const CH=20,known=new Set(S.leads.map(l=>l.id)),active=rawPlaces.filter(p=>(!p.status||p.status==='OPERATIONAL')&&!known.has(p.id)&&!regOf(seen.get(p.id)||{id:p.id}));let checked=0,partial=0;
+  const skipped=rawPlaces.length-active.length;if(skipped)H.log(skipped+' empresas já registradas (salvas, abordadas ou apagadas) não foram verificadas de novo.','d');
+  const run=async i=>{
     const chunk=active.slice(i,i+CH).map(p=>({id:p.id,name:p.name,address:p.address,website:p.website,nationalPhone:p.nationalPhone,intlPhone:p.intlPhone,status:p.status}));
-    H.phase('Verificação cruzada','Verificando '+Math.min(i+CH,active.length)+' de '+active.length+' empresas');
     let out;try{out=await api('/api/presence',{method:'POST',body:JSON.stringify({places:chunk})});}
-    catch(e){partial+=chunk.length;H.log('Verificação parcial: '+chunk.length+' empresas precisam de revisão.','w');onProgress();continue;}
+    catch(e){partial+=chunk.length;H.log('Verificação parcial: '+chunk.length+' empresas precisam de revisão.','w');onProgress();return;}
     if(out.webQuota){HEALTH.webQuota=out.webQuota;renderHealth();}
     for(const p of chunk){
       const l=seen.get(p.id),pres=out.results?.[p.id];if(!l)continue;
@@ -1945,8 +2087,11 @@ async function verifySearchPresence(rawPlaces,seen,H,onProgress){
       if(oldWebsite!==(l.website||''))delete l.audit;
       refresh(l);
     }
-    H.log('Verificação cruzada: '+Math.min(i+CH,active.length)+'/'+active.length,'d');onProgress();
-  }
+    done+=chunk.length;H.phase('Verificação cruzada','Verificando '+Math.min(done,active.length)+' de '+active.length+' empresas');H.log('Verificação cruzada: '+Math.min(done,active.length)+'/'+active.length,'d');onProgress();
+  };
+  let done=0;const starts=[];for(let i=0;i<active.length;i+=CH)starts.push(i);
+  H.phase('Verificação cruzada','Verificando '+active.length+' empresas');
+  for(let k=0;k<starts.length;k+=2)await Promise.all(starts.slice(k,k+2).map(run));
   return {checked,partial};
 }
 $('#sFilter').addEventListener('change',()=>{if(!searchRunning)showSearchResults();});
@@ -1954,35 +2099,39 @@ $('#sMobile').addEventListener('change',()=>{if(!searchRunning)showSearchResults
 
 $('#fSearch').addEventListener('submit', async e => {
   e.preventDefault();
-  const seg = $('#sSeg').value.trim(), city = $('#sCity').value.trim();
-  const bairros = $('#sBairros').value.split('\n').map(s => s.trim()).filter(Boolean);
-  const qs = bairros.length ? bairros.map(b => `${seg} em ${b}, ${city}`) : [`${seg} em ${city}`];
+  const seg = $('#sSeg').value.trim(), targets = searchTargets();
+  if (!targets.length) { toast('Marque ao menos uma área ou digite outra cidade.', true); return; }
+  const qs = targets.map(t => `${seg} em ${t.q}`), city = targets.length === 1 ? targets[0].label : targets.length + ' áreas', bairros = targets.length > 1 ? targets.map(t => t.label) : [];
   const deep = $('#sDeep').checked, f = $('#sFilter').value, mob = $('#sMobile').checked;
+  const calls = qs.length * (deep ? 3 : 1);
+  if (GQ?.used != null && GQ.used + calls > GQ.free && !confirm(`Esta varredura pode fazer até ${calls} consultas ao Google. Neste mês já foram ${GQ.used} de ${GQ.free} grátis; o que passar disso é cobrado na sua conta do Google (cerca de US$ 35 a cada 1.000). Continuar?`)) return;
+  if (calls > 150 && !confirm(`Varredura grande: ${qs.length} áreas e até ${calls} consultas ao Google. Pode levar vários minutos. Continuar?`)) return;
   const btn=$('#bSearch');if(searchRunning)return;searchRunning=true;lastSearchPool=null;searchCheck={checked:0,partial:0};btn.disabled=true;$('#sFilter').disabled=true;$('#sMobile').disabled=true;results=[];selRes.clear();renderResults();
   const seen = new Map(), H = Scanner, known = new Set(S.leads.map(l => l.id)), rawPlaces = [];
   const cnt=()=>{const v=[...seen.values()].filter(l=>!l.closed),k=x=>v.filter(l=>l.siteKind===x).length,eligible=applySearchFilter(v,f,mob),opps=eligible.filter(isSearchOpportunity),hot=opps.filter(l=>l.score>=80);H.stat({total:v.length,none:k('none'),social:k('social'),external:EXTERNAL_KINDS.filter(x=>x!=='social').reduce((n,x)=>n+k(x),0),offline:k('offline'),slow:v.filter(l=>l.audit&&!l.audit.error&&l.audit.perf<50).length,mobile:v.filter(l=>l.mobile).length,hot:hot.length,hotList:hot,opp:opps.length});};
   H.open(`${seg.toUpperCase()} · ${city.toUpperCase()}`);
   H.log('places.connect  regiao=BR  idioma=pt-BR', 'd');
-  H.log(`alvo: "${seg}" em ${city}${bairros.length ? ` · ${bairros.length} bairros` : ''}`, 'h');
+  H.log(`alvo: "${seg}" em ${city}`, 'h');
   await sleep(450);
   try {
     for (const [i,q] of qs.entries()) {
       H.stat({ layers: i+1 });
-      H.step(i === 0 ? 0 : 1); H.phase(`Camada ${i+1} de ${qs.length}`, bairros.length ? `Varrendo ${bairros[i]}` : `Varrendo ${city}`);
+      H.step(i === 0 ? 0 : 1); H.phase(`Área ${i+1} de ${qs.length}`, `Varrendo ${targets[i].label}`);
       let page = '', pg = 0;
       do {
         H.log(`places.searchText  q="${q}"${pg ? `  pagina=${pg+1}` : ''}`, 'd');
         const r = await api('/api/search?q=' + encodeURIComponent(q) + (page ? '&page=' + encodeURIComponent(page) : ''));
-        if(r.webQuota){ HEALTH.webQuota=r.webQuota; renderHealth(); H.log('Brave: '+webQuotaText(r.webQuota), r.webQuota.blocked?'w':'d'); }
+        if(r.webQuota){ HEALTH.webQuota=r.webQuota; renderHealth(); if(!pg&&!i) H.log('Brave: '+webQuotaText(r.webQuota), r.webQuota.blocked?'w':'d'); }
+        if(r.gq?.used!=null){ GQ={...(GQ||{}),...r.gq}; }
         H.log(`${r.places.length} resultados recebidos`);
         for (const pl of r.places) {
           if (seen.has(pl.id)) continue;
           rawPlaces.push(pl);
-          const l = placeToLead(pl, city); seen.set(pl.id, l); H.step(1);
+          const l = placeToLead(pl, targets[i].city); seen.set(pl.id, l); H.step(1);
           const hot = l.score >= 80;
           H.node(l, hot, (KIND[l.siteKind]||KIND.own)[0].toUpperCase()); if (hot) H.log(`ALERTA ${l.name.slice(0,30)}: ${(KIND[l.siteKind]||KIND.own)[0].toLowerCase()}`, 'w');
           if (!hot) H.log(`${l.name.slice(0,34)} · ${(KIND[l.siteKind]||KIND.own)[0].toLowerCase()}${l.mobile ? ' · celular' : ''}`);
-          cnt(); await sleep(70);
+          cnt(); await sleep(qs.length > 3 ? 8 : 70);
         }
         page = r.next; pg++;
       } while (deep && page && pg < 3);
@@ -2084,11 +2233,16 @@ document.addEventListener('click', async e => {
   switch (act) {
     case 'search-review-all': $('#sFilter').value='opp';$('#sMobile').checked=false;showSearchResults('opp',false);break;
     case 'res-all': results.forEach(r => { if (isSearchOpportunity(r) && !S.leads.some(x => x.id === r.id)) selRes.add(r.id); }); renderResults(); break;
-    case 'res-save': {
-      const add = results.filter(r => selRes.has(r.id) && isSearchOpportunity(r) && !S.leads.some(x => x.id === r.id));
+    case 'send-grp': { const g = t.closest('[data-g]').dataset.g; startQueue(S.leads.filter(l => l.wa && !contacted(l) && isSendable(l) && (g === 'offline' ? l.siteKind === 'offline' : l.siteKind !== 'offline'))); break; }
+    case 'grp-all': { const g = t.closest('[data-g]').dataset.g, list = results.filter(r => groupOf(r) === g && !S.leads.some(x => x.id === r.id)), all = list.every(r => selRes.has(r.id)); list.forEach(r => all ? selRes.delete(r.id) : selRes.add(r.id)); renderResults(); break; }
+    case 'res-save': case 'grp-save': {
+      const g = t.closest('[data-g]')?.dataset.g;
+      const add = results.filter(r => selRes.has(r.id) && (g ? groupOf(r) === g : groupOf(r)) && !S.leads.some(x => x.id === r.id));
       if (!add.length) { toast('Selecione ao menos uma empresa.'); break; }
-      add.forEach(r => pendingDeletes.delete(r.id)); S.leads.push(...add.map(r => ({...r, created: Date.now()}))); save(); selRes.clear(); renderResults(); renderLeads();
-      toast(`${add.length} leads salvos no funil.`); break;
+      add.forEach(r => { pendingDeletes.delete(r.id); selRes.delete(r.id); }); const saved = add.map(r => ({...r, created: Date.now()}));
+      S.leads.push(...saved); save(); regAdd(saved, 'saved'); renderResults(); renderLeads();
+      toast(`${saved.length} leads salvos. Abrindo a fila de envio…`);
+      startQueue(saved); break;
     }
     case 'close': closeSheet(); break;
     case 'edit': editing = !editing; renderSheet(); break;
@@ -2149,7 +2303,7 @@ document.addEventListener('click', async e => {
 /* ===== Fila de envio: abre o WhatsApp de uma empresa por vez, com a mensagem pronta; quem envia é você ===== */
 let Q = null;
 function startQueue(list){
-  const hasOwn = l => !isSearchOpportunity(l);
+  const hasOwn = l => !isSendable(l);
   const already = list.filter(contacted), site = list.filter(l => !contacted(l) && hasOwn(l)), nowa = list.filter(l => !contacted(l) && !hasOwn(l) && !l.wa);
   const ok = list.filter(l => l.wa && !contacted(l) && !hasOwn(l));
   const out = [already.length ? `${already.length} já recebe${already.length>1?'ram':'u'} proposta` : '', site.length ? `${site.length} fora dos critérios ou não verificadas` : '', nowa.length ? `${nowa.length} sem WhatsApp` : ''].filter(Boolean).join(', ');
@@ -2204,7 +2358,7 @@ function stampOf(l){
   return null;
 }
 const contacted = l => !!stampOf(l); // já recebeu proposta (ou já respondeu/recusou)
-function markSent(l){ if (!l) return; if (['novo','previa'].includes(l.status)) l.status = 'enviado'; if (!l.sentAt) l.sentAt = Date.now(); else l.lastFollow = Date.now(); save(); renderLeads(); renderPainel(); }
+function markSent(l){ if (!l) return; regAdd(l, 'sent'); if (['novo','previa'].includes(l.status)) l.status = 'enviado'; if (!l.sentAt) l.sentAt = Date.now(); else l.lastFollow = Date.now(); save(); renderLeads(); renderPainel(); }
 
 document.addEventListener('input', e => {
   const l = S.leads.find(x => x.id === openId);
@@ -2383,9 +2537,11 @@ async function boot(){
     if (reclassified || pendingDeletes.size || (!Array.isArray(st?.leads) && S.leads.length)) syncUp();
   } catch(e) { if (/senha/i.test(e.message)) return; }
   fillSettings(); render(); loadStats();
+  await loadRegistry();
+  if (stateReady) { regAdd(S.leads.filter(l => l.status === 'perdido'), 'declined'); regAdd(S.leads.filter(l => l.sentAt || l.status === 'enviado'), 'sent'); regAdd(S.leads, 'saved'); }
 }
 window.CIA = { get S(){ return S; }, save, syncUp, publish, loadStats, openSheet, goTab };
-reclassifySavedLeads(); fillSettings(); goTab('painel'); boot();
+reclassifySavedLeads(); fillSettings(); renderRegions(); goTab('painel'); boot();
 setInterval(() => { if ((!HEALTH.auth || TOKEN) && document.visibilityState === 'visible') { loadStats(); if (stateReady && pendingDeletes.size && !syncing) syncUp(); } }, 60000);
 window.addEventListener('online', () => { if (stateReady && pendingDeletes.size) syncUp(); });
 }

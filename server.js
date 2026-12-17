@@ -235,11 +235,15 @@ async function webSearch(place) {
     return {status:'ok',results:j.web.results};
   }catch(_){return {status:'unavailable'};}
 }
+// Buscas no Google Places do mês (Text Search Enterprise: 1.000 grátis por mês, depois cobrado).
+const GQ_FREE = 1000, gqKey = () => 'gplaces:' + new Date().toISOString().slice(0,7);
+async function gqBump() { if (pool) { try { const r = await pool.query("insert into cia_kv(k,v,updated_at) values($1,to_jsonb(1),now()) on conflict(k) do update set v=to_jsonb((cia_kv.v::text)::integer+1),updated_at=now() returning v", [gqKey()]); return Number(r.rows[0].v); } catch (_) { return null; } } mem.kv[gqKey()] = (mem.kv[gqKey()] || 0) + 1; return mem.kv[gqKey()]; }
+async function gqStatus() { const used = Number(await store.kvGet(gqKey()).catch(() => 0)) || 0; return { used, free: GQ_FREE, month: gqKey().slice(9) }; }
 async function search(q, pageToken) {
   const body = { textQuery: q, languageCode: 'pt-BR', regionCode: 'BR', pageSize: 20 };
   if (pageToken) body.pageToken = pageToken;
   const r = await gfetch('https://places.googleapis.com/v1/places:searchText', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-FieldMask': SEARCH_MASK }, body: JSON.stringify(body) });
-  const j = await r.json();
+  const j = await r.json(); const gqUsed = r.ok ? await gqBump() : null;
   const places = (j.places || []).map(p => ({
       id: p.id, name: p.displayName?.text || 'Sem nome', address: p.formattedAddress || '',
       lat: p.location?.latitude, lng: p.location?.longitude,
@@ -250,7 +254,7 @@ async function search(q, pageToken) {
   // A busca em si só consulta o Google Places e responde na hora. A verificação
   // cruzada (Brave/sondagem de site/Instagram) é cara (segundos por empresa) e
   // roda à parte, sob demanda, via /api/presence — ver verifyPresence() abaixo.
-  return {next:j.nextPageToken || '',places,webQuota:await webQuotaStatus()};
+  return {next:j.nextPageToken || '',places,webQuota:await webQuotaStatus(),gq:{used:gqUsed,free:GQ_FREE}};
 }
 async function verifyPresence(items) {
   const conn=await metaConn().catch(()=>null);
@@ -263,9 +267,12 @@ async function verifyPresence(items) {
   const worker=async()=>{while(i<queue.length&&Date.now()<deadline){
     const p=queue[i++];
     try{
+      const ck='pres:'+p.id+':'+(p.website||''),hit=await store.kvGet(ck).catch(()=>null);
+      if(hit&&hit.status&&Date.now()-(hit.at||0)<30*864e5){out[p.id]=hit;counts.cache=(counts.cache||0)+1;continue;}
       const v=await PRESENCE.cross(p,deps);
       const candidate=v.candidate; delete v.candidate;
       out[p.id]={...v,siteCandidate:candidate?{url:candidate}:null};
+      if(v.status!=='unknown'&&v.availability!=='unknown')store.kvSet(ck,out[p.id]).catch(()=>{});
       counts[v.web]=(counts[v.web]||0)+1;counts['meta_'+v.meta]=(counts['meta_'+v.meta]||0)+1;
     }catch(_){out[p.id]={status:'unknown',url:p.website||'',source:'Verificação interrompida',at:Date.now()};}
   }};
@@ -979,6 +986,19 @@ http.createServer(async (req, res) => {
       if (p === '/api/place') return json(res, 200, await details(u.searchParams.get('id') || ''));
       if (p === '/api/audit') return json(res, 200, await audit(u.searchParams.get('url') || ''));
       if (p === '/api/enrich') { const t = u.searchParams.get('url') || ''; if (!/^https?:\/\//i.test(t)) return json(res, 400, { error: 'Informe um endereço completo (https://…)' }); try { return json(res, 200, await enrich(t)); } catch (e) { return json(res, 200, { error: e.message || 'Não foi possível ler' }); } }
+      if (p === '/api/registry' && req.method === 'GET') return json(res, 200, { entries: (await store.kvGet('registry')) || {}, gq: await gqStatus() });
+      if (p === '/api/registry' && req.method === 'POST') {
+        const b = await readBody(req, 5e5), add = {};
+        for (const it of (Array.isArray(b.items) ? b.items : []).slice(0, 3000)) {
+          const keys = [it.id ? 'id:' + String(it.id).slice(0, 200) : '', /^\d{10,13}$/.test(String(it.wa || '')) ? 'wa:' + it.wa : ''].filter(Boolean);
+          const rec = { n: String(it.name || '').slice(0, 120), k: String(it.kind || 'saved').slice(0, 20), at: Number(it.at) || Date.now() };
+          for (const k of keys) add[k] = rec;
+        }
+        if (!Object.keys(add).length) return json(res, 200, { ok: true, added: 0 });
+        if (pool) await pool.query("insert into cia_kv(k,v,updated_at) values('registry',$1,now()) on conflict(k) do update set v=coalesce(cia_kv.v,'{}'::jsonb)||excluded.v, updated_at=now()", [add]);
+        else mem.kv.registry = { ...(mem.kv.registry || {}), ...add };
+        return json(res, 200, { ok: true, added: Object.keys(add).length });
+      }
       if (p === '/api/state' && req.method === 'GET') return json(res, 200, (await store.kvGet('state')) || {});
       if (p === '/api/state' && req.method === 'PUT') { const b = await readBody(req); await store.kvSet('state', { leads: b.leads || [], settings: b.settings || {}, savedAt: Date.now() }); return json(res, 200, { ok: true }); }
       if (p === '/api/publish' && req.method === 'POST') {
